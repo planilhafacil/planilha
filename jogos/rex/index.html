@@ -95,6 +95,12 @@ small{font-size:13px;color:#7a5a20}
 #gameEnd strong{font-size:30px}
 .quit{position:absolute;right:10px;bottom:10px;z-index:1;padding:6px 12px;min-height:40px;border:3px solid #1d1a16;border-radius:12px;background:#fff;font-weight:600}
 .foot{margin-top:14px;text-align:center;font-size:14px;color:light-dark(#0b2a40,#cfe3f2)}
+.link{background:none;border:0;text-decoration:underline;font-weight:600;color:inherit;min-height:44px;padding:8px 12px}
+#confirm{position:fixed;inset:0;z-index:20;background:rgba(0,0,0,.5);display:grid;place-items:center;padding:16px}
+#confirm .box{max-width:360px;padding:20px;text-align:center}
+#confirm p{margin:0 0 16px;font-size:18px;font-weight:600}
+#confirm .row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.btn.gray{background:#fff;color:var(--ink)}
 [hidden]{display:none!important}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
@@ -239,6 +245,13 @@ small{font-size:13px;color:#7a5a20}
 </section>
 
 <p class="foot">Toque na cabeça, na barriga ou nos pés do Rex. Arraste para o lado para empurrar. Cuidando bem, ele cresce!</p>
+<p class="foot"><button class="link" id="resetBtn">Recomeçar do ovo</button></p>
+<div id="confirm" hidden>
+  <div class="box">
+    <p>Começar um jogo novo? O Rex volta para o ovo, e as moedas e as roupas são apagadas.</p>
+    <div class="row"><button class="btn gray" id="noBtn">Cancelar</button><button class="btn" id="yesBtn">Recomeçar</button></div>
+  </div>
+</div>
 </main>
 
 <script>
@@ -275,7 +288,8 @@ const MOUTH={
 
 let saved=null;
 try{saved=JSON.parse(localStorage.getItem(KEY))}catch(e){}
-let S={food:80,clean:80,energy:80,fun:80,coins:20,sleeping:false,t:Date.now(),stage:0,xp:0,cracks:0,owned:[],worn:{},mute:false};
+const DEF=()=>({food:80,clean:80,energy:80,fun:80,coins:20,sleeping:false,t:Date.now(),stage:0,xp:0,cracks:0,owned:[],worn:{},mute:false});
+let S=DEF();
 if(saved&&typeof saved==='object'){S={...S,...saved};if(saved.stage===undefined)S.stage=1}
 if(!Array.isArray(S.owned))S.owned=[];
 if(!S.worn||typeof S.worn!=='object')S.worn={};
@@ -285,7 +299,14 @@ let bath=false,lock=0,talkT=null,bubT=null,saveN=0,dict=null,listening=false,G=n
 
 // Sons
 let ac=null;
-function audio(){if(S.mute)return null;try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume();return ac}catch(e){return null}}
+function audio(){
+  if(S.mute)return null;
+  try{
+    if(!ac){ac=new(window.AudioContext||window.webkitAudioContext)();const b=ac.createBuffer(1,1,22050),src=ac.createBufferSource();src.buffer=b;src.connect(ac.destination);src.start(0)}
+    if(ac.state==='suspended')ac.resume();return ac;
+  }catch(e){return null}
+}
+document.addEventListener('pointerdown',()=>audio(),true);
 function tone(f,d,type='sine',v=.15,slide=0,delay=0){
   const a=audio();if(!a)return;
   const t=a.currentTime+delay,o=a.createOscillator(),g=a.createGain();
@@ -388,21 +409,41 @@ function talkAnim(on){
   if(on){let o=0;lock=Date.now()+60000;setEyes('open');talkT=setInterval(()=>setMouth((o^=1)?'o':'smile'),130)}
   else{lock=0;face()}
 }
+let tts=null;
+function babble(t){
+  const n=Math.min(24,Math.max(2,(t.match(/[aeiouáéíóúâêôãõ]/gi)||[]).length));
+  const base=[700,700,540,420][S.stage];
+  for(let i=0;i<n;i++)tone(base+Math.random()*260,.09,'triangle',.16,(Math.random()-.5)*320,i*.12);
+  return n*120;
+}
+function browserVoices(){try{return window.speechSynthesis&&typeof SpeechSynthesisUtterance!=='undefined'?speechSynthesis.getVoices():[]}catch(e){return[]}}
+browserVoices();
+try{window.speechSynthesis&&speechSynthesis.addEventListener&&speechSynthesis.addEventListener('voiceschanged',browserVoices)}catch(e){}
 function speak(t){
   say(t,Math.max(2500,t.length*120));
-  const ss=window.speechSynthesis;
-  if(S.mute||!ss||typeof SpeechSynthesisUtterance==='undefined'){talkAnim(true);setTimeout(()=>talkAnim(false),Math.max(1200,t.length*70));return}
+  talkAnim(true);
+  let ended=false,fell=false,started=false;
+  const done=()=>{if(!ended){ended=true;talkAnim(false)}};
+  if(S.mute){setTimeout(done,Math.max(1200,t.length*70));return}
+  const fallback=()=>{
+    if(fell)return;fell=true;
+    if(tts)tts.speak(t,{voice:'airy',rate:1.25}).then(done,()=>setTimeout(done,babble(t)));
+    else setTimeout(done,babble(t)+100);
+  };
+  const vs=browserVoices();
+  if(!vs.length)return fallback();
   try{
-    ss.cancel();
+    const ss=speechSynthesis;ss.cancel();
     const u=new SpeechSynthesisUtterance(t);
     u.lang='pt-BR';u.pitch=PITCH[S.stage];u.rate=1.2;
-    const vs=ss.getVoices(),v=vs.find(v=>/^pt(-|_)BR/i.test(v.lang))||vs.find(v=>/^pt/i.test(v.lang));
+    const v=vs.find(v=>/^pt(-|_)BR/i.test(v.lang))||vs.find(v=>/^pt/i.test(v.lang));
     if(v)u.voice=v;
-    u.onstart=()=>talkAnim(true);
-    u.onend=u.onerror=()=>talkAnim(false);
+    u.onstart=()=>{started=true};
+    u.onend=done;
+    u.onerror=()=>{if(started)done();else fallback()};
     ss.speak(u);
-    setTimeout(()=>{if(!ss.speaking)talkAnim(false)},Math.max(1500,t.length*110));
-  }catch(e){talkAnim(false)}
+    setTimeout(()=>{if(!started&&!ss.speaking){try{ss.cancel()}catch(e){}fallback()}},1200);
+  }catch(e){fallback()}
 }
 function fx(cls,x,y,txt,life=1500){
   const d=document.createElement('div');d.className='fx '+cls;d.style.left=x+'px';d.style.top=y+'px';
@@ -555,6 +596,24 @@ try{
     d.onState(({state})=>{listening=state==='listening';$('#micBtn').classList.toggle('live',listening);$('#micBtn').textContent=listening?'Parar':'Falar no microfone';if(listening){setEyes('open');setMouth('o');lock=Date.now()+1500;say('Tô ouvindo...',1500)}});
   }).catch(()=>{});
 }catch(e){}
+
+try{
+  const q=window.claude&&window.claude.use&&window.claude.use('tts');
+  if(q&&q.then)q.then(t=>{if(t)tts=t}).catch(()=>{});
+}catch(e){}
+
+// Recomeçar
+$('#resetBtn').onclick=()=>{$('#confirm').hidden=false;$('#noBtn').focus()};
+$('#noBtn').onclick=()=>{$('#confirm').hidden=true};
+$('#yesBtn').onclick=()=>{
+  const mute=S.mute;S=DEF();S.mute=mute;
+  if(G)closeGame();closePanels();bath=false;lock=0;
+  stage.querySelectorAll('.bub,.fx').forEach(b=>b.remove());
+  [...$('#cracks').children].forEach(p=>p.setAttribute('display','none'));
+  $('#confirm').hidden=true;render();face();zzz();save();
+  window.scrollTo({top:0,behavior:'smooth'});
+  say('Um ovo! O que será que tem dentro?');
+};
 
 // Som liga/desliga
 $('#muteBtn').onclick=()=>{S.mute=!S.mute;if(S.mute&&window.speechSynthesis)speechSynthesis.cancel();render();save();if(!S.mute)sfx('coin')};
