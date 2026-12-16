@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>Monte do Olimpo</title>
+<style>html,body{margin:0;height:100%;overflow:hidden;background:#9cc9ef}</style>
+<script src="three.min.js"></script>
+<script src="monte_data.js"></script>
+</head><body><script>
+const P = new URLSearchParams(location.search);
+const D = window.MONTE;
+const W = innerWidth, H = innerHeight;
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+renderer.setSize(W, H);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+document.body.appendChild(renderer.domElement);
+const scene = new THREE.Scene();
+// céu
+{
+  const c = document.createElement('canvas'); c.width = 2; c.height = 256;
+  const g = c.getContext('2d'); const gr = g.createLinearGradient(0, 0, 0, 256);
+  gr.addColorStop(0, '#4f8fd8'); gr.addColorStop(0.55, '#8cc2ee'); gr.addColorStop(1, '#d9ecf7');
+  g.fillStyle = gr; g.fillRect(0, 0, 2, 256);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; scene.background = t;
+}
+scene.fog = new THREE.Fog(0xc8e2f4, 140, 320);
+
+// ---------- texturas simples feitas na hora
+function hash(a, b, s) { let h = (a * 374761393 + b * 668265263 + s * 1442695041) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); h ^= h >>> 16; return (h >>> 0) / 4294967296; }
+const cache = {};
+function tex(nome, base, desenho) {
+  if (cache[nome]) return cache[nome];
+  const c = document.createElement('canvas'); c.width = c.height = 16;
+  const g = c.getContext('2d');
+  const [r0, g0, b0] = base;
+  for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
+    let k = 1 + (hash(x, y, nome.length * 7 + nome.charCodeAt(nome.length - 1)) - 0.5) * 0.12;
+    if (desenho) k *= desenho(x, y);
+    g.fillStyle = `rgb(${Math.min(255, r0 * k) | 0},${Math.min(255, g0 * k) | 0},${Math.min(255, b0 * k) | 0})`;
+    g.fillRect(x, y, 1, 1);
+  }
+  const t = new THREE.CanvasTexture(c); t.magFilter = THREE.NearestFilter; t.minFilter = THREE.NearestFilter; t.colorSpace = THREE.SRGBColorSpace;
+  cache[nome] = t; return t;
+}
+const tijolo = (x, y) => (y % 8 === 7 || ((y < 8 ? x : x + 8) % 16 === 0)) ? 0.78 : 1;
+const tijoloQ = (x, y) => (y % 4 === 3 || ((Math.floor(y / 4) % 2 ? x + 4 : x) % 8 === 0)) ? 0.86 : 1;
+const borda = (x, y) => (x === 0 || y === 0 || x === 15 || y === 15) ? 0.84 : 1;
+const pilar = (x, y) => (x % 4 === 0) ? 0.88 : 1;
+const cinzel = (x, y) => (x === 0 || y === 0 || x === 15 || y === 15) ? 0.8 : ((x > 3 && x < 12 && y > 3 && y < 12) ? ((x + y) % 3 === 0 ? 0.85 : 1.02) : 1);
+const ouro = (x, y) => (x === 0 || y === 0) ? 1.12 : (x === 15 || y === 15) ? 0.82 : 1 + ((x * 3 + y) % 7) * 0.015;
+const C = {
+  'minecraft:dirt': [134, 96, 67], 'minecraft:grass_block': [110, 168, 70], 'minecraft:sand': [219, 207, 160], 'minecraft:water': [63, 118, 228],
+  'minecraft:oak_log': [104, 82, 50], 'minecraft:oak_leaves': [72, 130, 48], 'minecraft:stone': [125, 125, 125], 'minecraft:tuff': [108, 109, 102],
+  'minecraft:gravel': [131, 127, 126], 'minecraft:cobblestone': [118, 118, 118], 'minecraft:calcite': [222, 223, 219], 'minecraft:andesite': [136, 138, 136],
+  'minecraft:snow': [243, 248, 252], 'minecraft:snow_layer': [243, 248, 252], 'minecraft:smooth_stone': [160, 160, 160], 'minecraft:polished_andesite': [132, 135, 133],
+  'minecraft:quartz_bricks': [234, 228, 220], 'minecraft:smooth_quartz': [236, 230, 223], 'minecraft:smooth_quartz_stairs': [236, 230, 223], 'minecraft:smooth_quartz_slab': [236, 230, 223],
+  'minecraft:lantern': [245, 190, 90], 'minecraft:gold_block': [246, 208, 61], 'minecraft:campfire': [110, 80, 45], 'minecraft:quartz_block': [235, 229, 222],
+  'minecraft:chiseled_quartz_block': [226, 220, 210], 'olimpo:altar': [214, 190, 120], 'minecraft:light_weighted_pressure_plate': [246, 208, 61],
+  'minecraft:quartz_pillar': [233, 227, 219], 'minecraft:end_rod': [245, 240, 232], 'minecraft:polished_diorite': [195, 195, 197], 'minecraft:lapis_block': [38, 76, 168],
+  'minecraft:red_carpet': [160, 39, 34], 'minecraft:decorated_pot': [150, 86, 60], 'minecraft:stone_bricks': [122, 122, 122], 'olimpo:nuvem': [255, 255, 255],
+};
+const DES = {
+  'minecraft:stone_bricks': tijolo, 'minecraft:quartz_bricks': tijoloQ, 'minecraft:smooth_stone': borda, 'minecraft:quartz_pillar': pilar,
+  'minecraft:chiseled_quartz_block': cinzel, 'minecraft:gold_block': ouro, 'minecraft:light_weighted_pressure_plate': ouro, 'minecraft:quartz_block': borda,
+  'minecraft:polished_andesite': borda, 'minecraft:polished_diorite': borda, 'minecraft:cobblestone': (x, y) => ((x * 7 + y * 3) % 5 === 0 ? 0.75 : 1),
+  'minecraft:lapis_block': (x, y) => (hash(x, y, 9) > 0.85 ? 1.35 : 1), 'olimpo:altar': cinzel,
+};
+function material(id) {
+  const base = C[id] || [255, 0, 255];
+  const extra = {};
+  if (id === 'minecraft:water') { extra.transparent = true; extra.opacity = 0.75; }
+  if (id === 'olimpo:nuvem') { extra.transparent = true; extra.opacity = 0.8; extra.depthWrite = false; }
+  if (/lantern|campfire|end_rod/.test(id)) extra.emissive = new THREE.Color(id === 'minecraft:end_rod' ? 0x555555 : 0x7a4a10);
+  if (id === 'minecraft:grass_block') {
+    const lado = tex('grass_side', [134, 96, 67], (x, y) => 1);
+    const ladoT = (() => {
+      const c = document.createElement('canvas'); c.width = c.height = 16; const g = c.getContext('2d');
+      g.drawImage(lado.image, 0, 0); g.fillStyle = 'rgb(100,150,62)'; for (let x = 0; x < 16; x++) g.fillRect(x, 0, 1, 3 + (hash(x, 1, 3) > 0.5 ? 1 : 0));
+      const t = new THREE.CanvasTexture(c); t.magFilter = THREE.NearestFilter; t.minFilter = THREE.NearestFilter; t.colorSpace = THREE.SRGBColorSpace; return t; })();
+    const topo = new THREE.MeshLambertMaterial({ map: tex('grass_top', base) });
+    const l = new THREE.MeshLambertMaterial({ map: ladoT });
+    const fundo = new THREE.MeshLambertMaterial({ map: lado });
+    return [l, l, topo, fundo, l, l];
+  }
+  if (id === 'minecraft:oak_log') {
+    const l = new THREE.MeshLambertMaterial({ map: tex('log', base, (x) => (x % 3 === 0 ? 0.82 : 1)) });
+    const t = new THREE.MeshLambertMaterial({ map: tex('logtop', [176, 143, 92], borda) });
+    return [l, l, t, t, l, l];
+  }
+  return new THREE.MeshLambertMaterial({ map: tex(id, base, DES[id]), ...extra });
+}
+// formas: [largura, altura, profundidade, deslocamento y] (em blocos)
+function formas(id, est) {
+  if (id === 'minecraft:snow_layer') return [[1, ((est.height || 0) + 1) / 8, 1, 0]];
+  if (/slab/.test(id)) return [[1, 0.5, 1, est['minecraft:vertical_half'] === 'top' ? 0.5 : 0]];
+  if (/carpet/.test(id)) return [[1, 1 / 16, 1, 0]];
+  if (/pressure_plate/.test(id)) return [[14 / 16, 1 / 16, 14 / 16, 0]];
+  if (/lantern/.test(id)) return [[6 / 16, 7 / 16, 6 / 16, est.hanging ? 8 / 16 : 0]];
+  if (/end_rod/.test(id)) return [[2 / 16, 1, 2 / 16, 0]];
+  if (/campfire/.test(id)) return [[1, 7 / 16, 1, 0]];
+  if (/decorated_pot/.test(id)) return [[12 / 16, 14 / 16, 12 / 16, 0]];
+  if (/stairs/.test(id)) {
+    const d = est.weirdo_direction;
+    const meio = [[0.5, 0.5, 1, 0.5, 0.25, 0], [0.5, 0.5, 1, 0.5, -0.25, 0], [1, 0.5, 0.5, 0.5, 0, 0.25], [1, 0.5, 0.5, 0.5, 0, -0.25]][d];
+    return [[1, 0.5, 1, 0], meio];
+  }
+  return [[1, 1, 1, 0]];
+}
+const caixa = new THREE.BoxGeometry(1, 1, 1);
+const grupos = new Map();
+const b = D.b;
+for (let i = 0; i < b.length; i += 4) {
+  const tipo = D.tipos[b[i + 3]];
+  if (!grupos.has(tipo)) grupos.set(tipo, []);
+  grupos.get(tipo).push(i);
+}
+const mat4 = new THREE.Matrix4();
+for (const [tipo, idx] of grupos) {
+  const [id, js] = tipo.split('|');
+  const est = js ? JSON.parse(js) : {};
+  const fs = formas(id, est);
+  const m = material(id);
+  for (const f of fs) {
+    const [w, h, d, oy, ox = 0, oz = 0] = f;
+    const mesh = new THREE.InstancedMesh(caixa, m, idx.length);
+    idx.forEach((i, n) => {
+      mat4.makeScale(w, h, d);
+      mat4.setPosition(b[i] + 0.5 + ox, b[i + 1] + oy + h / 2, b[i + 2] + 0.5 + oz);
+      mesh.setMatrixAt(n, mat4);
+    });
+    const transp = id === 'olimpo:nuvem' || id === 'minecraft:water';
+    mesh.castShadow = !transp; mesh.receiveShadow = true;
+    scene.add(mesh);
+  }
+  if (id === 'minecraft:campfire') {
+    const fogo = new THREE.InstancedMesh(caixa, new THREE.MeshBasicMaterial({ color: 0xff9a2a }), idx.length);
+    idx.forEach((i, n) => { mat4.makeScale(0.45, 0.6, 0.45); mat4.setPosition(b[i] + 0.5, b[i + 1] + 0.7, b[i + 2] + 0.5); fogo.setMatrixAt(n, mat4); });
+    scene.add(fogo);
+  }
+}
+// luz
+scene.add(new THREE.HemisphereLight(0xcfe6ff, 0x8a7a60, 0.55));
+const sol = new THREE.DirectionalLight(0xfff1d6, 1.25);
+const [cx, cy, cz] = D.centro;
+sol.position.set(cx + 90, cy + 120, cz - 70);
+sol.target.position.set(cx, cy - 10, cz);
+sol.castShadow = true;
+sol.shadow.mapSize.set(4096, 4096);
+Object.assign(sol.shadow.camera, { left: -110, right: 110, top: 110, bottom: -110, near: 1, far: 400 });
+sol.shadow.bias = -0.0006;
+scene.add(sol, sol.target);
+
+// câmeras (em coordenadas do monte, giradas igual à planta)
+function giro(rot, u, v) { switch (rot & 3) { case 0: return [u, v]; case 1: return [-v, u]; case 2: return [-u, -v]; default: return [v, -u]; } }
+function pt(u, y, v) { const [dx, dz] = giro(D.rot, u, v); return new THREE.Vector3(cx + dx, cy + y, cz + dz); }
+const VISTAS = {
+  frente: [pt(48, 14, -100), pt(0, -6, -2), 45],
+  aereo: [pt(-95, 70, -85), pt(0, -10, 4), 40],
+  patio: [pt(16, 9, -27), pt(-2, 6, 4), 60],
+  templo: [pt(30, 12, -24), pt(0, 9, 10), 50],
+  escada: [pt(9, -12, -58), pt(0, -2, -22), 55],
+  dentro: [pt(0, 6.6, 2), pt(0, 6.5, 16), 70],
+  lado: [pt(-110, 10, 5), pt(0, -6, 5), 42],
+};
+const v = VISTAS[P.get('vista') || 'frente'];
+const cam = new THREE.PerspectiveCamera(v[2], W / H, 0.1, 1000);
+cam.position.copy(v[0]); cam.lookAt(v[1]);
+renderer.render(scene, cam);
+window.ready = true;
+</script></body></html>

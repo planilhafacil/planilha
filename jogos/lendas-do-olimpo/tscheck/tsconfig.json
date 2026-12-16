@@ -1,0 +1,2 @@
+{ "compilerOptions": { "allowJs": true, "checkJs": true, "noEmit": true, "target": "es2020", "module": "esnext", "moduleResolution": "bundler", "strict": false, "noImplicitAny": false, "lib": ["es2020"], "types": [], "paths": { "@minecraft/server": ["../olimpo-tools/node_modules/@minecraft/server/index.d.ts"], "@minecraft/common": ["../olimpo-tools/node_modules/@minecraft/common/index.d.ts"] } },
+  "files": ["../olimpo/scripts/main.js"] }

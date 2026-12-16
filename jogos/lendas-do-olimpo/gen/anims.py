@@ -1,0 +1,86 @@
+# Animações geradas por tipo de corpo.
+W = 'query.anim_time * 38.17'
+
+def cosw(amp, phase=0):
+    return 'math.cos(%s%s) * %s' % (W, (' + %d' % phase) if phase else '', amp)
+
+def anims_for(mid, spec, bone_names):
+    ns = 'animation.olimpo.%s' % mid
+    walk, idle = {}, {}
+    has = lambda b: b in bone_names
+    k = spec.get('walk')
+    if k == 'biped':
+        walk['right_leg'] = {'rotation': [cosw(40), 0, 0]}
+        walk['left_leg'] = {'rotation': [cosw(-40), 0, 0]}
+        a = 12 if spec.get('arms_static') else 30
+        if has('right_arm'): walk['right_arm'] = {'rotation': [cosw(-a), 0, 0]}
+        if has('left_arm'): walk['left_arm'] = {'rotation': [cosw(a), 0, 0]}
+        if has('right_arm'): idle['right_arm'] = {'rotation': [0, 0, 'math.sin(query.life_time * 60) * 2 + 2']}
+        if has('left_arm'): idle['left_arm'] = {'rotation': [0, 0, '-math.sin(query.life_time * 60) * 2 - 2']}
+    elif k == 'quad':
+        walk['leg_fl'] = {'rotation': [cosw(30), 0, 0]}
+        walk['leg_br'] = {'rotation': [cosw(30), 0, 0]}
+        walk['leg_fr'] = {'rotation': [cosw(-30), 0, 0]}
+        walk['leg_bl'] = {'rotation': [cosw(-30), 0, 0]}
+        if spec.get('arms'):
+            walk['right_arm'] = {'rotation': [cosw(-15), 0, 0]}
+            walk['left_arm'] = {'rotation': [cosw(15), 0, 0]}
+            idle['right_arm'] = {'rotation': [0, 0, 'math.sin(query.life_time * 60) * 2 + 3']}
+            idle['left_arm'] = {'rotation': [0, 0, '-math.sin(query.life_time * 60) * 2 - 3']}
+    elif k == 'spider':
+        for i in range(4):
+            for s, sg in (('r', 1), ('l', -1)):
+                ph = 0 if (i + (s == 'l')) % 2 == 0 else 180
+                walk['leg_%s%d' % (s, i)] = {'rotation': [0, cosw(18 * sg, ph), 'math.max(0, math.sin(%s + %d)) * %d' % (W, ph, 12 * sg)]}
+        idle['torso'] = {'rotation': ['math.sin(query.life_time * 50) * 3', 0, 0]}
+    elif k == 'float':
+        idle['root'] = {'position': [0, 'math.sin(query.life_time * 110) * 1.2 + 1.5', 0]}
+        idle['right_arm'] = {'rotation': ['math.sin(query.life_time * 80) * 8', 0, 4]}
+        idle['left_arm'] = {'rotation': ['-math.sin(query.life_time * 80) * 8', 0, -4]}
+        walk['body'] = {'rotation': ['math.min(15, query.modified_move_speed * 30)', 0, 0]}
+    elif k == 'fly':
+        idle['right_wing'] = {'rotation': [0, 0, 'math.sin(query.life_time * 650) * 35']}
+        idle['left_wing'] = {'rotation': [0, 0, '-math.sin(query.life_time * 650) * 35']}
+        idle['root'] = {'position': [0, 'math.sin(query.life_time * 650 - 90) * 0.8', 0]}
+        idle['right_leg'] = {'rotation': [25, 0, 0]}
+        idle['left_leg'] = {'rotation': [25, 0, 0]}
+    elif k == 'robe':
+        walk['dress'] = {'rotation': [cosw(5), 0, 0]}
+        walk['right_arm'] = {'rotation': [cosw(-20), 0, 0]}
+        walk['left_arm'] = {'rotation': [cosw(20), 0, 0]}
+        idle['left_arm'] = {'rotation': [0, 0, '-math.sin(query.life_time * 60) * 2 - 2']}
+    elif k == 'serpent':
+        idle['tail1'] = {'rotation': [0, 'math.sin(query.life_time * 200) * 15', 0]}
+        idle['tail2'] = {'rotation': [0, 'math.sin(query.life_time * 200 - 60) * 20', 0]}
+        for i, n in enumerate(('neck0', 'neck1', 'neck2')):
+            idle[n] = {'rotation': ['math.sin(query.life_time * 120 + %d) * 6' % (i * 90), 0, 0]}
+    elif k == 'medusa':
+        idle['tail1'] = {'rotation': [0, 'math.sin(query.life_time * 90) * 6', 0]}
+        idle['tail2'] = {'rotation': [0, 'math.sin(query.life_time * 90 - 50) * 12', 0]}
+        idle['tail3'] = {'rotation': [0, 'math.sin(query.life_time * 90 - 100) * 16', 0]}
+        idle['tail4'] = {'rotation': [0, 'math.sin(query.life_time * 90 - 150) * 20', 0]}
+        for i in range(8):
+            idle['cobra%d' % i] = {'rotation': ['math.sin(query.life_time * 260 + %d) * 10' % (i * 45), 0, 'math.cos(query.life_time * 220 + %d) * 10' % (i * 70)]}
+        walk['tail2'] = {'rotation': [0, cosw(14), 0]}
+        walk['tail3'] = {'rotation': [0, cosw(20, 60), 0]}
+        walk['right_arm'] = {'rotation': [cosw(-18), 0, 0]}
+        walk['left_arm'] = {'rotation': [cosw(18), 0, 0]}
+    elif k == 'spin':
+        idle['root'] = {'rotation': ['query.life_time * 720', 'query.life_time * 300', 0]}
+    if spec.get('tail'):
+        idle[spec['tail']] = {'rotation': ['math.sin(query.life_time * 90) * 6', 'math.sin(query.life_time * 70) * 10', 0]}
+    if spec.get('tailchain'):
+        for i, t in enumerate(spec['tailchain']):
+            idle[t] = {'rotation': [0, 'math.sin(query.life_time * 80 - %d) * %d' % (i * 50, 6 + i * 5), 0]}
+    if spec.get('hydra'):
+        for i in range(1, 6):
+            idle['pescoco%d' % i] = {'rotation': ['math.sin(query.life_time * 110 + %d) * 6' % (i * 70), 'math.cos(query.life_time * 90 + %d) * 5' % (i * 50), 0]}
+            idle['cabeca%d' % i] = {'rotation': ['math.max(0, math.sin(query.life_time * 160 + %d)) * 14' % (i * 100), 0, 0]}
+    out = {}
+    if walk:
+        out[ns + '.walk'] = {'loop': True, 'anim_time_update': 'query.modified_distance_moved', 'bones': walk}
+    if idle:
+        out[ns + '.idle'] = {'loop': True, 'bones': idle}
+    if mid == 'automato':
+        out[ns + '.swell'] = {'loop': True, 'bones': {'root': {'scale': ['1 + query.swell_amount * 0.18', '1 + query.swell_amount * 0.1', '1 + query.swell_amount * 0.18']}}}
+    return {'format_version': '1.10.0', 'animations': out}

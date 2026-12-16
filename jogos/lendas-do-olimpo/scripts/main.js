@@ -1,0 +1,1323 @@
+// Lendas do Olimpo — parte 1
+// Graças dos deuses, relíquias, troca dos monstros, Altar do Olimpo e chefões.
+import {
+  world, system, ItemStack, ItemLockMode, EquipmentSlot, GameMode, InputButton, ButtonState,
+  EntityDamageCause, InputPermissionCategory, BlockPermutation, BlockVolume,
+} from '@minecraft/server';
+import { planejarMonte, colunasNecessarias } from './templo.js';
+
+// ------------------------------------------------------------------ utilidades
+const KEY_GRACA = 'olimpo:graca';
+const KEY_ALTAR = 'olimpo:altar';
+const KEY_MONTE = 'olimpo:monte';
+const KEY_ARENA = 'olimpo:arena';
+const PLAYER = 'minecraft:player';
+
+const add = (a, b) => ({ x: a.x + b.x, y: a.y + b.y, z: a.z + b.z });
+const sub = (a, b) => ({ x: a.x - b.x, y: a.y - b.y, z: a.z - b.z });
+const mul = (a, k) => ({ x: a.x * k, y: a.y * k, z: a.z * k });
+const len = (a) => Math.hypot(a.x, a.y, a.z);
+const dot = (a, b) => a.x * b.x + a.y * b.y + a.z * b.z;
+const norm = (a) => { const l = len(a) || 1; return { x: a.x / l, y: a.y / l, z: a.z / l }; };
+const flat = (a) => norm({ x: a.x, y: 0, z: a.z });
+const rotY = (v, ang) => ({ x: v.x * Math.cos(ang) - v.z * Math.sin(ang), y: v.y, z: v.x * Math.sin(ang) + v.z * Math.cos(ang) });
+
+/** @param {() => any} fn */
+function safe(fn) { try { return fn(); } catch (e) { return undefined; } }
+/** @param {import('@minecraft/server').Dimension} dim */
+function particle(dim, id, loc) { safe(() => dim.spawnParticle(id, loc)); }
+/** @param {import('@minecraft/server').Dimension} dim */
+function sound(dim, id, loc, volume = 1, pitch = 1) { safe(() => dim.playSound(id, loc, { volume, pitch })); }
+/** @param {import('@minecraft/server').Entity} e */
+function eff(e, id, ticks, amplifier = 0, showParticles = false) { safe(() => e.addEffect(id, ticks, { amplifier, showParticles })); }
+/** @param {import('@minecraft/server').Entity} e */
+function hp(e) { return /** @type {import('@minecraft/server').EntityHealthComponent | undefined} */ (safe(() => e.getComponent('minecraft:health'))); }
+/** @param {import('@minecraft/server').Entity} e */
+function heal(e, n) { const h = hp(e); if (h && h.currentValue > 0 && h.currentValue < h.effectiveMax) safe(() => h.setCurrentValue(Math.min(h.effectiveMax, h.currentValue + n))); }
+/** @param {import('@minecraft/server').Player} p */
+function isCreative(p) { return safe(() => { const g = p.getGameMode(); return g === GameMode.Creative || g === GameMode.Spectator; }) ?? false; }
+/** @param {import('@minecraft/server').Player} p */
+function actionbar(p, text) { safe(() => p.onScreenDisplay.setActionBar(text)); }
+/** @param {import('@minecraft/server').Player} p */
+function title(p, t, subtitle = '', stay = 50) { safe(() => p.onScreenDisplay.setTitle(t, { fadeInDuration: 8, stayDuration: stay, fadeOutDuration: 15, subtitle })); }
+/** @param {import('@minecraft/server').Entity} e */
+function hurt(e, amount, by, cause = EntityDamageCause.entityAttack) { safe(() => e.applyDamage(amount, by ? { cause, damagingEntity: by } : { cause })); }
+/** @param {import('@minecraft/server').Entity} e */
+function knock(e, dir, force, up) { safe(() => e.applyKnockback({ x: dir.x * force, z: dir.z * force }, up)); }
+/** @param {import('@minecraft/server').Entity} p */
+function equip(p, slot) { return safe(() => /** @type {any} */ (p.getComponent('minecraft:equippable')).getEquipment(slot)); }
+/** @param {import('@minecraft/server').Entity} p */
+function mainhand(p) { return equip(p, EquipmentSlot.Mainhand); }
+/** @param {import('@minecraft/server').Player} p */
+function inventory(p) { return safe(() => /** @type {any} */ (p.getComponent('minecraft:inventory')).container); }
+/** @param {import('@minecraft/server').Entity} e */
+function valid(e) { return !!e && safe(() => e.isValid) === true; }
+function isPlayer(e) { return !!e && safe(() => e.typeId) === PLAYER; }
+/** @param {import('@minecraft/server').Dimension} dim */
+function nearbyPlayers(dim, loc, r) {
+  return safe(() => dim.getPlayers({ location: loc, maxDistance: r, excludeGameModes: [GameMode.Creative, GameMode.Spectator] })) ?? [];
+}
+/** @param {import('@minecraft/server').Dimension} dim */
+function nearbyMonsters(dim, loc, r) { return safe(() => dim.getEntities({ location: loc, maxDistance: r, families: ['monster'] })) ?? []; }
+function bar(frac, n = 10) { const k = Math.max(0, Math.min(n, Math.round(frac * n))); return '§c' + '|'.repeat(k) + '§8' + '|'.repeat(n - k); }
+
+// estado por jogador (só na memória)
+/** @type {Map<string, any>} */
+const STATE = new Map();
+/** @param {import('@minecraft/server').Entity} p */
+function S(p) {
+  let s = STATE.get(p.id);
+  if (!s) { s = { cd: {}, duplo: false, gaze: 0, gazeLivre: 0, pedraAte: 0, congelado: false, triploAte: 0, fogoSeguroAte: 0 }; STATE.set(p.id, s); }
+  return s;
+}
+/** @param {import('@minecraft/server').Entity} p */
+function graca(p) { const g = safe(() => p.getDynamicProperty(KEY_GRACA)); return typeof g === 'string' && GODS[g] ? g : undefined; }
+
+// ------------------------------------------------------------------ deuses
+const GODS = {
+  zeus: { nome: 'Zeus', cor: '§e', peso: 5, cd: 15,
+    poder: 'Raio onde você mirar', sempre: 'Imune a raios, pula mais alto e plana segurando PULAR no ar' },
+  poseidon: { nome: 'Poseidon', cor: '§b', peso: 15, cd: 12,
+    poder: 'Onda que empurra os inimigos', sempre: 'Respira debaixo d\'água e nada mais rápido' },
+  ares: { nome: 'Ares', cor: '§c', peso: 16, cd: 25,
+    poder: 'Força dobrada por 10 segundos', sempre: 'Bate mais forte quando está com pouca vida' },
+  atena: { nome: 'Atena', cor: '§7', peso: 16, cd: 35,
+    poder: 'Escudo de 4 corações extras por 10 segundos', sempre: 'Leva um pouco menos de dano' },
+  hermes: { nome: 'Hermes', cor: '§a', peso: 16, cd: 6,
+    poder: 'Disparada para frente', sempre: 'Mais rápido, pulo duplo e menos dano de queda' },
+  artemis: { nome: 'Ártemis', cor: '§d', peso: 16, cd: 25,
+    poder: '3 flechas de uma vez por 10 segundos', sempre: 'Visão noturna e vê os monstros marcados' },
+  apolo: { nome: 'Apolo', cor: '§6', peso: 16, cd: 25,
+    poder: 'Luz que cura você e os amigos por 10 segundos', sempre: 'Regeneração um pouco maior' },
+};
+const RELIC = (g) => 'olimpo:reliquia_' + g;
+
+function sortearDeus() {
+  let r = Math.random() * 100;
+  for (const [k, g] of Object.entries(GODS)) { r -= g.peso; if (r < 0) return k; }
+  return 'apolo';
+}
+
+function itemReliquia(g) {
+  const d = GODS[g];
+  const it = new ItemStack(RELIC(g), 1);
+  it.lockMode = ItemLockMode.inventory;
+  it.keepOnDeath = true;
+  safe(() => it.setLore([`§7Poder: §f${d.poder}`, `§7Recarga: §f${d.cd} segundos`, '§8Agache e use para ver detalhes']));
+  return it;
+}
+
+/** @param {import('@minecraft/server').Player} p */
+function temReliquia(p, g) {
+  const c = inventory(p);
+  if (c) for (let i = 0; i < c.size; i++) { const it = c.getItem(i); if (it && it.typeId === RELIC(g)) return true; }
+  const off = equip(p, EquipmentSlot.Offhand);
+  return !!off && off.typeId === RELIC(g);
+}
+
+/** @param {import('@minecraft/server').Player} p */
+function garantirReliquia(p) {
+  const g = graca(p);
+  if (!g || S(p).revelando || temReliquia(p, g)) return;
+  const c = inventory(p);
+  if (!c) return;
+  const sobra = c.addItem(itemReliquia(g));
+  if (sobra) actionbar(p, `§eLibere um espaço no inventário para receber a Relíquia de ${GODS[g].nome}.`);
+}
+
+/** @param {import('@minecraft/server').Player} p */
+function explicar(p) {
+  const g = graca(p);
+  if (!g) return;
+  const d = GODS[g];
+  const s = S(p);
+  const falta = Math.max(0, Math.ceil(((s.cd[g] || 0) - system.currentTick) / 20));
+  p.sendMessage(`${d.cor}§l== Graça de ${d.nome} ==`);
+  p.sendMessage(`§6Poder (usar a relíquia): §f${d.poder} §7(recarga ${d.cd}s${falta ? `, faltam ${falta}s` : ', pronto!'})`);
+  p.sendMessage(`§6Sempre ativo: §f${d.sempre}`);
+  p.sendMessage('§6Todas as graças: §fregeneram meio coração a cada 4 segundos');
+}
+
+/** @param {import('@minecraft/server').Player} p */
+function revelarGraca(p) {
+  const g = sortearDeus();
+  p.setDynamicProperty(KEY_GRACA, g);
+  S(p).revelando = true;
+  const d = GODS[g];
+  title(p, '§6Os deuses do Olimpo', '§fescolheram você...', 45);
+  sound(p.dimension, 'ambient.weather.thunder', p.location, 0.6, 1.2);
+  system.runTimeout(() => {
+    if (!valid(p)) return;
+    S(p).revelando = false;
+    title(p, `${d.cor}§lGraça de ${d.nome}`, `§f${d.poder}`, 70);
+    safe(() => p.playSound('random.totem', { volume: 0.7 }));
+    for (let i = 0; i < 12; i++) {
+      const a = (i / 12) * Math.PI * 2;
+      particle(p.dimension, 'minecraft:villager_happy', add(p.location, { x: Math.cos(a) * 1.2, y: 1, z: Math.sin(a) * 1.2 }));
+    }
+    garantirReliquia(p);
+    explicar(p);
+    p.sendMessage('§7Dica: segure a relíquia e use (toque/clique direito) para soltar o poder. Ela nunca se perde, nem quando você morre.');
+  }, 60);
+}
+
+// ------------------------------------------------------------------ poderes ativos
+/** @type {Record<string, (p: import('@minecraft/server').Player) => boolean | void>} */
+const PODERES = {
+  zeus(p) {
+    const dim = p.dimension;
+    let alvo;
+    const ents = safe(() => p.getEntitiesFromViewDirection({ maxDistance: 48 })) ?? [];
+    for (const h of ents) {
+      if (h.entity.id !== p.id && safe(() => h.entity.typeId) !== 'minecraft:item') { alvo = h.entity.location; break; }
+    }
+    if (!alvo) {
+      const b = safe(() => p.getBlockFromViewDirection({ maxDistance: 64 }));
+      if (b) alvo = { x: b.block.x + 0.5, y: b.block.y + 1, z: b.block.z + 0.5 };
+    }
+    if (!alvo) { actionbar(p, '§eMire em algum alvo (até 64 blocos).'); return false; }
+    S(p).fogoSeguroAte = system.currentTick + 80;
+    safe(() => dim.spawnEntity('minecraft:lightning_bolt', alvo));
+    for (const m of nearbyMonsters(dim, alvo, 3.5)) hurt(m, 6, p);
+    return true;
+  },
+  poseidon(p) {
+    const dim = p.dimension;
+    const dir = flat(p.getViewDirection());
+    const o = p.location;
+    const ents = safe(() => dim.getEntities({ location: o, maxDistance: 8, excludeTypes: [PLAYER, 'minecraft:item', 'minecraft:xp_orb'] })) ?? [];
+    for (const e of ents) {
+      if (!safe(() => e.hasComponent('minecraft:health'))) continue;
+      const to = sub(e.location, o);
+      if (len(to) < 0.1) continue;
+      const n = flat(to);
+      if (dot(n, dir) < 0.2) continue;
+      knock(e, n, 2.6, 0.55);
+      if (safe(() => e.matches({ families: ['monster'] }))) hurt(e, 4, p);
+      safe(() => e.extinguishFire());
+    }
+    for (let r = 1; r <= 7; r++) {
+      for (let a = -0.9; a <= 0.91; a += 0.3) {
+        const d = rotY(dir, a);
+        particle(dim, 'minecraft:water_splash_particle', add(o, { x: d.x * r, y: 0.4 + (r % 2) * 0.3, z: d.z * r }));
+      }
+    }
+    sound(dim, 'random.splash', o, 1, 0.8);
+    safe(() => p.extinguishFire());
+    return true;
+  },
+  ares(p) {
+    eff(p, 'strength', 200, 1, true);
+    sound(p.dimension, 'mob.ravager.roar', p.location, 0.8, 1.3);
+    actionbar(p, '§cFúria de Ares! Força dobrada por 10 segundos.');
+    return true;
+  },
+  atena(p) {
+    eff(p, 'absorption', 200, 1, true);
+    sound(p.dimension, 'item.shield.block', p.location, 1, 0.8);
+    actionbar(p, '§7Égide de Atena! +4 corações por 10 segundos.');
+    return true;
+  },
+  hermes(p) {
+    const dir = flat(p.getViewDirection());
+    knock(p, dir, 3.2, 0.35);
+    for (let i = 0; i < 6; i++) particle(p.dimension, 'minecraft:villager_happy', add(p.location, { x: -dir.x * i * 0.5, y: 0.5, z: -dir.z * i * 0.5 }));
+    sound(p.dimension, 'mob.phantom.flap', p.location, 1, 1.4);
+    return true;
+  },
+  artemis(p) {
+    S(p).triploAte = system.currentTick + 200;
+    actionbar(p, '§dChuva de Ártemis! 3 flechas por tiro durante 10 segundos.');
+    sound(p.dimension, 'random.bow', p.location, 1, 1.5);
+    return true;
+  },
+  apolo(p) {
+    const dim = p.dimension;
+    const amigos = safe(() => dim.getPlayers({ location: p.location, maxDistance: 10 })) ?? [p];
+    for (const q of amigos) {
+      eff(q, 'regeneration', 200, 1, true);
+      for (let i = 0; i < 6; i++) particle(dim, 'minecraft:heart_particle', add(q.location, { x: Math.random() - 0.5, y: 1 + Math.random(), z: Math.random() - 0.5 }));
+    }
+    sound(dim, 'beacon.activate', p.location, 1, 1.4);
+    actionbar(p, `§6Luz de Apolo! Curando ${amigos.length > 1 ? amigos.length + ' jogadores' : 'você'} por 10 segundos.`);
+    return true;
+  },
+};
+
+/** @param {import('@minecraft/server').Player} p @param {import('@minecraft/server').ItemStack | undefined} item */
+function usarReliquia(p, item) {
+  if (!item || !valid(p)) return;
+  const tipo = item.typeId.replace('olimpo:reliquia_', '');
+  const g = graca(p);
+  if (tipo !== g) { actionbar(p, '§cEsta relíquia não responde a você.'); return; }
+  if (p.isSneaking) { explicar(p); return; }
+  const s = S(p);
+  const t = system.currentTick;
+  const falta = (s.cd[g] || 0) - t;
+  if (falta > 0) { actionbar(p, `§7Recarregando... §f${Math.ceil(falta / 20)}s`); return; }
+  const ok = safe(() => PODERES[g](p));
+  if (ok === false || ok === undefined) return;
+  const ticks = GODS[g].cd * 20;
+  s.cd[g] = t + ticks;
+  safe(() => p.startItemCooldown('olimpo_' + g, ticks));
+}
+
+// ------------------------------------------------------------------ poderes passivos (laço principal)
+let tick = 0;
+function passivos(p) {
+  const g = graca(p);
+  if (!g) return;
+  const s = S(p);
+  const t = tick;
+  if (p.isOnGround) s.duplo = false;
+
+  // regeneração de todas as graças (Apolo um pouco mais)
+  if (t % (g === 'apolo' ? 50 : 80) === 0) heal(p, 1);
+
+  if (t % 100 === 0) {
+    garantirReliquia(p);
+    if (g === 'zeus') eff(p, 'jump_boost', 300, 1);
+    if (g === 'hermes') eff(p, 'speed', 300, 1);
+    if (g === 'poseidon') eff(p, 'water_breathing', 300, 0);
+    if (g === 'artemis') eff(p, 'night_vision', 420, 0);
+  }
+  if (g === 'zeus' && !p.isOnGround && p.isFalling && !p.isInWater && !p.isGliding &&
+      safe(() => p.inputInfo.getButtonState(InputButton.Jump)) === ButtonState.Pressed) {
+    eff(p, 'slow_falling', 8, 0);
+  }
+  if (g === 'poseidon' && p.isInWater) {
+    if (t % 40 === 0) eff(p, 'conduit_power', 80, 0);
+    if (p.isSwimming && t % 4 === 0) {
+      const d = p.getViewDirection();
+      safe(() => p.applyKnockback({ x: d.x * 0.5, z: d.z * 0.5 }, d.y * 0.5));
+    }
+  }
+  if (g === 'artemis' && t % 20 === 0) {
+    for (const m of nearbyMonsters(p.dimension, p.location, 24)) {
+      const h = safe(() => m.getHeadLocation());
+      if (h) safe(() => p.spawnParticle('minecraft:villager_angry', { x: h.x, y: h.y + 0.8, z: h.z }));
+    }
+  }
+}
+
+function soltarPedra(p, s) {
+  if (s.congelado && tick >= s.pedraAte) {
+    s.congelado = false;
+    safe(() => p.inputPermissions.setPermissionCategory(InputPermissionCategory.Movement, true));
+  }
+}
+
+system.runInterval(() => {
+  tick += 2;
+  for (const p of world.getAllPlayers()) {
+    if (!valid(p)) continue;
+    safe(() => passivos(p));
+    soltarPedra(p, S(p));
+  }
+  if (tick % 4 === 0) safe(chefoes);
+}, 2);
+
+// pulo duplo do Hermes
+world.afterEvents.playerButtonInput.subscribe((ev) => {
+  if (ev.button !== InputButton.Jump || ev.newButtonState !== ButtonState.Pressed) return;
+  const p = ev.player;
+  if (graca(p) !== 'hermes') return;
+  const s = S(p);
+  if (s.duplo || p.isOnGround || p.isInWater || p.isFlying || p.isGliding) return;
+  s.duplo = true;
+  const v = p.getVelocity();
+  const d = flat(p.getViewDirection());
+  safe(() => p.applyKnockback({ x: v.x * 1.1 + d.x * 0.2, z: v.z * 1.1 + d.z * 0.2 }, 0.62));
+  particle(p.dimension, 'minecraft:villager_happy', p.location);
+  sound(p.dimension, 'mob.phantom.flap', p.location, 0.6, 1.6);
+});
+
+// ------------------------------------------------------------------ dano: bônus e proteções
+const FOGO = new Set([EntityDamageCause.fire, EntityDamageCause.fireTick, EntityDamageCause.lava]);
+
+/** @param {import('@minecraft/server').Entity} p */
+function temEgide(p) { const o = equip(p, EquipmentSlot.Offhand); return !!o && o.typeId === 'olimpo:egide'; }
+/** @param {import('@minecraft/server').Entity} p */
+function armaduraEscamas(p) {
+  const pecas = [EquipmentSlot.Head, EquipmentSlot.Chest, EquipmentSlot.Legs, EquipmentSlot.Feet].map((s) => equip(p, s)?.typeId);
+  return pecas.every((id) => id && id.endsWith('_escamas'));
+}
+
+world.beforeEvents.entityHurt.subscribe((ev) => {
+  const e = ev.hurtEntity;
+  const src = ev.damageSource;
+  const cause = src.cause;
+  const atk = src.damagingEntity;
+  const eid = safe(() => e.typeId);
+  if (eid === PLAYER) {
+    const g = graca(e);
+    const s = S(e);
+    if (g === 'zeus' && (cause === EntityDamageCause.lightning || (FOGO.has(cause) && system.currentTick < s.fogoSeguroAte))) { ev.cancel = true; return; }
+    if (g === 'atena') ev.damage *= 0.85;
+    if (g === 'hermes' && cause === EntityDamageCause.fall) ev.damage *= 0.5;
+    if (temEgide(e)) ev.damage *= 0.75;
+    if (atk && safe(() => atk.typeId) === 'olimpo:hidra') {
+      const c = Number(safe(() => atk.getProperty('olimpo:cabecas')) ?? 3);
+      ev.damage *= 1 + 0.15 * (c - 3);
+    }
+  }
+  if (atk && isPlayer(atk) && graca(atk) === 'ares') {
+    const h = hp(atk);
+    if (h && h.currentValue <= h.effectiveMax * 0.4) ev.damage *= 1.5;
+  }
+  if (eid === 'olimpo:minotauro' && (BOSS.get(e.id)?.tontoAte ?? 0) > tick) ev.damage *= 1.5;
+});
+
+world.beforeEvents.effectAdd.subscribe((ev) => {
+  if (!ev.effectType.endsWith('poison')) return;
+  if (isPlayer(ev.entity) && armaduraEscamas(ev.entity)) ev.cancel = true;
+});
+
+world.afterEvents.entityHurt.subscribe((ev) => {
+  const e = ev.hurtEntity;
+  const id = safe(() => e.typeId);
+  if (id === PLAYER && temEgide(e)) gastarEgide(/** @type {any} */ (e));
+  if (id === 'olimpo:hidra') hidraFerida(e, ev.damageSource);
+});
+
+/** @param {import('@minecraft/server').Player} p */
+function gastarEgide(p) {
+  safe(() => {
+    const eq = /** @type {any} */ (p.getComponent('minecraft:equippable'));
+    const it = eq.getEquipment(EquipmentSlot.Offhand);
+    const dur = it.getComponent('minecraft:durability');
+    if (dur.damage + 1 >= dur.maxDurability) {
+      eq.setEquipment(EquipmentSlot.Offhand, undefined);
+      sound(p.dimension, 'random.break', p.location);
+    } else {
+      dur.damage += 1;
+      eq.setEquipment(EquipmentSlot.Offhand, it);
+    }
+  });
+}
+
+// ------------------------------------------------------------------ flechas (Ártemis e Arco da Hidra)
+/** @param {import('@minecraft/server').Entity} arrow */
+function novaFlecha(arrow) {
+  if (arrow.hasTag('olimpo_extra')) return;
+  const proj = /** @type {any} */ (safe(() => arrow.getComponent('minecraft:projectile')));
+  const dono = proj?.owner;
+  if (!dono || !isPlayer(dono)) return;
+  const arco = mainhand(dono);
+  const venenosa = !!arco && arco.typeId === 'minecraft:bow' && (arco.nameTag ?? '').includes('Arco da Hidra');
+  if (venenosa) arrow.addTag('olimpo_veneno');
+  if (graca(dono) !== 'artemis' || S(dono).triploAte <= system.currentTick) return;
+  system.run(() => {
+    if (!valid(arrow)) return;
+    const vel = arrow.getVelocity();
+    if (len(vel) < 0.3) return;
+    for (const ang of [-0.15, 0.15]) {
+      const extra = safe(() => arrow.dimension.spawnEntity('minecraft:arrow', arrow.location));
+      if (!extra) continue;
+      extra.addTag('olimpo_extra');
+      if (venenosa) extra.addTag('olimpo_veneno');
+      safe(() => {
+        const pc = /** @type {any} */ (extra.getComponent('minecraft:projectile'));
+        pc.owner = dono;
+        pc.shoot(rotY(vel, ang), { uncertainty: 0 });
+      });
+      system.runTimeout(() => { if (valid(extra)) extra.remove(); }, 100);
+    }
+  });
+}
+
+world.afterEvents.projectileHitEntity.subscribe((ev) => {
+  if (!safe(() => ev.projectile.hasTag('olimpo_veneno'))) return;
+  const alvo = safe(() => ev.getEntityHit().entity);
+  if (alvo) eff(alvo, 'poison', 100, 1, true);
+});
+
+// ------------------------------------------------------------------ troca dos monstros
+const TROCA = {
+  'minecraft:zombie': 'olimpo:hoplita', 'minecraft:husk': 'olimpo:hoplita',
+  'minecraft:zombie_villager': 'olimpo:hoplita', 'minecraft:zombie_villager_v2': 'olimpo:hoplita',
+  'minecraft:skeleton': 'olimpo:centauro', 'minecraft:stray': 'olimpo:centauro',
+  'minecraft:bogged': 'olimpo:centauro', 'minecraft:parched': 'olimpo:centauro',
+  'minecraft:spider': 'olimpo:aracne', 'minecraft:cave_spider': 'olimpo:aracne',
+  'minecraft:creeper': 'olimpo:automato',
+  'minecraft:enderman': 'olimpo:sombra',
+  'minecraft:phantom': 'olimpo:harpia',
+  'minecraft:witch': 'olimpo:feiticeira',
+  'minecraft:drowned': 'olimpo:tritao',
+  'minecraft:slime': 'olimpo:filhote_hidra',
+};
+const REMOVER = new Set(['minecraft:silverfish', 'minecraft:endermite', 'minecraft:camel_husk', 'minecraft:zombie_nautilus']);
+
+world.afterEvents.entitySpawn.subscribe((ev) => {
+  const e = ev.entity;
+  const id = safe(() => e.typeId);
+  if (!id) return;
+  if (id === 'minecraft:arrow') { safe(() => novaFlecha(e)); return; }
+  if (FALAS[id] && ev.cause !== 'Loaded') { system.runTimeout(() => falar(e, 'chegada', { forcar: true }), 30); return; }
+  const novo = TROCA[id];
+  if (!novo && !REMOVER.has(id)) return;
+  safe(() => {
+    const dim = e.dimension;
+    const loc = e.location;
+    e.remove();
+    if (!novo) return;
+    // evita acumular demais perto de geradores de monstros
+    const perto = dim.getEntities({ type: novo, location: loc, maxDistance: 16 }).length;
+    if (perto >= 8) return;
+    dim.spawnEntity(novo, loc);
+  });
+});
+
+// ------------------------------------------------------------------ Altar do Olimpo (estrutura automática)
+const PLANTAS = /(short_grass|tall_grass|fern|flower|rose|tulip|dandelion|poppy|orchid|allium|bluet|daisy|cornflower|lily|bush|snow_layer|sapling|mushroom|dead_bush|seagrass|vine|carpet|leaf_litter|petals|wildflowers)/;
+
+/** @param {import('@minecraft/server').Dimension} dim */
+function chao(dim, x, z) {
+  let b = safe(() => dim.getTopmostBlock({ x, z }));
+  let n = 0;
+  while (b && n < 6 && (b.isAir || PLANTAS.test(b.typeId))) { b = safe(() => b.below()); n++; }
+  return b;
+}
+
+/** @param {import('@minecraft/server').Dimension} dim */
+function avaliar(dim, cx, cz) {
+  const alturas = [];
+  for (const [dx, dz] of [[0, 0], [-3, -3], [3, -3], [-3, 3], [3, 3], [0, 3], [0, -3], [3, 0], [-3, 0]]) {
+    const b = chao(dim, cx + dx, cz + dz);
+    if (!b) return undefined;
+    if (b.isLiquid || /leaves|log|wood|ice|lava|water/.test(b.typeId)) return undefined;
+    alturas.push(b.y);
+  }
+  alturas.sort((a, b) => a - b);
+  return { y: alturas[4], nota: alturas[alturas.length - 1] - alturas[0] };
+}
+
+/** plano B: se o monte não puder ser construído, faz a ruína pequena perto do jogador
+ * @param {import('@minecraft/server').Player} p */
+function criarRuina(p) {
+  if (world.getDynamicProperty(KEY_ALTAR)) return;
+  if (p.dimension.id !== 'minecraft:overworld') return;
+  const dim = p.dimension;
+  const base = p.location;
+  let melhor;
+  for (const r of [15, 13, 17, 11, 19, 21]) {
+    for (let a = 0; a < 360; a += 30) {
+      const cx = Math.floor(base.x + Math.cos((a * Math.PI) / 180) * r);
+      const cz = Math.floor(base.z + Math.sin((a * Math.PI) / 180) * r);
+      const av = avaliar(dim, cx, cz);
+      if (av && (!melhor || av.nota < melhor.nota)) melhor = { x: cx, y: av.y, z: cz, nota: av.nota };
+    }
+    if (melhor && melhor.nota <= 1) break;
+  }
+  if (!melhor) return;
+  const ok = safe(() => { construirRuina(dim, melhor.x, melhor.y, melhor.z); return true; });
+  if (!ok) return;
+  const pos = { x: melhor.x, y: melhor.y + 1, z: melhor.z };
+  world.setDynamicProperty(KEY_ALTAR, JSON.stringify(pos));
+  for (const q of world.getAllPlayers()) {
+    title(q, '§6Um Altar do Olimpo surgiu!', `§fPerto de você: X ${pos.x}  Y ${pos.y}  Z ${pos.z}`, 80);
+    q.sendMessage(`§6Um Altar do Olimpo apareceu numa ruína grega em §fX ${pos.x}, Y ${pos.y}, Z ${pos.z}§6. Leve uma oferenda e toque no altar para chamar um chefão.`);
+  }
+  sound(dim, 'ambient.weather.thunder', pos, 0.5, 1.4);
+}
+
+/** @param {import('@minecraft/server').Dimension} dim */
+function construirRuina(dim, cx, y, cz) {
+  const set = (dx, dy, dz, id) => safe(() => dim.setBlockType({ x: cx + dx, y: y + dy, z: cz + dz }, id));
+  const setP = (dx, dy, dz, id, states) => safe(() => dim.setBlockPermutation({ x: cx + dx, y: y + dy, z: cz + dz }, BlockPermutation.resolve(id, states)));
+  const sorte = (dx, dz) => Math.abs(Math.sin(dx * 12.9898 + dz * 78.233) * 43758.5453) % 1;
+  // alicerce e piso
+  for (let dx = -3; dx <= 3; dx++) {
+    for (let dz = -3; dz <= 3; dz++) {
+      for (let dy = -1; dy >= -6; dy--) {
+        const b = safe(() => dim.getBlock({ x: cx + dx, y: y + dy, z: cz + dz }));
+        if (!b || !(b.isAir || b.isLiquid || PLANTAS.test(b.typeId))) break;
+        set(dx, dy, dz, 'minecraft:stone_bricks');
+      }
+      const borda = Math.abs(dx) === 3 || Math.abs(dz) === 3;
+      const r = sorte(dx, dz);
+      let piso = borda ? 'minecraft:smooth_quartz' : 'minecraft:quartz_bricks';
+      if (r < 0.12) piso = 'minecraft:cracked_stone_bricks';
+      else if (r < 0.2) piso = 'minecraft:mossy_stone_bricks';
+      set(dx, 0, dz, piso);
+      for (let dy = 1; dy <= 7; dy++) set(dx, dy, dz, 'minecraft:air');
+    }
+  }
+  // colunas (uma quebrada, como uma ruína)
+  const colunas = [[-3, -3, 5], [3, -3, 5], [-3, 3, 3], [3, 3, 4]];
+  for (const [dx, dz, h] of colunas) {
+    for (let dy = 1; dy <= h; dy++) set(dx, dy, dz, 'minecraft:quartz_pillar');
+    if (h === 5) set(dx, 6, dz, 'minecraft:chiseled_quartz_block');
+  }
+  // viga em cima das duas colunas inteiras (meio caída)
+  for (let dx = -2; dx <= 1; dx++) set(dx, 6, -3, 'minecraft:smooth_quartz');
+  // pedaço de coluna caído no chão
+  setP(1, 1, 3, 'minecraft:quartz_pillar', { pillar_axis: 'x' });
+  setP(0, 1, 3, 'minecraft:quartz_pillar', { pillar_axis: 'x' });
+  // musgo e lanternas
+  set(-2, 1, 1, 'minecraft:moss_carpet');
+  set(2, 1, -1, 'minecraft:moss_carpet');
+  set(-2, 1, -2, 'minecraft:lantern');
+  set(2, 1, 2, 'minecraft:lantern');
+  // o altar no centro, sobre um degrau de quartzo
+  set(0, 0, 0, 'minecraft:chiseled_quartz_block');
+  set(0, 1, 0, 'olimpo:altar');
+}
+
+// ------------------------------------------------------------------ Monte do Olimpo (montanha, escadaria e templo)
+let construindoMonte = false;
+const esperar = (t) => new Promise((r) => system.runTimeout(() => r(undefined), t));
+/** roda um gerador aos pouquinhos, sem travar o jogo */
+function trabalho(gerador) {
+  return new Promise((res, rej) => {
+    system.runJob((function* () { try { yield* gerador; res(undefined); } catch (e) { rej(e); } })());
+  });
+}
+function lerJSON(k) {
+  const s = safe(() => world.getDynamicProperty(k));
+  return typeof s === 'string' ? safe(() => JSON.parse(s)) : undefined;
+}
+function ondeEsta(k) {
+  const o = lerJSON(k);
+  return o && Number.isFinite(o.x) && Number.isFinite(o.y) && Number.isFinite(o.z) ? o : undefined;
+}
+
+const PULAR = /(leaves|_log|_wood|stem|hyphae|vine|mushroom_block|bamboo|cactus|sugar_cane|torch|lantern|campfire|_pot|carpet|_sign|banner|fence|cobweb|azalea|dripleaf|kelp|seagrass|coral|nuvem)/;
+/** chão natural de uma coluna: pula ar, plantas, folhas e troncos */
+function medirChao(dim, x, z) {
+  const topo = safe(() => dim.getTopmostBlock({ x, z }));
+  if (!topo) return undefined;
+  let b = topo;
+  let n = 0;
+  while (b && n < 40 && (b.isAir || PLANTAS.test(b.typeId) || PULAR.test(b.typeId))) { b = safe(() => b.below()); n++; }
+  if (!b) return undefined;
+  return { y: b.y, raw: topo.y, id: b.isLiquid ? 'minecraft:water' : b.typeId };
+}
+
+/** quantos blocos de lado cada pedaço pode ter (depende de quantos chunks o jogo deixa carregar) */
+function ladoDoPedaco() {
+  const t = safe(() => world.tickingAreaManager);
+  const livre = t ? safe(() => t.maxChunkCount - t.chunkCount) ?? 0 : 0;
+  const n = Math.floor(Math.sqrt(Math.max(1, livre))) - 1;
+  return Math.max(1, Math.min(5, n)) * 16;
+}
+
+/** deixa uma área carregada (mesmo longe do jogador) */
+async function carregarArea(dim, x1, z1, x2, z2, nome) {
+  const t = safe(() => world.tickingAreaManager);
+  if (t) {
+    try {
+      if (t.hasTickingArea(nome)) t.removeTickingArea(nome);
+      const pronto = t.createTickingArea(nome, { dimension: dim, from: { x: x1, y: 0, z: z1 }, to: { x: x2, y: 0, z: z2 } });
+      const ok = await Promise.race([pronto.then(() => true, () => false), esperar(600).then(() => false)]);
+      if (ok) return true;
+    } catch (e) { /* sem espaço: espera carregar normalmente */ }
+  }
+  for (let i = 0; i < 15; i++) {
+    let tudo = true;
+    for (let x = x1; x <= x2 + 15 && tudo; x += 16) for (let z = z1; z <= z2 + 15 && tudo; z += 16) {
+      if (!safe(() => dim.isChunkLoaded({ x: Math.min(x, x2), y: 64, z: Math.min(z, z2) }))) tudo = false;
+    }
+    if (tudo) return true;
+    await esperar(20);
+  }
+  return false;
+}
+function soltarArea(nome) {
+  safe(() => { const t = world.tickingAreaManager; if (t.hasTickingArea(nome)) t.removeTickingArea(nome); });
+}
+
+/** escolhe onde o monte vai nascer: ~70 blocos do jogador, longe de água e em chão mais plano */
+async function escolherLugar(dim, base) {
+  const DIST = 70;
+  let melhor;
+  for (let rot = 0; rot < 4; rot++) {
+    const f = [[0, -1], [1, 0], [0, 1], [-1, 0]][rot];
+    const cx = Math.floor(base.x - f[0] * DIST);
+    const cz = Math.floor(base.z - f[1] * DIST);
+    const ok = await carregarArea(dim, cx - 16, cz - 16, cx + 16, cz + 16, 'olimpo_lugar');
+    const alturas = [];
+    let agua = 0;
+    if (ok) {
+      for (let dx = -16; dx <= 16; dx += 8) for (let dz = -16; dz <= 16; dz += 8) {
+        const c = medirChao(dim, cx + dx, cz + dz);
+        if (!c) continue;
+        if (/water|lava|ice/.test(c.id)) agua++;
+        alturas.push(c.y);
+      }
+    }
+    soltarArea('olimpo_lugar');
+    if (alturas.length < 5) continue;
+    alturas.sort((a, b) => a - b);
+    const nota = agua * 6 + (alturas[alturas.length - 1] - alturas[0]);
+    if (!melhor || nota < melhor.nota) melhor = { cx, cz, rot, y0: alturas[Math.floor(alturas.length / 2)], nota };
+  }
+  if (melhor) melhor.y0 = Math.max(-40, Math.min(250, melhor.y0));
+  return melhor;
+}
+
+// o chão medido fica salvo no mundo; assim, se o jogo fechar no meio, a construção continua igual
+const ID_CHAO = ['minecraft:grass_block', 'minecraft:dirt', 'minecraft:sand', 'minecraft:snow', 'minecraft:water', 'minecraft:podzol', 'minecraft:red_sand', 'minecraft:gravel', 'minecraft:stone', 'minecraft:coarse_dirt', 'minecraft:mycelium', 'minecraft:mud'];
+function salvarChao(cfg, cols, mapa) {
+  let s = '';
+  for (const [x, z] of cols) {
+    const c = mapa.get(x + ',' + z);
+    if (!c) { s += '~~~'; continue; }
+    const dy = Math.max(0, Math.min(90, c.y - cfg.y0 + 45));
+    const dr = Math.max(0, Math.min(90, c.raw - c.y));
+    const i = ID_CHAO.indexOf(c.id);
+    s += String.fromCharCode(35 + dy, 35 + dr, 48 + (i < 0 ? 40 : i));
+  }
+  const partes = Math.ceil(s.length / 12000);
+  for (let i = 0; i < partes; i++) world.setDynamicProperty('olimpo:chao' + i, s.slice(i * 12000, (i + 1) * 12000));
+  cfg.partesChao = partes;
+  world.setDynamicProperty(KEY_MONTE, JSON.stringify(cfg));
+}
+function lerChao(cfg, cols) {
+  if (!cfg.partesChao) return undefined;
+  let s = '';
+  for (let i = 0; i < cfg.partesChao; i++) {
+    const p = world.getDynamicProperty('olimpo:chao' + i);
+    if (typeof p !== 'string') return undefined;
+    s += p;
+  }
+  if (s.length !== cols.length * 3) return undefined;
+  const mapa = new Map();
+  cols.forEach(([x, z], n) => {
+    if (s[n * 3] === '~') return;
+    const y = s.charCodeAt(n * 3) - 35 - 45 + cfg.y0;
+    const raw = y + s.charCodeAt(n * 3 + 1) - 35;
+    const i = s.charCodeAt(n * 3 + 2) - 48;
+    mapa.set(x + ',' + z, { y, raw, id: ID_CHAO[i] ?? 'minecraft:stone' });
+  });
+  return mapa;
+}
+function apagarChao(cfg) {
+  for (let i = 0; i < (cfg.partesChao || 0); i++) safe(() => world.setDynamicProperty('olimpo:chao' + i, undefined));
+  delete cfg.partesChao;
+}
+
+function progresso(feito, total) {
+  const pct = Math.min(100, Math.floor((feito / Math.max(1, total)) * 100));
+  for (const q of world.getAllPlayers()) actionbar(q, `§6O Monte do Olimpo está surgindo... §f${pct}%`);
+}
+
+/** se alguém ficou preso dentro da pedra, sobe para cima */
+function desentalar(dim, x1, z1, x2, z2) {
+  for (const q of safe(() => dim.getPlayers()) ?? []) {
+    const l = q.location;
+    if (l.x < x1 - 1 || l.x > x2 + 2 || l.z < z1 - 1 || l.z > z2 + 2) continue;
+    const pe = safe(() => dim.getBlock(l));
+    const cabeca = safe(() => dim.getBlock({ x: l.x, y: l.y + 1, z: l.z }));
+    const preso = (b) => b && !b.isAir && !b.isLiquid && !PLANTAS.test(b.typeId) && b.typeId !== 'olimpo:nuvem';
+    if (!preso(pe) && !preso(cabeca)) continue;
+    const topo = safe(() => dim.getTopmostBlock({ x: l.x, z: l.z }));
+    if (topo) safe(() => q.teleport({ x: l.x, y: topo.y + 1, z: l.z }));
+  }
+}
+
+const PERMS = new Map();
+function permutacao(id, est) {
+  const k = est ? id + JSON.stringify(est) : id;
+  if (!PERMS.has(k)) PERMS.set(k, safe(() => BlockPermutation.resolve(id, est || undefined)));
+  return PERMS.get(k);
+}
+
+/** mede o chão, faz a planta e constrói tudo, pedaço por pedaço */
+async function construirMonte(dim, cfg) {
+  const L = ladoDoPedaco();
+  const cols = colunasNecessarias(cfg);
+  const pedacoDe = (x, z) => Math.floor(x / L) + ',' + Math.floor(z / L);
+  const caixaDo = (k) => { const [tx, tz] = k.split(',').map(Number); return [tx * L, tz * L, tx * L + L - 1, tz * L + L - 1]; };
+  // 1. medir o chão
+  let chao = lerChao(cfg, cols);
+  const grupos = new Map();
+  for (const c of cols) { const k = pedacoDe(c[0], c[1]); if (!grupos.has(k)) grupos.set(k, []); grupos.get(k).push(c); }
+  const total = grupos.size * 2;
+  let feito = 0;
+  if (!chao) {
+    const mapa = new Map();
+    for (const [k, lista] of grupos) {
+      const [x1, z1, x2, z2] = caixaDo(k);
+      if (await carregarArea(dim, x1, z1, x2, z2, 'olimpo_monte')) {
+        await trabalho((function* () {
+          let n = 0;
+          for (const [x, z] of lista) {
+            const c = medirChao(dim, x, z);
+            if (c) mapa.set(x + ',' + z, c);
+            if (++n % 48 === 0) yield;
+          }
+        })());
+      }
+      soltarArea('olimpo_monte');
+      progresso(++feito, total);
+    }
+    salvarChao(cfg, cols, mapa);
+    chao = mapa;
+  } else feito = grupos.size;
+  // 2. a planta
+  const plano = planejarMonte(cfg, (x, z) => chao.get(x + ',' + z));
+  // 3. separa o trabalho por pedaço
+  const obras = new Map();
+  const obra = (x, z) => { const k = pedacoDe(x, z); if (!obras.has(k)) obras.set(k, { colunas: [], blocos: [] }); return obras.get(k); };
+  for (const e of plano.enchimentos) obra(e[0], e[3]).colunas.push(e);
+  for (const b of plano.blocos.values()) obra(b[0], b[2]).blocos.push(b);
+  // 4. constrói (tenta de novo os pedaços que não carregaram)
+  let pendentes = [...obras.keys()];
+  for (let tentativa = 0; tentativa < 3 && pendentes.length; tentativa++) {
+    const falhou = [];
+    for (const k of pendentes) {
+      const [x1, z1, x2, z2] = caixaDo(k);
+      const o = obras.get(k);
+      if (!(await carregarArea(dim, x1, z1, x2, z2, 'olimpo_monte'))) { falhou.push(k); soltarArea('olimpo_monte'); continue; }
+      await trabalho((function* () {
+        let n = 0;
+        for (const [x, y1, y2, z, id] of o.colunas) {
+          const a = Math.max(-63, y1), b = Math.min(318, y2);
+          if (a <= b) safe(() => dim.fillBlocks(new BlockVolume({ x, y: a, z }, { x, y: b, z }), id));
+          if (++n % 24 === 0) yield;
+        }
+        for (const [x, y, z, id, est, soAr] of o.blocos) {
+          if (y < -63 || y > 318) continue;
+          const loc = { x, y, z };
+          if (soAr) {
+            const atual = safe(() => dim.getBlock(loc));
+            if (!atual || !atual.isAir) continue;
+          }
+          if (id === 'minecraft:air') safe(() => dim.setBlockType(loc, 'minecraft:air'));
+          else {
+            const pm = permutacao(id, est);
+            if (pm) safe(() => dim.setBlockPermutation(loc, pm));
+          }
+          if (++n % 48 === 0) yield;
+        }
+      })());
+      desentalar(dim, x1, z1, x2, z2);
+      soltarArea('olimpo_monte');
+      progresso(++feito, total);
+    }
+    pendentes = falhou;
+    if (pendentes.length) await esperar(200);
+  }
+  return { plano, faltou: pendentes.length };
+}
+
+/** @param {import('@minecraft/server').Player} p */
+function tentarCriarMonte(p) {
+  if (construindoMonte) return;
+  const cfg = lerJSON(KEY_MONTE);
+  if (cfg && cfg.estado === 'pronto') return;
+  if (!cfg && world.getDynamicProperty(KEY_ALTAR)) return; // mundo antigo: já tem a ruína
+  if (!valid(p) || p.dimension.id !== 'minecraft:overworld') return;
+  construindoMonte = true;
+  criarMonte(p, cfg).catch(() => { safe(() => criarRuina(p)); }).finally(() => { construindoMonte = false; });
+}
+
+async function criarMonte(p, cfg) {
+  const dim = world.getDimension('overworld');
+  if (!cfg) {
+    const base = { ...p.location };
+    const lugar = await escolherLugar(dim, base);
+    if (!lugar) { safe(() => criarRuina(p)); return; }
+    cfg = { cx: lugar.cx, cz: lugar.cz, rot: lugar.rot, y0: lugar.y0, estado: 'construindo' };
+    world.setDynamicProperty(KEY_MONTE, JSON.stringify(cfg));
+    for (const q of world.getAllPlayers()) {
+      title(q, '§6O chão está tremendo...', '§fO Monte do Olimpo está surgindo!', 70);
+      safe(() => q.playSound('ambient.weather.thunder', { volume: 0.6, pitch: 0.6 }));
+    }
+  }
+  const { plano } = await construirMonte(dim, cfg);
+  world.setDynamicProperty(KEY_ALTAR, JSON.stringify(plano.altar));
+  world.setDynamicProperty(KEY_ARENA, JSON.stringify(plano.arena));
+  apagarChao(cfg);
+  cfg.estado = 'pronto';
+  cfg.entrada = plano.entrada;
+  world.setDynamicProperty(KEY_MONTE, JSON.stringify(cfg));
+  const e = plano.entrada;
+  const a = plano.altar;
+  for (const q of world.getAllPlayers()) {
+    title(q, '§6O Monte do Olimpo surgiu!', `§fEscadaria: X ${Math.floor(e.x)}  Z ${Math.floor(e.z)}`, 90);
+    q.sendMessage(`§6O Monte do Olimpo surgiu! A escadaria começa em §fX ${Math.floor(e.x)}, Y ${Math.floor(e.y)}, Z ${Math.floor(e.z)}§6. Lá no alto fica o templo, e o §fAltar do Olimpo§6 está no pátio da frente (§fX ${a.x}, Y ${a.y}, Z ${a.z}§6). Leve uma oferenda e toque no altar para chamar um chefão.`);
+    safe(() => q.playSound('ambient.weather.thunder', { volume: 0.8, pitch: 1.2 }));
+  }
+}
+
+// ------------------------------------------------------------------ invocação dos chefões
+const OFERENDAS = {
+  'olimpo:oferenda_touro': { boss: 'olimpo:minotauro', msg: 'O Minotauro foi chamado!' },
+  'olimpo:oferenda_pedra': { boss: 'olimpo:medusa', msg: 'A Medusa foi chamada!' },
+  'olimpo:oferenda_pantano': { boss: 'olimpo:hidra', msg: 'A Hidra de Lerna foi chamada!' },
+  'olimpo:oferenda_forja': { boss: 'olimpo:ciclope', msg: 'O Ciclope foi chamado!' },
+};
+const NOMES_CHEFE = { 'olimpo:minotauro': 'O Minotauro', 'olimpo:medusa': 'A Medusa', 'olimpo:hidra': 'A Hidra', 'olimpo:ciclope': 'O Ciclope' };
+
+/** @param {import('@minecraft/server').Player} p */
+function gastarItemNaMao(p) {
+  if (isCreative(p)) return;
+  const c = inventory(p);
+  if (!c) return;
+  const slot = p.selectedSlotIndex;
+  const it = c.getItem(slot);
+  if (!it) return;
+  if (it.amount > 1) { it.amount -= 1; c.setItem(slot, it); } else c.setItem(slot, undefined);
+}
+
+/** @param {import('@minecraft/server').Block} block @param {import('@minecraft/server').Player} p */
+function tocarAltar(block, p) {
+  const dim = block.dimension;
+  const item = mainhand(p);
+  const of = item ? OFERENDAS[item.typeId] : undefined;
+  if (!of) {
+    actionbar(p, '§6Segure uma oferenda e toque no altar.');
+    p.sendMessage('§6Oferendas: §fTouro §7(Minotauro)§f, Pedra §7(Medusa)§f, Pântano §7(Hidra)§f, Forja §7(Ciclope)§f. Faça na mesa de trabalho.');
+    return;
+  }
+  const c = block.center();
+  const lutando = safe(() => dim.getEntities({ families: ['olimpo_chefe'], location: c, maxDistance: 80 })) ?? [];
+  if (lutando.length) { actionbar(p, '§cJá tem um chefão lutando aqui perto!'); return; }
+  gastarItemNaMao(p);
+  let d = flat(sub(c, p.location));
+  if (!Number.isFinite(d.x) || (d.x === 0 && d.z === 0)) d = { x: 1, y: 0, z: 0 };
+  const sx = c.x + d.x * 6;
+  const sz = c.z + d.z * 6;
+  const g = chao(dim, Math.floor(sx), Math.floor(sz));
+  let spot = { x: sx, y: g ? g.y + 1 : c.y, z: sz };
+  // no Monte do Olimpo o chefão aparece no meio do pátio
+  const arena = ondeEsta(KEY_ARENA);
+  const altarDoMonte = ondeEsta(KEY_ALTAR);
+  if (arena && altarDoMonte && Math.hypot(altarDoMonte.x - block.x, altarDoMonte.y - block.y, altarDoMonte.z - block.z) < 2) spot = arena;
+  for (const q of safe(() => dim.getPlayers({ location: c, maxDistance: 64 })) ?? []) title(q, `§c${of.msg}`, '§fPrepare-se para a luta!', 60);
+  safe(() => dim.spawnEntity('minecraft:lightning_bolt', spot));
+  sound(dim, 'ambient.weather.thunder', c, 1, 0.8);
+  let n = 0;
+  const id = system.runInterval(() => {
+    n++;
+    for (let i = 0; i < 4; i++) particle(dim, 'minecraft:villager_angry', add(spot, { x: Math.random() * 2 - 1, y: Math.random() * 2, z: Math.random() * 2 - 1 }));
+    if (n >= 12) {
+      system.clearRun(id);
+      const b = safe(() => dim.spawnEntity(of.boss, spot));
+      if (b) {
+        particle(dim, 'minecraft:huge_explosion_emitter', spot);
+        sound(dim, 'mob.ravager.roar', spot, 1.5, 0.7);
+      }
+    }
+  }, 5);
+}
+
+// ------------------------------------------------------------------ falas dos chefões (texto na tela)
+const FALAS = {
+  'olimpo:minotauro': { nome: 'Minotauro', cor: '§6',
+    chegada: ['Quem ousa entrar no meu labirinto?'],
+    investida: ['Saia da minha frente!', 'Vou te atropelar!'],
+    tonto: ['Aaai... minha cabeça!'],
+    furia: ['Agora você me deixou furioso!'],
+    vitoria: ['Mais um perdido no labirinto!'],
+    derrota: ['O labirinto... caiu...'] },
+  'olimpo:medusa': { nome: 'Medusa', cor: '§a',
+    chegada: ['Olhe nos meus olhos, mortal...'],
+    petrificar: ['Agora você é só mais uma estátua.', 'Fique parado... para sempre.'],
+    furia: ['Minhas serpentes estão com fome!'],
+    vitoria: ['Que linda estátua você vai ser.'],
+    derrota: ['Não... meus olhos... escureceram...'] },
+  'olimpo:hidra': { nome: 'Hidra de Lerna', cor: '§2',
+    chegada: ['Somos muitas... e você é só um!'],
+    cabeca: ['Corte uma, e nasce outra!', 'Mais uma cabeça para te morder!'],
+    fogo: ['Aaaah! Fogo não!'],
+    furia: ['Nós nunca paramos de crescer!'],
+    vitoria: ['Mais uma presa para o pântano.'],
+    derrota: ['Todas... as cabeças... caíram...'] },
+  'olimpo:ciclope': { nome: 'Ciclope', cor: '§e',
+    chegada: ['Ciclope sente cheiro de herói!'],
+    pisao: ['Ciclope... ESMAGA!', 'Chão vai tremer!'],
+    furia: ['Você deixou Ciclope bravo!'],
+    vitoria: ['Rá! Pequeno demais!'],
+    derrota: ['Ciclope... não enxerga... mais nada...'] },
+};
+/** @type {Map<string, number>} */
+const FALOU = new Map();
+
+/** Mostra a fala do chefão na tela de quem está perto. @param {import('@minecraft/server').Dimension} dim */
+function falarEm(dim, loc, tipo, ev, opcoes = {}) {
+  const f = FALAS[tipo];
+  const lista = f && f[ev];
+  if (!lista) return undefined;
+  const frase = lista[Math.floor(Math.random() * lista.length)];
+  const texto = `${f.cor}§l${f.nome}§r§f: "${frase}"`;
+  for (const q of safe(() => dim.getPlayers({ location: loc, maxDistance: 48 })) ?? []) {
+    if (opcoes.exceto && q.id === opcoes.exceto.id) continue;
+    if (opcoes.titulo) title(q, opcoes.titulo, texto, 70);
+    else title(q, ' ', texto, 50);
+  }
+  return texto;
+}
+
+/** @param {import('@minecraft/server').Entity} b */
+function falar(b, ev, opcoes = {}) {
+  if (!valid(b)) return;
+  const chave = b.id + ':' + ev;
+  const espera = opcoes.espera ?? 160;
+  if ((FALOU.get(chave) ?? -99999) + espera > tick) return;
+  if ((FALOU.get(b.id) ?? -99999) + 50 > tick && !opcoes.forcar) return;
+  FALOU.set(chave, tick);
+  FALOU.set(b.id, tick);
+  falarEm(b.dimension, b.location, b.typeId, ev, opcoes);
+}
+
+// ------------------------------------------------------------------ chefões
+/** @type {Map<string, any>} */
+const BOSS = new Map();
+/** @param {import('@minecraft/server').Entity} b */
+function BS(b) {
+  let s = BOSS.get(b.id);
+  if (!s) { s = { prox: tick + 100, tontoAte: 0, investida: null, cresce: 0, queima: 0, cuspe: tick + 80, pisao: tick + 120, pisarEm: 0 }; BOSS.set(b.id, s); }
+  return s;
+}
+/** @param {import('@minecraft/server').Entity} b */
+function maisPerto(b, r) {
+  let melhor, md = Infinity;
+  for (const p of nearbyPlayers(b.dimension, b.location, r)) {
+    const d = len(sub(p.location, b.location));
+    if (d < md) { md = d; melhor = p; }
+  }
+  return melhor ? { p: melhor, d: md } : undefined;
+}
+/** @param {import('@minecraft/server').Dimension} dim */
+function aVista(dim, de, para) {
+  const v = sub(para, de);
+  const d = len(v);
+  if (d < 0.5) return true;
+  const hit = safe(() => dim.getBlockFromRay(de, norm(v), { maxDistance: d - 0.3, includePassableBlocks: false, includeLiquidBlocks: false }));
+  return !hit;
+}
+
+function chefoes() {
+  for (const id of ['overworld', 'nether', 'the_end']) {
+    const dim = safe(() => world.getDimension(id));
+    if (!dim) continue;
+    const lista = safe(() => dim.getEntities({ families: ['olimpo_chefe'] })) ?? [];
+    for (const b of lista) {
+      if (!valid(b)) continue;
+      const tid = b.typeId;
+      safe(() => verificarFuria(b));
+      if (tid === 'olimpo:minotauro') safe(() => minotauro(b));
+      else if (tid === 'olimpo:medusa') safe(() => medusa(b));
+      else if (tid === 'olimpo:hidra') safe(() => hidra(b));
+      else if (tid === 'olimpo:ciclope') safe(() => ciclope(b));
+    }
+  }
+}
+
+/** @param {import('@minecraft/server').Entity} b */
+function verificarFuria(b) {
+  if (b.getDynamicProperty('olimpo:furia')) return;
+  const h = hp(b);
+  if (!h || h.currentValue > h.effectiveMax * 0.5) return;
+  b.setDynamicProperty('olimpo:furia', true);
+  falar(b, 'furia', { forcar: true });
+}
+
+// Minotauro: investida; se bater na parede fica tonto
+/** @param {import('@minecraft/server').Entity} b */
+function minotauro(b) {
+  const s = BS(b);
+  const dim = b.dimension;
+  if (s.tontoAte > tick) {
+    if (tick % 8 === 0) particle(dim, 'minecraft:villager_angry', add(b.location, { x: 0, y: 3.2, z: 0 }));
+    return;
+  }
+  if (s.investida) { passoInvestida(b, s); return; }
+  if (tick < s.prox) return;
+  s.prox = tick + 120 + Math.floor(Math.random() * 60);
+  const alvo = maisPerto(b, 24);
+  if (!alvo || alvo.d < 4) return;
+  s.investida = { alvo: alvo.p, preparo: 16, resta: 14, dir: null, acertou: false };
+  falar(b, 'investida', { espera: 300 });
+  sound(dim, 'mob.ravager.roar', b.location, 1.5, 0.8);
+  eff(b, 'slowness', 16, 10);
+  for (const q of nearbyPlayers(dim, b.location, 32)) actionbar(q, '§cO Minotauro vai investir! Fique perto de uma parede...');
+}
+
+/** @param {import('@minecraft/server').Entity} b */
+function passoInvestida(b, s) {
+  const inv = s.investida;
+  const dim = b.dimension;
+  if (inv.preparo > 0) {
+    inv.preparo -= 4;
+    if (valid(inv.alvo)) safe(() => b.lookAt(inv.alvo.location));
+    particle(dim, 'minecraft:villager_angry', add(b.location, { x: 0, y: 2.8, z: 0 }));
+    if (inv.preparo <= 0) inv.dir = valid(inv.alvo) ? flat(sub(inv.alvo.location, b.location)) : flat(b.getViewDirection());
+    return;
+  }
+  const dir = inv.dir;
+  for (let k = 0; k < 2; k++) {
+    const loc = b.location;
+    const peito = { x: loc.x, y: loc.y + 1.4, z: loc.z };
+    if (safe(() => dim.getBlockFromRay(peito, dir, { maxDistance: 1.9, includePassableBlocks: false, includeLiquidBlocks: false }))) {
+      atordoar(b, s);
+      return;
+    }
+    let ny = loc.y;
+    const pe = safe(() => dim.getBlockFromRay({ x: loc.x, y: loc.y + 0.4, z: loc.z }, dir, { maxDistance: 1.6, includePassableBlocks: false, includeLiquidBlocks: false }));
+    if (pe) ny += 1;
+    const prox = { x: loc.x + dir.x * 1.3, y: ny, z: loc.z + dir.z * 1.3 };
+    const baixo = safe(() => dim.getBlock({ x: prox.x, y: prox.y - 1, z: prox.z }));
+    if (baixo && baixo.isAir) prox.y -= 1;
+    safe(() => b.teleport(prox, { facingLocation: add(prox, mul(dir, 5)), keepVelocity: false }));
+    particle(dim, 'minecraft:villager_angry', loc);
+    if (!inv.acertou) {
+      for (const p of nearbyPlayers(dim, prox, 2.3)) {
+        hurt(p, 10, b);
+        knock(p, dir, 2.4, 0.6);
+        inv.acertou = true;
+      }
+    }
+    inv.resta -= 1;
+    if (inv.resta <= 0) { s.investida = null; return; }
+  }
+}
+
+/** @param {import('@minecraft/server').Entity} b */
+function atordoar(b, s) {
+  s.investida = null;
+  s.tontoAte = tick + 70;
+  s.prox = tick + 160;
+  const dim = b.dimension;
+  sound(dim, 'mob.ravager.stun', b.location, 1.5, 0.9);
+  sound(dim, 'random.anvil_land', b.location, 0.8, 0.6);
+  eff(b, 'slowness', 70, 10);
+  eff(b, 'weakness', 70, 5);
+  hurt(b, 8, undefined, EntityDamageCause.flyIntoWall);
+  falar(b, 'tonto', { espera: 200, forcar: true });
+  for (const q of nearbyPlayers(dim, b.location, 32)) actionbar(q, '§eO Minotauro bateu na parede e ficou tonto! Ataque agora!');
+}
+
+// Medusa: olhar para ela deixa lento e depois vira pedra
+/** @param {import('@minecraft/server').Entity} b */
+function medusa(b) {
+  const dim = b.dimension;
+  const cabeca = b.getHeadLocation();
+  for (const p of nearbyPlayers(dim, b.location, 24)) {
+    const s = S(p);
+    if (s.pedraAte > tick || s.gazeLivre > tick) continue;
+    if (temEgide(p)) { s.gaze = 0; continue; }
+    const olho = p.getHeadLocation();
+    const v = sub(cabeca, olho);
+    const olhando = dot(p.getViewDirection(), norm(v)) > 0.9 && aVista(dim, olho, cabeca);
+    if (olhando) {
+      s.gaze += 4;
+      eff(p, 'slowness', 20, Math.min(3, Math.floor(s.gaze / 15)));
+      actionbar(p, `§cNão olhe para a Medusa! ${bar(s.gaze / 60)}`);
+      if (s.gaze >= 60) petrificar(p, b);
+    } else if (s.gaze > 0) {
+      s.gaze = Math.max(0, s.gaze - 2);
+    }
+  }
+}
+
+/** @param {import('@minecraft/server').Player} p @param {import('@minecraft/server').Entity} b */
+function petrificar(p, b) {
+  const s = S(p);
+  s.gaze = 0;
+  s.pedraAte = tick + 60;
+  s.gazeLivre = tick + 160;
+  s.congelado = true;
+  safe(() => p.inputPermissions.setPermissionCategory(InputPermissionCategory.Movement, false));
+  eff(p, 'slowness', 60, 9);
+  eff(p, 'mining_fatigue', 60, 4);
+  eff(p, 'weakness', 60, 9);
+  hurt(p, 4, b, EntityDamageCause.magic);
+  title(p, '§7§lPETRIFICADO!', '§fNão olhe nos olhos da Medusa', 40);
+  falar(b, 'petrificar', { espera: 200, exceto: p, forcar: true });
+  sound(p.dimension, 'random.anvil_land', p.location, 0.8, 0.5);
+}
+
+// Hidra: cria cabeça quando ferida; o fogo impede e queima cabeças
+/** @param {import('@minecraft/server').Entity} h */
+function hidraFerida(h, src) {
+  if (!valid(h)) return;
+  const s = BS(h);
+  const cabecas = Number(safe(() => h.getProperty('olimpo:cabecas')) ?? 3);
+  const pegandoFogo = !!safe(() => h.getComponent('minecraft:onfire')) || FOGO.has(src.cause);
+  const dim = h.dimension;
+  if (pegandoFogo) {
+    if (cabecas > 3 && tick >= s.queima) {
+      s.queima = tick + 60;
+      safe(() => h.setProperty('olimpo:cabecas', cabecas - 1));
+      falar(h, 'fogo', { espera: 200 });
+      for (const q of nearbyPlayers(dim, h.location, 32)) actionbar(q, '§6O fogo queimou uma cabeça da Hidra!');
+      sound(dim, 'mob.ravager.hurt', h.location, 1, 1.3);
+    }
+    return;
+  }
+  if (cabecas < 5 && tick >= s.cresce && Math.random() < 0.4) {
+    s.cresce = tick + 100;
+    safe(() => h.setProperty('olimpo:cabecas', cabecas + 1));
+    falar(h, 'cabeca', { espera: 240 });
+    heal(h, 12);
+    for (const q of nearbyPlayers(dim, h.location, 32)) actionbar(q, '§2A Hidra criou outra cabeça! Use FOGO para impedir.');
+    sound(dim, 'mob.ravager.roar', h.location, 1.2, 1.1);
+  }
+}
+
+/** @param {import('@minecraft/server').Entity} h */
+function hidra(h) {
+  const s = BS(h);
+  if (tick < s.cuspe) return;
+  const cabecas = Number(safe(() => h.getProperty('olimpo:cabecas')) ?? 3);
+  s.cuspe = tick + 120 - 15 * (cabecas - 3);
+  const alvo = maisPerto(h, 14);
+  if (!alvo) return;
+  const dim = h.dimension;
+  const de = add(h.location, { x: 0, y: 2.6, z: 0 });
+  const para = alvo.p.getHeadLocation();
+  const v = sub(para, de);
+  const d = len(v);
+  const n = norm(v);
+  for (let i = 1; i < d; i += 0.7) particle(dim, 'minecraft:villager_happy', add(de, mul(n, i)));
+  sound(dim, 'mob.llama.spit', de, 1, 0.6);
+  if (aVista(dim, de, para)) {
+    eff(alvo.p, 'poison', 80, 1, true);
+    hurt(alvo.p, 2, h, EntityDamageCause.magic);
+  }
+}
+
+// Ciclope: além das pedras, dá um pisão que joga todo mundo longe
+/** @param {import('@minecraft/server').Entity} b */
+function ciclope(b) {
+  const s = BS(b);
+  const dim = b.dimension;
+  if (s.pisarEm && tick >= s.pisarEm) {
+    s.pisarEm = 0;
+    particle(dim, 'minecraft:huge_explosion_emitter', b.location);
+    sound(dim, 'random.explode', b.location, 1, 0.6);
+    safe(() => b.runCommand('camerashake add @a[r=14] 0.6 0.8 positional'));
+    for (const p of nearbyPlayers(dim, b.location, 7)) {
+      if (!p.isOnGround) continue;
+      hurt(p, 8, b);
+      knock(p, flat(sub(p.location, b.location)), 1.6, 0.75);
+    }
+    return;
+  }
+  if (tick < s.pisao) return;
+  const alvo = maisPerto(b, 6);
+  if (!alvo) return;
+  s.pisao = tick + 160;
+  s.pisarEm = tick + 24;
+  falar(b, 'pisao', { espera: 300, forcar: true });
+  eff(b, 'slowness', 24, 10);
+  sound(dim, 'mob.warden.roar', b.location, 1.4, 0.8);
+  for (const q of nearbyPlayers(dim, b.location, 20)) actionbar(q, '§eO Ciclope vai pisar forte! PULE ou se afaste!');
+}
+
+world.afterEvents.entityDie.subscribe((ev) => {
+  const e = ev.deadEntity;
+  const id = safe(() => e.typeId);
+  if (id === PLAYER) {
+    const quem = ev.damageSource.damagingEntity;
+    const qid = safe(() => quem && quem.typeId);
+    if (qid && FALAS[qid]) falar(/** @type {any} */ (quem), 'vitoria', { espera: 100, forcar: true });
+    return;
+  }
+  if (!id || !NOMES_CHEFE[id]) return;
+  BOSS.delete(e.id);
+  const loc = safe(() => e.location);
+  const dim = safe(() => e.dimension);
+  if (!loc || !dim) return;
+  for (const q of safe(() => dim.getPlayers({ location: loc, maxDistance: 64 })) ?? []) {
+    title(q, `§6${NOMES_CHEFE[id]} foi derrotad${id === 'olimpo:medusa' || id === 'olimpo:hidra' ? 'a' : 'o'}!`, '§fPegue os prêmios!', 60);
+  }
+  system.runTimeout(() => falarEm(dim, loc, id, 'derrota'), 70);
+  sound(dim, 'random.totem', loc, 1, 1);
+});
+
+// ------------------------------------------------------------------ armas lendárias e Cabeça da Medusa
+/** @param {import('@minecraft/server').Entity} quem @param {import('@minecraft/server').Entity} alvo */
+function golpeMachado(quem, alvo) {
+  const dim = alvo.dimension;
+  for (const m of nearbyMonsters(dim, alvo.location, 3)) if (m.id !== alvo.id) hurt(m, 5, quem);
+  particle(dim, 'minecraft:critical_hit_emitter', add(alvo.location, { x: 0, y: 1, z: 0 }));
+}
+
+/** @param {import('@minecraft/server').Entity} quem @param {import('@minecraft/server').Entity} alvo */
+function golpeMartelo(quem, alvo) {
+  const dim = alvo.dimension;
+  const chefe = safe(() => alvo.matches({ families: ['olimpo_chefe'] }));
+  if (!chefe) {
+    knock(alvo, flat(sub(alvo.location, quem.location)), 0.8, 0.65);
+    eff(alvo, 'slowness', 40, 1);
+  }
+  for (const m of nearbyMonsters(dim, alvo.location, 2.5)) if (m.id !== alvo.id) hurt(m, 3, quem);
+  sound(dim, 'random.anvil_land', alvo.location, 0.4, 1.4);
+}
+
+/** @param {import('@minecraft/server').Player} p */
+function usarCabecaMedusa(p) {
+  const s = S(p);
+  const falta = (s.cd.medusa || 0) - system.currentTick;
+  if (falta > 0) { actionbar(p, `§7A Cabeça da Medusa está descansando... §f${Math.ceil(falta / 20)}s`); return; }
+  const dim = p.dimension;
+  const olho = p.getHeadLocation();
+  const dir = p.getViewDirection();
+  let n = 0;
+  for (const m of nearbyMonsters(dim, p.location, 14)) {
+    const alvo = add(m.location, { x: 0, y: 1, z: 0 });
+    const v = norm(sub(alvo, olho));
+    if (dot(v, dir) < 0.7 || !aVista(dim, olho, alvo)) continue;
+    n++;
+    if (safe(() => m.matches({ families: ['olimpo_chefe'] }))) eff(m, 'slowness', 60, 2, true);
+    else { eff(m, 'slowness', 100, 9, true); eff(m, 'weakness', 100, 9); hurt(m, 4, p, EntityDamageCause.magic); }
+  }
+  s.cd.medusa = system.currentTick + 600;
+  safe(() => p.startItemCooldown('olimpo_medusa', 600));
+  sound(dim, 'mob.cat.hiss', p.location, 1, 0.6);
+  actionbar(p, n ? `§7${n} monstro(s) viraram pedra!` : '§7Nenhum monstro olhou para a Cabeça...');
+}
+
+// ------------------------------------------------------------------ registro dos componentes
+system.beforeEvents.startup.subscribe((ev) => {
+  ev.itemComponentRegistry.registerCustomComponent('olimpo:reliquia', {
+    onUse(e) { const it = e.itemStack; system.run(() => usarReliquia(e.source, it)); },
+  });
+  ev.itemComponentRegistry.registerCustomComponent('olimpo:arma', {
+    onBeforeDurabilityDamage(e) { e.durabilityDamage = 1; },
+  });
+  ev.itemComponentRegistry.registerCustomComponent('olimpo:machado_duplo', {
+    onHitEntity(e) { if (e.hadEffect) system.run(() => safe(() => golpeMachado(e.attackingEntity, e.hitEntity))); },
+  });
+  ev.itemComponentRegistry.registerCustomComponent('olimpo:martelo', {
+    onHitEntity(e) { if (e.hadEffect) system.run(() => safe(() => golpeMartelo(e.attackingEntity, e.hitEntity))); },
+  });
+  ev.itemComponentRegistry.registerCustomComponent('olimpo:cabeca_medusa', {
+    onUse(e) { system.run(() => safe(() => usarCabecaMedusa(e.source))); },
+  });
+  ev.blockComponentRegistry.registerCustomComponent('olimpo:altar', {
+    onPlayerInteract(e) {
+      const p = e.player;
+      const block = e.block;
+      if (p) system.run(() => safe(() => tocarAltar(block, p)));
+    },
+  });
+});
+
+// ------------------------------------------------------------------ entrada no mundo
+/** @param {import('@minecraft/server').Player} p */
+function aoEntrar(p, primeiraVez) {
+  if (!valid(p)) return;
+  const s = S(p);
+  s.congelado = false;
+  safe(() => p.inputPermissions.setPermissionCategory(InputPermissionCategory.Movement, true));
+  if (!graca(p)) revelarGraca(p);
+  else garantirReliquia(p);
+  if (primeiraVez) system.runTimeout(() => { if (valid(p)) safe(() => tentarCriarMonte(p)); }, 100);
+}
+
+world.afterEvents.playerSpawn.subscribe((ev) => {
+  const p = ev.player;
+  system.runTimeout(() => aoEntrar(p, ev.initialSpawn), ev.initialSpawn ? 60 : 10);
+});
+
+world.afterEvents.worldLoad.subscribe(() => {
+  system.runTimeout(() => { for (const p of world.getAllPlayers()) aoEntrar(p, true); }, 40);
+});
+
+world.afterEvents.playerLeave.subscribe((ev) => { STATE.delete(ev.playerId); });

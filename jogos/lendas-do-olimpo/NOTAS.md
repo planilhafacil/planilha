@@ -1,0 +1,90 @@
+# Lendas do Olimpo — onde parei (pausa em 15/12, 22h10 de Brasília)
+
+Add-on de Minecraft Bedrock (celular Android, versão 1.26.71) com mitologia grega.
+
+## Já pronto e entregue
+- Versão 1.0.1 (`pacotes/LendasDoOlimpo-1.0.1.mcaddon`): está com o usuário.
+
+## Feito, ainda não entregue (vai junto com o templo)
+- Versão 1.0.2 (`pacotes/LendasDoOlimpo-1.0.2.mcaddon`), que traz:
+  - falas dos chefões na tela, sem voz;
+  - sons novos para os gregos;
+  - cabeças da Hidra escondidas direito;
+  - nome dos chefões na barra de vida.
+
+## Em andamento: Monte do Olimpo (tarefa atual)
+**Código**
+- `scripts/templo.js` calcula a planta, sem depender do Minecraft:
+  - montanha com picos e neve;
+  - escadaria com braseiros;
+  - pátio que serve de arena;
+  - altar na frente do templo;
+  - templo com 8 colunas na frente;
+  - Zeus num trono de ouro;
+  - nuvens.
+- `scripts/main.js`, seção "Monte do Olimpo", faz a construção no jogo:
+  - escolhe o lugar a uns 70 blocos do jogador, com a frente virada para ele;
+  - carrega a área usando `world.tickingAreaManager`;
+  - mede o chão e salva nas propriedades `olimpo:chao0..N`, para retomar se o jogo fechar;
+  - constrói com `system.runJob`, pedaço por pedaço.
+- Propriedades do mundo:
+  - `olimpo:monte` guarda o estado (construindo ou pronto);
+  - `olimpo:altar` guarda a posição do altar;
+  - `olimpo:arena` guarda onde o chefão aparece.
+- Bloco novo `olimpo:nuvem` (`gen/build_bp.py` e `gen/icons.py`): dá para atravessar e é meio transparente.
+- `gen/build_addon.py` agora copia todos os arquivos `.js` da pasta `scripts/`.
+
+**Prévia 3D**
+- `node gen/preview_monte.mjs 0 viewer/monte_data.js` gera os dados.
+- `node gen/shot.js "file://.../viewer/monte.html?vista=frente" saida.png 1280 800` tira a foto.
+- Vistas disponíveis: frente, aereo, patio, templo, escada, dentro, lado.
+- As imagens atuais estão em `previa/`.
+
+**Testes**
+- Ficam em `teste/`. Para rodar:
+  1. copie `mock/index.js` para `node_modules/@minecraft/server/index.js`;
+  2. copie `main.js` e `templo.js` para a mesma pasta dos testes.
+- `test_monte.mjs novo` e depois `test_monte.mjs retomar` devem dar blocos iguais. Já passou.
+- `test.mjs`: passou. O chefão já nasce na arena.
+
+**Antes de mostrar ao usuário**
+1. No `test.mjs`, as partes "minotauro:" e "minotauro parede:" saíram vazias. Provável causa: o teste põe o jogador em y=65 e agora o chefão nasce em y=87 no platô. Ajustar o teste e confirmar que não é bug.
+2. Rodar `test_falas.mjs` de novo: a fala "petrificar" da Medusa agora usa `forcar`.
+3. Rodar `tsc` (`tscheck/tsconfig.json`) e `mct validate`. Conferir:
+   - o campo `ambient_occlusion` do bloco nuvem;
+   - se o `import` de `./templo.js` funciona.
+4. No final da construção, mostrar 100% no progresso. Hoje termina em uns 83%, porque o total conta pedaços demais.
+5. Mandar as imagens da prévia e PERGUNTAR (o usuário quer sempre ser consultado):
+   - se aprova o templo;
+   - em mundos antigos que já têm a ruína: o monte aparece também, ou dar um item "Semente do Olimpo" para o jogador escolher o lugar? Cuidado: o monte pode cobrir construções. Hoje o código só constrói em mundo novo.
+
+## Depois do templo (o usuário já escolheu)
+- **Texturas** mais detalhadas e sombreadas nos mobs. Mandar a galeria para aprovação.
+- **Luz grega:** sol dourado, céu azul e neblina leve, usando Visuais Vibrantes no pacote de recursos (atmospherics, lighting, color grading).
+  - Antes, pesquisar o formato atual.
+  - Só funciona em celulares com Visuais Vibrantes.
+- **Espadas:** Fogo, Gelo, Raio e Veneno.
+  - São feitas na bancada.
+  - Alguns hoplitas nascem com uma delas, batem com o poder dela e têm chance pequena de soltá-la.
+- **Armaduras em níveis:** Bronze → Ouro Celestial → Adamante.
+  - Usam materiais dos chefões.
+  - O conjunto completo dá um bônus.
+  - O usuário também gostou da ideia de "uma armadura para cada deus": perguntar depois.
+- **Anéis na mão esquerda:**
+  - Anel do Mar: respirar debaixo d'água.
+  - Anel da Chama: não queimar no fogo nem na lava.
+  - Anel da Coruja: enxergar no escuro.
+  - Anel do Vento: pular alto e cair devagar.
+  - Não dá para usar anel e escudo juntos.
+- **Empacotar** tudo numa versão nova (1.0.3), com:
+  - os mesmos UUIDs de `gen/uuids.json`;
+  - VERSION aumentada em `gen/build_addon.py`.
+
+## Para reconstruir do zero (se a máquina for reiniciada)
+- O build precisa da pasta `../vanilla` (fora do repositório), com o conteúdo abaixo baixado do Mojang bedrock-samples:
+  - spawn rules dos mobs vanilla;
+  - `sound_definitions.json`.
+- Ferramentas:
+  - `npm i @minecraft/server@2.11.0 @minecraft/vanilla-data @minecraft/creator-tools` (o mct).
+  - Playwright e Chromium já vêm instalados.
+- O keystore dos apps Android NÃO está no repositório, de propósito.
