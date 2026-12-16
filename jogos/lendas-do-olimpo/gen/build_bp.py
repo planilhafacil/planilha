@@ -148,7 +148,11 @@ def entities():
     E['tritao'] = entity('tritao', loot_for('tritao', c))
     # Filhote de Hidra (no lugar do slime)
     c = monster(hostile(walker(base(12, 0.28, 0.8, 0.7, ['filhote_hidra', 'monster'])), 3))
-    E['filhote_hidra'] = entity('filhote_hidra', loot_for('filhote_hidra', c))
+    groups = {'olimpo:pequeno': {'minecraft:scale': {'value': 0.6}, 'minecraft:health': {'value': 6, 'max': 6},
+                                 'minecraft:attack': {'damage': 2}, 'minecraft:collision_box': {'width': 0.5, 'height': 0.45},
+                                 'minecraft:experience_reward': {'on_death': 'query.last_hit_by_player ? 2 : 0'}}}
+    events = {'olimpo:virar_pequeno': {'add': {'component_groups': ['olimpo:pequeno']}}}
+    E['filhote_hidra'] = entity('filhote_hidra', loot_for('filhote_hidra', c), groups, events)
 
     # -------- chefões --------
     c = boss(nome='Minotauro', c=hostile(walker(base(220, 0.28, 1.4, 3.0, ['minotauro', 'olimpo_chefe', 'monster'], '120')), 12, 3, 1.15))

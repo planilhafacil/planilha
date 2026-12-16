@@ -11,7 +11,8 @@ export const InputPermissionCategory = { Movement: 2 };
 export const EntityDamageCause = new Proxy({}, { get: (_, k) => String(k) });
 export const BlockPermutation = { resolve: (id, st) => ({ id, st }) };
 export class BlockVolume { constructor(from, to) { this.from = from; this.to = to; } }
-export class ItemStack { constructor(t, a = 1) { this.typeId = t; this.amount = a; this.lockMode = 'none'; this.keepOnDeath = false; this.nameTag = undefined; } setLore(l) { this.lore = l; } getComponent(c) { if (c === 'minecraft:durability') return this.dur ??= { damage: 0, maxDurability: 10 }; } }
+const COMIDA = /(bread|beef|porkchop|apple|carrot|potato|chicken|mutton|cod|salmon|cookie|melon_slice|stew)/;
+export class ItemStack { constructor(t, a = 1) { this.typeId = t; this.amount = a; this.localizationKey = 'item.' + t.replace('minecraft:', '') + '.name'; this.lockMode = 'none'; this.keepOnDeath = false; this.nameTag = undefined; } setLore(l) { this.lore = l; } getComponent(c) { if (c === 'minecraft:durability') return this.dur ??= { damage: 0, maxDurability: 10 }; if (c === 'minecraft:food' && COMIDA.test(this.typeId)) return { canAlwaysEat: false }; } }
 let timers = []; let cur = 0;
 export const system = {
   get currentTick() { return cur; },
@@ -27,7 +28,7 @@ export function advance(n) { for (let i = 0; i < n; i++) { cur++; const due = ti
 export const BLOCKS = new Map();
 const bkey = (l) => `${Math.floor(l.x)},${Math.floor(l.y)},${Math.floor(l.z)}`;
 function block(dim, l) { const x = Math.floor(l.x), y = Math.floor(l.y), z = Math.floor(l.z); const id = BLOCKS.get(`${x},${y},${z}`) ?? (y <= 64 ? 'minecraft:grass_block' : 'minecraft:air');
-  return { x, y, z, location: { x, y, z }, typeId: id, isAir: id === 'minecraft:air', isLiquid: false, dimension: dim, below: () => block(dim, { x, y: y - 1, z }), center: () => ({ x: x + 0.5, y: y + 0.5, z: z + 0.5 }) }; }
+  return { x, y, z, location: { x, y, z }, typeId: id, isAir: id === 'minecraft:air', isLiquid: false, dimension: dim, below: () => block(dim, { x, y: y - 1, z }), setType: (t) => { BLOCKS.set(`${x},${y},${z}`, t); LOG.push(['bloco', t, x, y, z]); }, center: () => ({ x: x + 0.5, y: y + 0.5, z: z + 0.5 }) }; }
 export const ENTS = [];
 let nid = 1;
 export class Entity {
@@ -40,8 +41,10 @@ export class Entity {
   addEffect(id, d, o) { this.effects.push([id, d, o?.amplifier]); LOG.push(['effect', this.typeId, id, d, o?.amplifier]); }
   applyDamage(a, o) { LOG.push(['damage', this.typeId, a, o?.cause, o?.damagingEntity?.typeId]); return true; }
   applyKnockback(h, v) { LOG.push(['knock', this.typeId, +h.x.toFixed(2), +h.z.toFixed(2), v]); }
-  applyImpulse() { throw new Error('no impulse on players'); }
-  remove() { this.isValid = false; const i = ENTS.indexOf(this); if (i >= 0) ENTS.splice(i, 1); LOG.push(['remove', this.typeId]); }
+  applyImpulse(v) { if (this instanceof Player) throw new Error('no impulse on players'); LOG.push(['impulso', this.typeId, +v.x.toFixed(2), +v.y.toFixed(2), +v.z.toFixed(2)]); }
+  clearVelocity() {}
+  setOnFire(s) { LOG.push(['fogo', this.typeId, s]); return true; }
+  remove() { this.isValid = false; const i = ENTS.indexOf(this); if (i >= 0) ENTS.splice(i, 1); LOG.push(['remove', this.typeId]); world.afterEvents.entityRemove.fire({ removedEntityId: this.id, typeId: this.typeId }); }
   getHeadLocation() { return { x: this.location.x, y: this.location.y + 1.6, z: this.location.z }; }
   getViewDirection() { return this.view ?? { x: 0, y: 0, z: 1 }; }
   getVelocity() { return this.vel ?? { x: 0, y: 0, z: 0 }; }
@@ -71,16 +74,17 @@ export const dim = {
   fillBlocks: (v, id) => { for (let x = v.from.x; x <= v.to.x; x++) for (let y = v.from.y; y <= v.to.y; y++) for (let z = v.from.z; z <= v.to.z; z++) BLOCKS.set(`${x},${y},${z}`, id); },
   isChunkLoaded: () => true,
   getBlockFromRay: (from, dir, o) => { const max = o?.maxDistance ?? 10; for (let t = 0.2; t <= max; t += 0.2) { const b = block(dim, { x: from.x + dir.x * t, y: from.y + dir.y * t, z: from.z + dir.z * t }); if (!b.isAir) return { block: b }; } },
-  spawnEntity: (id, l) => { const e = new Entity(id, l, dim); e.families = FAM[id] || (id.startsWith('olimpo:') ? ['monster', 'mob'] : ['mob']); ENTS.push(e); LOG.push(['spawn', id, +l.x.toFixed(1), +l.y.toFixed(1), +l.z.toFixed(1)]); world.afterEvents.entitySpawn.fire({ entity: e, cause: 'Spawned' }); return e; },
+  spawnEntity: (id, l, op) => { const e = new Entity(id, l, dim); if (op?.spawnEvent) LOG.push(['evento', id, op.spawnEvent]); if (id === 'minecraft:arrow' || id === 'minecraft:thrown_trident') e.proj = { owner: undefined, shoot: (v) => LOG.push(['tiro', id, e.proj.owner?.typeId, +v.x.toFixed(2), +v.y.toFixed(2), +v.z.toFixed(2)]) }; e.families = FAM[id] || (id.startsWith('olimpo:') ? ['monster', 'mob'] : ['mob']); ENTS.push(e); LOG.push(['spawn', id, +l.x.toFixed(1), +l.y.toFixed(1), +l.z.toFixed(1)]); world.afterEvents.entitySpawn.fire({ entity: e, cause: 'Spawned' }); return e; },
   getEntities: (o = {}) => ENTS.filter((e) => e.isValid && within(e, o)), getPlayers: (o = {}) => ENTS.filter((e) => e instanceof Player && within(e, o)),
-  spawnParticle: () => {}, playSound: () => {},
+  spawnParticle: () => {}, playSound: (id) => LOG.push(['som', id]),
+  spawnItem: (it, l) => { LOG.push(['item', it.typeId, it.amount]); return new Entity('minecraft:item', l, dim); },
 };
 export const wdyn = {};
 export const TA = { criadas: 0, max: 0 };
 const areas = new Map();
 export const world = {
-  beforeEvents: evs(['entityHurt', 'effectAdd']),
-  afterEvents: evs(['playerSpawn', 'worldLoad', 'playerLeave', 'entitySpawn', 'entityHurt', 'entityDie', 'projectileHitEntity', 'playerButtonInput']),
+  beforeEvents: evs(['entityHurt', 'effectAdd', 'explosion']),
+  afterEvents: evs(['playerSpawn', 'worldLoad', 'playerLeave', 'entitySpawn', 'entityHurt', 'entityDie', 'projectileHitEntity', 'playerButtonInput', 'entityRemove', 'projectileHitBlock']),
   getAllPlayers: () => ENTS.filter((e) => e instanceof Player), getDimension: (id) => (id === 'overworld' ? dim : { getEntities: () => [] }),
   getDynamicProperty: (k) => wdyn[k], setDynamicProperty: (k, v) => { if (v === undefined) delete wdyn[k]; else wdyn[k] = v; LOG.push(['wdyn', k, typeof v === 'string' ? v.length : v]); },
   tickingAreaManager: {

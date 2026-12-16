@@ -5,6 +5,7 @@ import {
   EntityDamageCause, InputPermissionCategory, BlockPermutation, BlockVolume,
 } from '@minecraft/server';
 import { planejarMonte, colunasNecessarias } from './templo.js';
+import './mobs.js'; // poderes dos monstros comuns
 
 // ------------------------------------------------------------------ utilidades
 const KEY_GRACA = 'olimpo:graca';
