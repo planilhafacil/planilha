@@ -88,3 +88,43 @@ Add-on de Minecraft Bedrock (celular Android, versão 1.26.71) com mitologia gre
   - `npm i @minecraft/server@2.11.0 @minecraft/vanilla-data @minecraft/creator-tools` (o mct).
   - Playwright e Chromium já vêm instalados.
 - O keystore dos apps Android NÃO está no repositório, de propósito.
+
+## Atualização (16/12, tarde): versão 1.0.3 pronta e entregue
+Tudo foi aprovado pelo usuário antes de fazer. Está em `pacotes/LendasDoOlimpo-1.0.3.mcaddon`.
+- **Monte do Olimpo** (`scripts/templo.js` + Monte em `main.js`). Mundo antigo: Semente do Olimpo.
+- **Texturas HD** (`gen/geo.py`, ESCALA=2) e músculos na pele: estilos `pele` e `tronco`.
+- **Luz grega** (`gen/luz_grega.py`):
+  - sobrescreve `minecraft:default_atmospherics`, `minecraft:default_lighting` e `minecraft:default_color_grading`;
+  - o manifest do RP tem `capabilities: ["pbr"]`;
+  - vale só nos biomas comuns (deserto, selva, pântano, Nether e End têm luz própria).
+- **Poderes dos mobs** (`scripts/mobs.js`), força média com aviso:
+  - Centauro: leque de flechas e coice.
+  - Aracne: teia.
+  - Autômato: brasa e estilhaços.
+  - Sombra: escuridão.
+  - Harpia: rasante e roubo de comida.
+  - Feiticeira: porco de Circe.
+  - Tritão: tridente e puxão.
+  - Filhote de Hidra: veneno e divide em 2.
+  - Hoplita: escudo, que o machado quebra.
+- **Equipamentos** (`scripts/equipamentos.js`):
+  - Espadas de Fogo, Gelo, Raio e Veneno: Espada de Bronze + material.
+  - 10% dos Hoplitas nascem armados, com aura, e têm 8% de chance de soltar a espada.
+  - Anéis Mar, Chama, Coruja e Vento: 4 ouro + ingrediente de poção.
+  - Ouro Celestial: chifre, 8 lingotes. Bônus: velocidade e imunidade a escuridão/fraqueza.
+  - Adamante: olho do ciclope, 4 lingotes, e cada peça de ouro + lingote vira Adamante. Bônus: Resistência I.
+- **Correção:** o raio da invocação não queima mais o chefão.
+  - O fogo do chão é apagado.
+  - O chefão fica 5 s sem dano de fogo ou raio.
+- **Testes:** `teste/test_mobs.mjs` (31 ok) e `teste/test_equip.mjs` (30 ok), além dos antigos. O mct não deu nenhum erro.
+
+## Próximos passos (ordem escolhida pelo usuário)
+1. Esperar o usuário testar a 1.0.3 no celular e corrigir o que ele achar.
+2. **Parte 2:** Templo do Submundo no Nether, Cérbero, Hades e o Titã Cronos.
+   - Junto: **Asas de Pégaso**, que são a elytra com visual de asas brancas de penas; tocar PULAR enquanto plana bate as asas e sobe.
+   - Perguntar os detalhes antes de começar.
+3. **Mini mapa de quadradinhos** no canto superior direito.
+   - Ideia: glifos próprios coloridos, mandados por title com prefixo e mostrados por `ui/hud_screen.json` (modifications).
+   - O script amostra o terreno em volta, a cada ~1 s.
+4. Ainda perguntar sobre "armadura de cada deus".
+- O push para o GitHub continua dando 403 (a conta não tem permissão de escrita). Os commits estão salvos só localmente.
