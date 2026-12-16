@@ -359,3 +359,6 @@ Como funciona:
 
 ### Próximas etapas
 7. Texturas gregas para uns 50 blocos principais.
+
+**Pausa (16/12, tarde):** o usuário pediu para pausar e guardar tudo. Retomar às 18h (Brasília)
+perguntando se pode começar a Etapa 7 (opções: começar, mudar algo antes, ou pular para a 2.0.0).
