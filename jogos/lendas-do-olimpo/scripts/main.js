@@ -827,6 +827,7 @@ async function criarMonte(p, cfg) {
     }
   }
   const { plano } = await construirMonte(dim, cfg);
+  progresso(1, 1);
   world.setDynamicProperty(KEY_ALTAR, JSON.stringify(plano.altar));
   world.setDynamicProperty(KEY_ARENA, JSON.stringify(plano.arena));
   apagarChao(cfg);

@@ -162,6 +162,10 @@ const VISTAS = {
   lado: [pt(-110, 10, 5), pt(0, -6, 5), 42],
 };
 const v = VISTAS[P.get('vista') || 'frente'];
+if (P.get('vista') === 'dentro') {
+  // dentro do templo: luz das lanternas e dos braseiros
+  scene.add(new THREE.AmbientLight(0xffd9a0, 0.75));
+}
 const cam = new THREE.PerspectiveCamera(v[2], W / H, 0.1, 1000);
 cam.position.copy(v[0]); cam.lookAt(v[1]);
 renderer.render(scene, cam);

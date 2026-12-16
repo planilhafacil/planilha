@@ -51,14 +51,15 @@ comps.block['olimpo:altar'].onPlayerInteract({ player: p, block: dim.getBlock(po
 console.log('2a vez:', JSON.stringify(show((l) => ['actionbar'].includes(l[0])).map((l) => l[2])));
 // minotauro: investida em campo aberto, depois contra parede
 const mino = ENTS.find((e) => e.typeId === 'olimpo:minotauro');
+mino.location = { x: 200.5, y: 65, z: 200.5 }; // luta num campo aberto (o teste usa chão plano)
 p.location = { x: mino.location.x, y: 65, z: mino.location.z + 12 };
 advance(200);
 console.log('minotauro:', JSON.stringify(show((l) => ['tp', 'damage', 'knock', 'actionbar'].includes(l[0])).slice(0, 14)));
-for (let y = 65; y < 70; y++) for (let x = -10; x < 40; x++) BLOCKS.set(`${x},${y},${Math.floor(mino.location.z) - 3}`, 'minecraft:stone');
+for (let y = 65; y < 70; y++) for (let x = 170; x < 230; x++) BLOCKS.set(`${x},${y},${Math.floor(mino.location.z) - 3}`, 'minecraft:stone');
 p.location = { x: mino.location.x, y: 65, z: mino.location.z - 1.2 - 12 };
 p.location = { x: mino.location.x, y: 65, z: mino.location.z + 10 };
 // coloca a parede entre os dois
-for (let y = 65; y < 70; y++) for (let x = -10; x < 40; x++) BLOCKS.set(`${x},${y},${Math.floor(mino.location.z) + 4}`, 'minecraft:stone');
+for (let y = 65; y < 70; y++) for (let x = 170; x < 230; x++) BLOCKS.set(`${x},${y},${Math.floor(mino.location.z) + 4}`, 'minecraft:stone');
 advance(300);
 console.log('minotauro parede:', JSON.stringify(show((l) => ['actionbar', 'damage'].includes(l[0])).slice(0, 8)));
 // medusa
