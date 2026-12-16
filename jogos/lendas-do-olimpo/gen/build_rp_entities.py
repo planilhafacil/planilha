@@ -1,7 +1,9 @@
 # Gera modelos, texturas, animações e entidades do lado visual (resource pack).
 import json, os, sys
 sys.path.insert(0, os.path.dirname(__file__))
-from models import ALL
+from models import ALL as _BASE
+from models_nether import ALL_NETHER
+ALL = {**_BASE, **ALL_NETHER}
 from anims import anims_for
 import fisica
 
@@ -11,6 +13,9 @@ EGG = {
     'feiticeira': ('#5b2a86', '#3dff8a'), 'tritao': ('#3f8f8a', '#d9b13a'), 'filhote_hidra': ('#4c8a3a', '#ffe04a'),
     'minotauro': ('#6b4226', '#e8dcc0'), 'medusa': ('#3f6b33', '#fff23a'), 'hidra': ('#2f5e4e', '#ff3020'),
     'ciclope': ('#b39a7c', '#2f6fd0'),
+    'furia': ('#2a0a10', '#ff7a1a'), 'alma_penada': ('#d9dee6', '#5a6274'), 'guerreiro_tartaro': ('#2b2b30', '#c0391b'),
+    'salamandra': ('#2a1a14', '#ffb020'), 'satiro': ('#b0644a', '#4a2a1a'), 'satiro_bruto': ('#8a4a36', '#b5813f'),
+    'satiro_morto': ('#7d8a6a', '#4a4a3a'), 'javali': ('#4a2e1e', '#efe6cf'), 'javali_morto': ('#6a6e52', '#c8c0a8'),
 }
 
 def write(path, obj):

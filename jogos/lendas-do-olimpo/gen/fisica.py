@@ -65,7 +65,20 @@ CFG = {
     'hidra': dict(k=0.25, t=0.4, bal={'pescoco%d' % i: -0.3 for i in range(1, 6)}, golpe=('mordida', ['cabeca%d' % i for i in range(1, 6)]),
                   pedacos=[['body'], ['tail1']] + [['pescoco%d' % i] for i in range(1, 6)]),
     'ciclope': dict(k=0.5, t=0.5, bal={}, golpe=('dois_bracos',), pedacos=B6),
+    # Nether
+    'furia': dict(k=0.6, t=1.0, voa=True, bal={'cabelo': 0.9, 'manto': 0.6, 'chicote_ponta': 1.2}, golpe=('braco', 'right_arm'),
+                  pedacos=[['head'], ['body'], ['manto'], ['right_arm'], ['left_arm'], ['right_wing'], ['left_wing']]),
+    'alma_penada': dict(k=0.15, t=0.5, voa=True, bal={'fio%d' % i: 0.8 for i in range(9)}, golpe=('cuspe',),
+                        pedacos=[['body'], ['right_arm'], ['left_arm'], ['fio0', 'fio1', 'fio2'], ['fio3', 'fio4', 'fio5'], ['fio6', 'fio7', 'fio8']]),
+    'guerreiro_tartaro': dict(k=1.0, t=1.0, bal={'crista': -0.5}, golpe=('braco', 'right_arm'), pedacos=B6),
+    'salamandra': dict(k=0.4, t=0.8, bal={'tail1': 0.5}, golpe=('mordida', ['head']),
+                       pedacos=[['body'], ['head'], ['tail1'], ['leg_fl'], ['leg_fr'], ['leg_bl'], ['leg_br']]),
+    'javali': dict(k=0.5, t=0.6, bal={'crina': -0.4, 'tail': 0.8}, golpe=('chifrada',),
+                   pedacos=[['body'], ['head'], ['leg_fl'], ['leg_fr'], ['leg_bl'], ['leg_br']]),
 }
+for _v in ('satiro', 'satiro_bruto', 'satiro_morto'):
+    CFG[_v] = dict(k=1.0, t=1.0, bal={'barba': 0.8, 'cauda': 0.9}, golpe=('braco', 'right_arm'), pedacos=B6)
+CFG['javali_morto'] = dict(CFG['javali'])
 
 def _kf(*pontos):
     return {('%.2f' % t): list(v) for t, v in pontos}
@@ -96,6 +109,14 @@ def anim_golpe(mid, cfg, names):
         b['right_arm'] = {'rotation': _kf((0, (0, 0, 0)), (0.12, (-135, 0, -10)), (0.4, (-110, 0, -10)), (0.65, (0, 0, 0)))}
         b['left_arm'] = {'rotation': _kf((0, (0, 0, 0)), (0.12, (-135, 0, 10)), (0.4, (-110, 0, 10)), (0.65, (0, 0, 0)))}
         dur = 0.65
+    elif tipo == 'chifrada':
+        b['head'] = {'rotation': _kf((0, (0, 0, 0)), (0.12, (22, 0, 0)), (0.26, (-38, 0, 0)), (0.5, (0, 0, 0)))}
+        b['body'] = {'rotation': _kf((0, (0, 0, 0)), (0.12, (4, 0, 0)), (0.26, (-6, 0, 0)), (0.5, (0, 0, 0)))}
+    elif tipo == 'cuspe':
+        b['body'] = {'rotation': _kf((0, (0, 0, 0)), (0.15, (-10, 0, 0)), (0.3, (12, 0, 0)), (0.6, (0, 0, 0)))}
+        for a in ('right_arm', 'left_arm'):
+            b[a] = {'rotation': _kf((0, (0, 0, 0)), (0.15, (-40, 0, 0)), (0.3, (-60, 0, 0)), (0.6, (0, 0, 0)))}
+        dur = 0.6
     elif tipo == 'mordida':
         for h in g[1]:
             if h in names: b[h] = {'rotation': _kf((0, (0, 0, 0)), (0.06, (-18, 0, 0)), (0.16, (28, 0, 0)), (0.4, (0, 0, 0)))}

@@ -3,10 +3,16 @@ import json, base64, sys, os
 rp = sys.argv[1]; out = sys.argv[2]
 NAMES = {'hoplita': 'Hoplita Amaldiçoado', 'centauro': 'Centauro', 'aracne': 'Aracne', 'automato': 'Autômato de Bronze',
          'sombra': 'Sombra do Submundo', 'harpia': 'Harpia', 'feiticeira': 'Feiticeira de Circe', 'tritao': 'Tritão',
-         'filhote_hidra': 'Filhote de Hidra', 'minotauro': 'Minotauro', 'medusa': 'Medusa', 'hidra': 'Hidra', 'ciclope': 'Ciclope', 'pedra': 'Pedra do Ciclope'}
+         'filhote_hidra': 'Filhote de Hidra', 'minotauro': 'Minotauro', 'medusa': 'Medusa', 'hidra': 'Hidra', 'ciclope': 'Ciclope', 'pedra': 'Pedra do Ciclope',
+         'furia': 'Fúria', 'alma_penada': 'Alma Penada', 'guerreiro_tartaro': 'Guerreiro do Tártaro', 'salamandra': 'Salamandra de Lava',
+         'satiro': 'Sátiro do Submundo', 'satiro_bruto': 'Sátiro Bruto', 'satiro_morto': 'Sátiro Amaldiçoado',
+         'javali': 'Javali de Erimanto', 'javali_morto': 'Javali Amaldiçoado'}
 SUBS = {'hoplita': 'no lugar do zumbi', 'centauro': 'no lugar do esqueleto', 'aracne': 'no lugar da aranha', 'automato': 'no lugar do creeper',
         'sombra': 'no lugar do enderman', 'harpia': 'no lugar do phantom', 'feiticeira': 'no lugar da bruxa', 'tritao': 'no lugar do afogado',
-        'filhote_hidra': 'no lugar do slime', 'minotauro': 'chefão', 'medusa': 'chefão', 'hidra': 'chefão', 'ciclope': 'chefão'}
+        'filhote_hidra': 'no lugar do slime', 'minotauro': 'chefão', 'medusa': 'chefão', 'hidra': 'chefão', 'ciclope': 'chefão',
+        'furia': 'no lugar do blaze', 'alma_penada': 'no lugar do ghast', 'guerreiro_tartaro': 'no lugar do esqueleto wither',
+        'salamandra': 'no lugar do cubo de magma', 'satiro': 'no lugar do piglin', 'satiro_bruto': 'no lugar do piglin bruto',
+        'satiro_morto': 'no lugar do piglin zumbi', 'javali': 'no lugar do hoglin', 'javali_morto': 'no lugar do zoglin'}
 D = {}
 for mid in NAMES:
     g = f'{rp}/models/entity/olimpo_{mid}.geo.json'

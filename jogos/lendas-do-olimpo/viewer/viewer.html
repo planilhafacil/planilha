@@ -76,10 +76,10 @@ function pose(M,t,speed){
   for(const [name,a] of Object.entries(M.anims||{})){
     const short=name.split('.').pop();let w=1;
     if(short==='walk'){w=speed;q.anim_time=q.modified_distance_moved}else q.anim_time=t;
-    if(short==='swell')continue;
+    if(short==='swell'||short==='golpe')continue;
     for(const [bn,ch] of Object.entries(a.bones||{})){
-      if(ch.rotation){const r=ch.rotation.map(e=>molang(e,q)*w);rot[bn]=(rot[bn]||[0,0,0]).map((v,i)=>v+r[i])}
-      if(ch.position){const p=ch.position.map(e=>molang(e,q)*w);pos[bn]=(pos[bn]||[0,0,0]).map((v,i)=>v+p[i])}
+      if(Array.isArray(ch.rotation)){const r=ch.rotation.map(e=>molang(e,q)*w);rot[bn]=(rot[bn]||[0,0,0]).map((v,i)=>v+r[i])}
+      if(Array.isArray(ch.position)){const p=ch.position.map(e=>molang(e,q)*w);pos[bn]=(pos[bn]||[0,0,0]).map((v,i)=>v+p[i])}
     }
   }
   for(const [bn,g] of Object.entries(M.bones)){

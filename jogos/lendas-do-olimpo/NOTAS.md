@@ -186,6 +186,29 @@ O usuário pediu para não gerar versão de teste no meio: "testo tudo junto".
 - Os scripts não usam mais vozes do Minecraft nos monstros. Ficaram só os sons das graças do jogador.
 - Ouvir tudo: `previa/Sons-dos-monstros.mp3` (1:47 min, na ordem dos monstros da lista acima).
 
+### Etapa 3: monstros do Nether (EM ANDAMENTO — pausado a pedido do usuário, volta às 13h)
+Pronto até agora:
+- Modelos em `gen/models_nether.py` (prévia em `previa/Nether-rascunho.png`):
+  - Fúria (blaze), Alma Penada (ghast, refeita como fantasma de capuz), Guerreiro do Tártaro (esqueleto wither);
+  - Salamandra de Lava (cubo de magma), Sátiro / Sátiro Bruto / Sátiro Amaldiçoado (piglin / piglin bruto / piglin zumbi);
+  - Javali de Erimanto / Javali Amaldiçoado (hoglin / zoglin).
+- Física (`CFG` em `gen/fisica.py`), golpes novos 'chifrada' e 'cuspe', animações 'fantasma' e 'asas' em `gen/anims.py`.
+- `gen/vjson.py` lê os JSON do Minecraft (com comentários).
+Falta:
+- Comportamento (BP): copiar os arquivos originais do Mojang/bedrock-samples (behavior_pack/entities/<nome>.json):
+  - trocar o identifier para `olimpo:...` e pôr `runtime_identifier` com o original;
+  - trocar os ids "minecraft:piglin/zombie_pigman/hoglin/zoglin" pelos nossos;
+  - manter as loot tables originais (os drops ficam iguais).
+  - Salamandra: entidade própria que anda. Tem 3 tamanhos (grande/média/pequena pelo `minecraft:variant` 4/2/1 do cubo de magma).
+    Ao morrer se divide pelo script e põe fogo no jogador quando bate.
+- Sons em `gen/sons.py`:
+  - eventos extras no `sounds.json`: shoot/warn (fogo/grito), admire/celebrate (flauta), angry/jealous (grito), retreat (hurt).
+  - Variantes "bruto" e "amaldiçoado" com o som mais grave.
+- Script:
+  - TROCA para os 9 monstros, mantendo filhote/adulto (spawn_adult/spawn_baby) e o tamanho da salamandra;
+  - `golpe()` quando atiram bola de fogo (pelo dono do projétil), sem som duplicado.
+- Nomes em `build_addon.py` (NAMES), validar, testar, commit e mostrar a prévia ao usuário.
+
 ### Próximas etapas
 3. Monstros do Nether:
    - Blaze → Fúria; Ghast → Alma Penada; Esqueleto Wither → Guerreiro do Tártaro;

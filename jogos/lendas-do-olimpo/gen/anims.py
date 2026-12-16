@@ -65,8 +65,17 @@ def anims_for(mid, spec, bone_names):
         walk['tail3'] = {'rotation': [0, cosw(20, 60), 0]}
         walk['right_arm'] = {'rotation': [cosw(-18), 0, 0]}
         walk['left_arm'] = {'rotation': [cosw(18), 0, 0]}
+    elif k == 'fantasma':
+        idle['root'] = {'position': [0, 'math.sin(query.life_time * 60) * 3 + 4', 0]}
+        for i, f in enumerate(spec.get('fios', [])):
+            idle[f] = {'rotation': ['math.sin(query.life_time * 90 + %d) * 9' % (i * 40), 0, 'math.cos(query.life_time * 70 + %d) * 6' % (i * 55)]}
+        idle['boca'] = {'scale': [1, 'query.is_charging ? 1.7 : 1', 1]}
     elif k == 'spin':
         idle['root'] = {'rotation': ['query.life_time * 720', 'query.life_time * 300', 0]}
+    if spec.get('asas'):
+        r, l = spec['asas']
+        idle[r] = {'rotation': [0, 'math.sin(query.life_time * 240) * 25 - 15', 0]}
+        idle[l] = {'rotation': [0, '-math.sin(query.life_time * 240) * 25 + 15', 0]}
     if spec.get('tail'):
         idle[spec['tail']] = {'rotation': ['math.sin(query.life_time * 90) * 6', 'math.sin(query.life_time * 70) * 10', 0]}
     if spec.get('tailchain'):
