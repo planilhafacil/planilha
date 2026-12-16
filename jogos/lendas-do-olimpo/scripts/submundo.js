@@ -4,6 +4,7 @@
 // - Prêmios: Coleira do Cérbero, Filhote de Cérbero (cresce com comida e vira o Cérbero Guardião),
 //   Elmo de Hades e Coroa do Submundo.
 import { world, system, BlockPermutation, BlockVolume, EquipmentSlot, GameMode, EntityDamageCause } from '@minecraft/server';
+import { titulo } from './tela.js';
 import { ActionFormData } from '@minecraft/server-ui';
 import { anel } from './equipamentos.js';
 import { golpe, somMob } from './fisica.js';
@@ -26,7 +27,7 @@ function particle(dim, id, loc) { safe(() => dim.spawnParticle(id, loc)); }
 function sound(dim, id, loc, volume = 1, pitch = 1) { safe(() => dim.playSound(id, loc, { volume, pitch })); }
 function eff(e, id, ticks, amplifier = 0, showParticles = false) { safe(() => e.addEffect(id, ticks, { amplifier, showParticles })); }
 function actionbar(p, t) { safe(() => p.onScreenDisplay.setActionBar(t)); }
-function title(p, t, subtitle = '', stay = 50) { safe(() => p.onScreenDisplay.setTitle(t, { fadeInDuration: 8, stayDuration: stay, fadeOutDuration: 15, subtitle })); }
+function title(p, t, subtitle = '', stay = 50) { titulo(p, t, { stayDuration: stay, subtitle }); }
 function isCreative(p) { return safe(() => { const g = p.getGameMode(); return g === GameMode.Creative || g === GameMode.Spectator; }) ?? false; }
 function inventory(p) { return safe(() => /** @type {any} */ (p.getComponent('minecraft:inventory')).container); }
 function equip(p, slot) { return safe(() => /** @type {any} */ (p.getComponent('minecraft:equippable')).getEquipment(slot)); }

@@ -26,6 +26,7 @@ export const system = {
 export function advance(n) { for (let i = 0; i < n; i++) { cur++; const due = timers.filter((x) => x.at <= cur); for (const d of due) { if (d.every) d.at += d.every; else timers = timers.filter((x) => x !== d); d.f(); } } }
 // blocos: mundo plano, chão em y=64
 export const BLOCKS = new Map();
+export const TOPO = { n: 0 };
 const bkey = (l) => `${Math.floor(l.x)},${Math.floor(l.y)},${Math.floor(l.z)}`;
 function block(dim, l) { const x = Math.floor(l.x), y = Math.floor(l.y), z = Math.floor(l.z); const id = BLOCKS.get(`${x},${y},${z}`) ?? (y <= 64 ? 'minecraft:grass_block' : 'minecraft:air');
   return { x, y, z, location: { x, y, z }, typeId: id, isAir: id === 'minecraft:air', isLiquid: /lava|water/.test(id), dimension: dim, below: () => block(dim, { x, y: y - 1, z }), above: () => block(dim, { x, y: y + 1, z }), permutation: { id }, setPermutation: (pp) => { BLOCKS.set(`${x},${y},${z}`, pp.id); LOG.push(['bloco', pp.id, x, y, z]); }, setType: (t) => { BLOCKS.set(`${x},${y},${z}`, t); LOG.push(['bloco', t, x, y, z]); }, center: () => ({ x: x + 0.5, y: y + 0.5, z: z + 0.5 }) }; }
@@ -75,7 +76,8 @@ const within = (e, o) => { if (o.location && o.maxDistance !== undefined) { cons
 const FAM = { 'olimpo:cronos': ['cronos', 'olimpo_chefe', 'monster', 'mob'], 'olimpo:cerbero': ['cerbero', 'olimpo_chefe', 'monster', 'mob'], 'olimpo:hades': ['hades', 'olimpo_chefe', 'monster', 'mob'], 'olimpo:guerreiro_tartaro': ['guerreiro_tartaro', 'undead', 'monster', 'mob'], 'olimpo:cerberinho': ['cerberinho', 'olimpo_bicho', 'mob'], 'olimpo:cerbero_amigo': ['cerbero_amigo', 'olimpo_bicho', 'mob'], 'olimpo:minotauro': ['minotauro', 'olimpo_chefe', 'monster', 'mob'], 'olimpo:medusa': ['medusa', 'olimpo_chefe', 'monster', 'mob'], 'olimpo:hidra': ['hidra', 'olimpo_chefe', 'monster', 'mob'], 'olimpo:ciclope': ['ciclope', 'olimpo_chefe', 'monster', 'mob'] };
 export const dim = {
   id: 'minecraft:overworld',
-  getBlock: (l) => block(dim, l), getTopmostBlock: (l) => { for (let y = 200; y > 40; y--) { const b = block(dim, { x: l.x, y, z: l.z }); if (!b.isAir) return b; } },
+  getBlock: (l) => block(dim, l), getTopmostBlock: (l, min) => { TOPO.n++; for (let y = min ?? 200; y > 40; y--) { const b = block(dim, { x: l.x, y, z: l.z }); if (!b.isAir) return b; } },
+  getSkyLightLevel: (l) => { for (let y = Math.floor(l.y) + 1; y <= 200; y++) if (!block(dim, { x: l.x, y, z: l.z }).isAir) return 0; return 15; },
   setBlockType: (l, id) => { BLOCKS.set(bkey(l), id); }, setBlockPermutation: (l, p) => { BLOCKS.set(bkey(l), p.id); },
   fillBlocks: (v, id, o) => { const nome = typeof id === 'string' ? id : id.id; LOG.push(['encher', nome]); const so = o?.blockFilter?.includeTypes; for (let x = Math.min(v.from.x, v.to.x); x <= Math.max(v.from.x, v.to.x); x++) for (let y = Math.min(v.from.y, v.to.y); y <= Math.max(v.from.y, v.to.y); y++) for (let z = Math.min(v.from.z, v.to.z); z <= Math.max(v.from.z, v.to.z); z++) { if (so && !so.includes(block(dim, { x, y, z }).typeId)) continue; BLOCKS.set(`${x},${y},${z}`, nome); } },
   isChunkLoaded: () => true,
@@ -91,7 +93,7 @@ const areas = new Map();
 export const world = {
   hora: 6000, getTimeOfDay() { return this.hora; }, setTimeOfDay(h) { this.hora = h; LOG.push(['hora', h]); },
   beforeEvents: evs(['entityHurt', 'effectAdd', 'explosion', 'playerInteractWithEntity']),
-  afterEvents: evs(['playerSpawn', 'worldLoad', 'playerLeave', 'entitySpawn', 'entityHurt', 'entityDie', 'projectileHitEntity', 'playerButtonInput', 'entityRemove', 'projectileHitBlock', 'playerDimensionChange']),
+  afterEvents: evs(['playerSpawn', 'worldLoad', 'playerLeave', 'entitySpawn', 'entityHurt', 'entityDie', 'projectileHitEntity', 'playerButtonInput', 'entityRemove', 'projectileHitBlock', 'playerDimensionChange', 'itemUse', 'playerInteractWithBlock']),
   getAllPlayers: () => ENTS.filter((e) => e instanceof Player), getDimension: (id) => (id === 'overworld' ? dim : { getEntities: () => [] }),
   getDynamicProperty: (k) => wdyn[k], setDynamicProperty: (k, v) => { if (v === undefined) delete wdyn[k]; else wdyn[k] = v; LOG.push(['wdyn', k, typeof v === 'string' ? v.length : v]); },
   tickingAreaManager: {

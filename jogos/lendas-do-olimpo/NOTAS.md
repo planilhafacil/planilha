@@ -384,6 +384,40 @@ Traz tudo da 1.0.4 e as Etapas 1 a 7. Mesmos UUIDs, então substitui a 1.0.4 e o
 - Validador: 0 erros, nenhum aviso novo (`val/v200`).
 - Falta o usuário testar no celular (principalmente o voo das montarias e as texturas no Visual Vibrante).
 
+## Mini mapa de quadradinhos (feito; falta o usuário aprovar e testar no celular)
+O usuário escolheu (todas as recomendadas, e todos os ícones):
+- 17 x 17 quadradinhos no canto de cima à direita; cada um vale 3 x 3 blocos (vê 25 blocos em volta); norte para cima;
+- ícones: você (seta branca que gira), monstros (vermelho), chefões (caveira roxa), outros jogadores (azul),
+  montarias (branco), Monte do Olimpo (templo dourado perto, seta dourada na borda longe) e a distância embaixo;
+- já começa ligado; agachado + usar bússola liga/desliga (vale também tocando num bloco).
+
+Como funciona:
+- `gen/mini_mapa.py`:
+  - Cada quadradinho é uma letra da nossa fonte: `font/glyph_E2.png` = 28 cores de terreno em 3 tons;
+    `glyph_E3..E5` = as mesmas cores com um ícone em cima (21 ícones).
+  - Assim o mapa é um texto só, sem camadas para alinhar.
+  - Gera também `scripts/mapa_dados.js` (a mesma tabela para o script).
+- `ui/hud_screen.json` (gerado):
+  - Coloca `olimpo_mini_mapa` no `root_panel` com `modifications` (insert_back).
+  - O texto guarda o último mapa com o truque da wiki da comunidade "preserve title texts":
+    `property_bag` + `binding_condition: visibility_changed`.
+  - O título normal do jogo (`hud_title_text`) ganhou, no `title_frame` e no `subtitle_frame`, um `#visible`
+    que esconde quando o texto tem a palavra-chave `olimpomapa`.
+  - As partes do título foram copiadas do `hud_screen.json` do bedrock-samples 1.26.70 (`gen/hud_titulo_vanilla.json`).
+- `scripts/mapa.js`:
+  - A cada 10 tiques, monta o mapa e manda como título (escondido) só se mudou.
+  - Lê no máximo 110 colunas por vez (`getTopmostBlock`), do meio para fora, e guarda na memória por 30 s
+    (8 s em caverna). Parado, quase não lê nada.
+  - Superfície: tom mais claro ou escuro comparando com o vizinho do norte; água funda mais escura.
+  - Caverna: no Nether, ou na superfície quando a luz do céu é ≤ 4 e tem teto. Usa `getTopmostBlock({x,z}, pé+1)`:
+    parede (cinza-escuro), chão (cor do bloco) e buraco (preto).
+- `scripts/tela.js`: todos os títulos de verdade passam por `titulo()`, e o mapa espera eles sumirem.
+  `main.js`, `submundo.js` e `mobs.js` usam esse caminho.
+- Teste: `teste/test_mapa.mjs` (80 ok). Prévia: `previa/Mini-Mapa.png` (`teste/cena_mapa.mjs` + `gen/prev_mapa.py`).
+- Riscos: não dá para ver aqui o HUD de verdade.
+  - Tamanho em `font_scale_factor` (0,5) e posição em `offset` ([-2, 28]) no `olimpo_mini_mapa`; podem precisar de ajuste.
+  - Se o Minecraft trocar a tela do HUD, o mapa pode sumir, mas o resto do add-on continua.
+
 ### Próximas etapas
-- Corrigir o que o usuário achar no teste da 2.0.0.
-- Depois: mini mapa; perguntar sobre "armadura de cada deus".
+- Corrigir o que o usuário achar no teste da 2.0.0 e do mini mapa.
+- Depois: perguntar sobre "armadura de cada deus".

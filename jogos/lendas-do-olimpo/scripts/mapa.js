@@ -1,0 +1,260 @@
+// Mini mapa de quadradinhos no canto de cima, à direita.
+// - 17 x 17 quadradinhos, cada um vale 3 x 3 blocos (vê 25 blocos em volta). Norte para cima.
+// - Na superfície: cor do bloco de cima; mais claro se for mais alto que o vizinho do norte, mais escuro se for mais baixo.
+// - Em caverna, dentro de casa fechada e no Nether: mostra a altura dos seus pés (parede, chão, buraco).
+// - Ícones: você (seta branca), monstros (vermelho), chefões (caveira roxa), outros jogadores (azul),
+//   montarias (branco), Monte do Olimpo (templo dourado, ou seta dourada na borda quando está longe).
+// - Agache e use uma bússola para desligar ou ligar.
+// O desenho das letras e a tela ficam em gen/mini_mapa.py; o mapa vai como título escondido com a CHAVE.
+import { world, system } from '@minecraft/server';
+import { CHAVE, LADO, BLOCOS, TIPOS, ICONES } from './mapa_dados.js';
+import { tituloLivre } from './tela.js';
+
+const safe = (f) => { try { return f(); } catch { return undefined; } };
+/** @type {Record<string, number>} */
+const T = Object.fromEntries(TIPOS.map((n, i) => [n, i]));
+/** @type {Record<string, number>} */
+const I = Object.fromEntries(ICONES.map((n, i) => [n, i]));
+
+export const MAPA = {
+  meio: (LADO - 1) >> 1,
+  cada: 10,        // atualiza a cada meio segundo
+  leituras: 110,   // no máximo tantas colunas lidas por atualização de cada jogador
+  vale: { s: 600, c: 160 }, // uma leitura vale 30 s na superfície, 8 s em caverna
+  alturaIcone: 24, // monstros até 24 blocos acima ou abaixo
+};
+const MEIO = MAPA.meio;
+const KEY_DESLIGADO = 'olimpo:mapa_desligado';
+const PRIORIDADE = { eu: 9, chefe: 6, jogador: 5, monstro: 4, montaria: 3, templo: 2, seta: 1 };
+
+/** Que cor (tipo) um bloco tem no mapa. @param {string} id */
+export function tipoDoBloco(id) {
+  if (id.startsWith('olimpo:')) return T.ouro;
+  const n = id.startsWith('minecraft:') ? id.slice(10) : id;
+  if (/water|bubble_column|kelp|seagrass|sea_pickle/.test(n)) return T.agua;
+  if (/lava|magma/.test(n)) return T.lava;
+  if (/soul_(sand|soil)/.test(n)) return T.almas;
+  if (/crimson|nether_wart_block|weeping/.test(n)) return T.carmesim;
+  if (/warped|twisting/.test(n)) return T.distorcido;
+  if (/netherrack|nether_brick|nether_gold_ore|quartz_ore|nether_sprouts|nether_wart/.test(n)) return T.netherrack;
+  if (/basalt|blackstone/.test(n)) return T.basalto;
+  if (/glowstone|shroomlight|gold_block/.test(n)) return T.ouro;
+  if (/end_stone|purpur|chorus/.test(n)) return T.end;
+  if (/obsidian|bedrock/.test(n)) return T.obsidiana;
+  if (/leaves|vine|azalea|mangrove_roots|cactus|dripleaf|lily_pad/.test(n)) return T.folhas;
+  if (/snow/.test(n)) return T.neve;
+  if (/ice/.test(n)) return T.gelo;
+  if (/dirt_path/.test(n)) return T.caminho;
+  if (/farmland|wheat|carrots|potatoes|beetroot|melon|pumpkin|hay_block|sweet_berry/.test(n)) return T.plantacao;
+  if (/mycelium|podzol|mushroom/.test(n)) return T.micelio;
+  if (/grass|fern|flower|tulip|poppy|dandelion|orchid|allium|bluet|daisy|lilac|peony|rose|bush|sapling|sugar_cane|bamboo|moss_block|moss_carpet|pink_petals|leaf_litter/.test(n)) return T.grama;
+  if (/terracotta|hardened_clay|red_sand/.test(n) || n === 'brick_block' || n === 'bricks' || /^brick_/.test(n)) return T.terracota;
+  if (/sand/.test(n)) return T.areia;
+  if (/gravel/.test(n)) return T.cascalho;
+  if (/dirt|mud/.test(n)) return T.terra;
+  if (/quartz|diorite|calcite|bone_block|white|smooth_stone/.test(n)) return T.marmore;
+  if (/log|wood|planks|stem|hyphae|fence|door|bookshelf|crafting_table|chest|barrel|oak|spruce|birch|jungle|acacia|cherry|mangrove/.test(n)) return T.madeira;
+  if (/stone|cobble|andesite|granite|deepslate|tuff|ore|dripstone|clay|brick/.test(n)) return T.pedra;
+  return T.construcao;
+}
+
+/** @typedef {{ t: number, y: number, tom?: number, ate: number }} Celula */
+
+/** @param {import('@minecraft/server').Dimension} dim */
+function lerSuperficie(dim, x, z) {
+  const b = safe(() => dim.getTopmostBlock({ x, z }));
+  if (!b) return { t: T.vazio, y: -999 };
+  let t = tipoDoBloco(b.typeId);
+  if (t === T.agua) {
+    const fundo = safe(() => dim.getBlock({ x, y: b.y - 4, z }));
+    if (fundo && /water/.test(fundo.typeId)) t = T.agua_funda;
+  }
+  return { t, y: b.y };
+}
+
+/** Caverna / Nether: o que tem na altura dos pés. @param {import('@minecraft/server').Dimension} dim */
+function lerCaverna(dim, x, z, py) {
+  const b = safe(() => dim.getTopmostBlock({ x, z }, py + 1));
+  if (!b) return { t: T.vazio, y: -999 };
+  const t = tipoDoBloco(b.typeId);
+  if (b.y >= py) return { t: (t === T.agua || t === T.lava) ? t : T.parede, y: b.y, tom: 1 };
+  const fundo = py - 1 - b.y;
+  if (fundo > 6) return { t: T.vazio, y: b.y };
+  return { t, y: b.y, tom: fundo <= 1 ? 1 : 0 };
+}
+
+/** 's' = superfície; 'c<altura>' = caverna. @param {import('@minecraft/server').Player} p */
+export function modo(p) {
+  const dim = p.dimension;
+  const py = Math.floor(p.location.y);
+  if (dim.id === 'minecraft:nether') return 'c' + py;
+  if (dim.id === 'minecraft:overworld') {
+    const luz = safe(() => dim.getSkyLightLevel({ x: p.location.x, y: py + 1, z: p.location.z }));
+    if (luz !== undefined && luz <= 4) {
+      const topo = safe(() => dim.getTopmostBlock({ x: p.location.x, z: p.location.z }));
+      if (topo && topo.y > py + 2) return 'c' + py;
+    }
+  }
+  return 's';
+}
+
+/** @type {Map<string, Celula>} */
+const memoria = new Map();
+/** @type {Map<string, string>} */
+const ultimo = new Map();
+const travaBussola = new Map();
+let monte = { ate: -1, pos: undefined };
+
+function posMonte(agora) {
+  if (monte.ate > agora) return monte.pos;
+  let pos;
+  const m = safe(() => JSON.parse(String(world.getDynamicProperty('olimpo:monte'))));
+  if (m && typeof m.cx === 'number') pos = { x: m.cx, z: m.cz };
+  else {
+    const a = safe(() => JSON.parse(String(world.getDynamicProperty('olimpo:altar'))));
+    if (a && typeof a.x === 'number') pos = { x: a.x, z: a.z };
+  }
+  monte = { ate: agora + 100, pos };
+  return pos;
+}
+
+/** Direção 0..7 (0 = direita/leste, 2 = baixo/sul, 4 = esquerda/oeste, 6 = cima/norte). */
+export function direcao(dx, dz) {
+  return ((Math.round(Math.atan2(dz, dx) / (Math.PI / 4)) % 8) + 8) % 8;
+}
+
+/** Para onde o jogador olha (0..7). @param {import('@minecraft/server').Player} p */
+function direcaoDoJogador(p) {
+  const yaw = (safe(() => p.getRotation().y) ?? 0) * Math.PI / 180;
+  return direcao(-Math.sin(yaw), Math.cos(yaw));
+}
+
+/** @param {import('@minecraft/server').Entity} e */
+function iconeDe(e, p) {
+  if (e.typeId === 'minecraft:player') return e.id === p.id ? undefined : 'jogador';
+  if (e.typeId === 'minecraft:wither' || e.typeId === 'minecraft:ender_dragon') return 'chefe';
+  if (safe(() => e.matches({ families: ['olimpo_chefe'] }))) return 'chefe';
+  if (safe(() => e.matches({ families: ['olimpo_montaria'] }))) return 'montaria';
+  if (safe(() => e.matches({ families: ['monster'] }))) return 'monstro';
+  return undefined;
+}
+
+/**
+ * Monta o texto do mapa de um jogador.
+ * @param {import('@minecraft/server').Player} p
+ */
+export function montarMapa(p, agora = system.currentTick) {
+  const dim = p.dimension;
+  const m = modo(p);
+  const caverna = m !== 's';
+  const py = Math.floor(p.location.y);
+  const cx0 = Math.floor(p.location.x / BLOCOS), cz0 = Math.floor(p.location.z / BLOCOS);
+  const centro = (c) => c * BLOCOS + (BLOCOS >> 1);
+  // 1) terreno: o que já está na memória; lê o que falta (o mais perto do meio primeiro)
+  const faltam = [];
+  /** @type {(Celula | undefined)[][]} */
+  const grade = [];
+  for (let r = -1; r < LADO; r++) {
+    const linha = [];
+    for (let c = 0; c < LADO; c++) {
+      const cx = cx0 + c - MEIO, cz = cz0 + r - MEIO;
+      const k = `${dim.id}|${m}|${cx}|${cz}`;
+      const v = memoria.get(k);
+      if (!v || v.ate < agora) faltam.push({ k, cx, cz, r, c, velho: !!v, d: Math.abs(c - MEIO) + Math.abs(r - MEIO) });
+      linha.push(v);
+    }
+    grade.push(linha);
+  }
+  faltam.sort((a, b) => (a.velho - b.velho) || (a.d - b.d));
+  for (const f of faltam.slice(0, MAPA.leituras)) {
+    const x = centro(f.cx), z = centro(f.cz);
+    const v = caverna ? lerCaverna(dim, x, z, py) : lerSuperficie(dim, x, z);
+    const cel = { ...v, ate: agora + (v.y === -999 ? 100 : MAPA.vale[caverna ? 'c' : 's']) };
+    memoria.set(f.k, cel);
+    grade[f.r + 1][f.c] = cel;
+  }
+  // 2) ícones
+  /** @type {Map<number, string>} */
+  const icones = new Map();
+  const por = (c, r, nome) => {
+    if (c < 0 || r < 0 || c >= LADO || r >= LADO) return;
+    const k = r * LADO + c, atual = icones.get(k);
+    const pri = (n) => PRIORIDADE[n.replace(/\d$/, '')] ?? 0;
+    if (!atual || pri(nome) > pri(atual)) icones.set(k, nome);
+  };
+  por(MEIO, MEIO, 'eu' + direcaoDoJogador(p));
+  const raio = (MEIO + 1) * BLOCOS * 1.42;
+  for (const e of safe(() => dim.getEntities({ location: p.location, maxDistance: raio })) ?? []) {
+    const nome = iconeDe(e, p);
+    if (!nome || Math.abs(e.location.y - p.location.y) > MAPA.alturaIcone) continue;
+    por(Math.floor(e.location.x / BLOCOS) - cx0 + MEIO, Math.floor(e.location.z / BLOCOS) - cz0 + MEIO, nome);
+  }
+  let rodape = '';
+  const mt = dim.id === 'minecraft:overworld' ? posMonte(agora) : undefined;
+  if (mt) {
+    const dx = mt.x - p.location.x, dz = mt.z - p.location.z;
+    const mc = Math.floor(mt.x / BLOCOS) - cx0 + MEIO, mr = Math.floor(mt.z / BLOCOS) - cz0 + MEIO;
+    if (mc >= 0 && mr >= 0 && mc < LADO && mr < LADO) por(mc, mr, 'templo');
+    else {
+      const s = MEIO / Math.max(Math.abs(dx), Math.abs(dz));
+      por(MEIO + Math.round(dx * s), MEIO + Math.round(dz * s), 'seta' + direcao(dx, dz));
+    }
+    rodape = `\n§6Monte: ${Math.round(Math.hypot(dx, dz))}`;
+  }
+  // 3) texto: cada quadradinho é uma letra da nossa fonte
+  let txt = CHAVE + '§l§6N§r';
+  for (let r = 0; r < LADO; r++) {
+    txt += '\n';
+    for (let c = 0; c < LADO; c++) {
+      const cel = grade[r + 1][c];
+      const norte = grade[r][c];
+      const t = cel ? cel.t : T.vazio;
+      let tom = cel?.tom ?? 1;
+      if (cel && !caverna && cel.tom === undefined && norte && norte.y !== -999 && cel.y !== -999) tom = cel.y > norte.y ? 2 : cel.y < norte.y ? 0 : 1;
+      const ic = icones.get(r * LADO + c);
+      txt += ic ? String.fromCharCode(0xE300 + I[ic] * 32 + t) : String.fromCharCode(0xE200 + t * 3 + tom);
+    }
+  }
+  return txt + rodape;
+}
+
+/** @param {import('@minecraft/server').Player} p */
+function enviar(p, texto) {
+  if (ultimo.get(p.id) === texto || !tituloLivre(p)) return;
+  ultimo.set(p.id, texto);
+  safe(() => p.onScreenDisplay.setTitle(texto, { fadeInDuration: 0, stayDuration: 1, fadeOutDuration: 0, subtitle: '' }));
+}
+
+/** @param {import('@minecraft/server').Player} p */
+export function mapaLigado(p) { return !safe(() => p.getDynamicProperty(KEY_DESLIGADO)); }
+
+system.runInterval(() => {
+  const agora = system.currentTick;
+  const jogadores = world.getAllPlayers();
+  jogadores.forEach((p, i) => {
+    if ((agora + i) % MAPA.cada !== 0 || !p.isValid) return;
+    if (!mapaLigado(p)) { enviar(p, CHAVE); return; }
+    const texto = safe(() => montarMapa(p, agora));
+    if (texto) enviar(p, texto);
+  });
+  if (agora % 200 === 0 && memoria.size > 9000) memoria.clear();
+}, 1);
+
+/** Agachado + bússola: liga ou desliga. @param {import('@minecraft/server').Player} p */
+function alternar(p, item) {
+  if (item?.typeId !== 'minecraft:compass' || !p.isSneaking) return;
+  const agora = system.currentTick;
+  if ((travaBussola.get(p.id) ?? -99) > agora) return;
+  travaBussola.set(p.id, agora + 10);
+  const desligar = mapaLigado(p);
+  safe(() => p.setDynamicProperty(KEY_DESLIGADO, desligar));
+  ultimo.delete(p.id);
+  safe(() => p.onScreenDisplay.setActionBar(desligar
+    ? '§7Mini mapa desligado. Agache e use a bússola para ligar de novo.'
+    : '§aMini mapa ligado!'));
+}
+world.afterEvents.itemUse.subscribe((ev) => alternar(ev.source, ev.itemStack));
+world.afterEvents.playerInteractWithBlock.subscribe((ev) => alternar(ev.player, ev.itemStack));
+// a tela pode ser recriada ao nascer ou trocar de mundo: manda o mapa de novo
+world.afterEvents.playerSpawn.subscribe((ev) => { ultimo.delete(ev.player.id); });
+world.afterEvents.playerDimensionChange.subscribe((ev) => { ultimo.delete(ev.player.id); });

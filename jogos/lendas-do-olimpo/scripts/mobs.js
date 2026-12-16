@@ -3,6 +3,7 @@
 import { world, system, EntityDamageCause, EquipmentSlot, GameMode, ItemStack } from '@minecraft/server';
 import { aplicarPoderEspada, PODERES_ESPADA } from './equipamentos.js';
 import { golpe, somMob } from './fisica.js';
+import { titulo } from './tela.js';
 
 const PLAYER = 'minecraft:player';
 const sub = (a, b) => ({ x: a.x - b.x, y: a.y - b.y, z: a.z - b.z });
@@ -244,7 +245,7 @@ function feiticeira(m, s) {
   sound(dim, 'mob.pig.say', p.location, 1, 0.9);
   system.runTimeout(() => { if (valid(p)) sound(p.dimension, 'mob.pig.say', p.location, 1, 1.1); }, 12);
   for (let i = 0; i < 6; i++) particle(dim, 'minecraft:heart_particle', add(p.location, { x: (Math.random() - 0.5), y: 1 + Math.random(), z: (Math.random() - 0.5) }));
-  safe(() => p.onScreenDisplay.setTitle('§dOinc!', { fadeInDuration: 5, stayDuration: 30, fadeOutDuration: 10, subtitle: '§dVocê virou um porco por 5 segundos!' }));
+  titulo(p, '§dOinc!', { fadeInDuration: 5, stayDuration: 30, fadeOutDuration: 10, subtitle: '§dVocê virou um porco por 5 segundos!' });
 }
 
 // ------------------------------------------------------------------ Tritão: tridente + puxão

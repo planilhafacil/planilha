@@ -11,6 +11,8 @@ import { ondaDeTerra, terremoto, golpeFoice, usarAmpulheta } from './armas.js'; 
 import { golpe, somMob } from './fisica.js'; // física: golpes, empurrões e pedaços ao morrer
 import { ganchos } from './submundo.js'; // Templo do Submundo, Cérbero, Hades e os prêmios deles
 import './montarias.js'; // Pégaso, Grifo, Hipocampo e as Asas de Pégaso
+import './mapa.js'; // mini mapa de quadradinhos no canto da tela
+import { titulo } from './tela.js'; // títulos (o mini mapa espera eles sumirem)
 
 // ------------------------------------------------------------------ utilidades
 const KEY_GRACA = 'olimpo:graca';
@@ -45,7 +47,7 @@ function isCreative(p) { return safe(() => { const g = p.getGameMode(); return g
 /** @param {import('@minecraft/server').Player} p */
 function actionbar(p, text) { safe(() => p.onScreenDisplay.setActionBar(text)); }
 /** @param {import('@minecraft/server').Player} p */
-function title(p, t, subtitle = '', stay = 50) { safe(() => p.onScreenDisplay.setTitle(t, { fadeInDuration: 8, stayDuration: stay, fadeOutDuration: 15, subtitle })); }
+function title(p, t, subtitle = '', stay = 50) { titulo(p, t, { stayDuration: stay, subtitle }); }
 /** @param {import('@minecraft/server').Entity} e */
 function hurt(e, amount, by, cause = EntityDamageCause.entityAttack) { safe(() => e.applyDamage(amount, by ? { cause, damagingEntity: by } : { cause })); }
 /** @param {import('@minecraft/server').Entity} e */
