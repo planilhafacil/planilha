@@ -1041,7 +1041,7 @@ const BOSS = new Map();
 /** @param {import('@minecraft/server').Entity} b */
 function BS(b) {
   let s = BOSS.get(b.id);
-  if (!s) { s = { prox: tick + 100, tontoAte: 0, investida: null, cresce: 0, queima: 0, cuspe: tick + 80, pisao: tick + 120, pisarEm: 0 }; BOSS.set(b.id, s); }
+  if (!s) { s = { prox: tick + 100, tontoAte: 0, investida: null, cresce: 0, queima: 0, avisoFogo: 0, cuspe: tick + 80, pisao: tick + 120, pisarEm: 0 }; BOSS.set(b.id, s); }
   return s;
 }
 /** @param {import('@minecraft/server').Entity} b */
@@ -1218,11 +1218,15 @@ function hidraFerida(h, src) {
       falar(h, 'fogo', { espera: 200 });
       for (const q of nearbyPlayers(dim, h.location, 32)) actionbar(q, '§6O fogo queimou uma cabeça da Hidra!');
       sound(dim, 'mob.ravager.hurt', h.location, 1, 1.3);
+    } else if (cabecas < 5 && tick >= s.avisoFogo) {
+      // avisa que o fogo está segurando as cabeças (senão parece que a Hidra não funciona)
+      s.avisoFogo = tick + 80;
+      for (const q of nearbyPlayers(dim, h.location, 32)) actionbar(q, '§6O fogo impede a Hidra de criar cabeças!');
     }
     return;
   }
-  if (cabecas < 5 && tick >= s.cresce && Math.random() < 0.4) {
-    s.cresce = tick + 100;
+  if (cabecas < 5 && tick >= s.cresce && Math.random() < 0.7) {
+    s.cresce = tick + 60;
     safe(() => h.setProperty('olimpo:cabecas', cabecas + 1));
     falar(h, 'cabeca', { espera: 240 });
     heal(h, 12);

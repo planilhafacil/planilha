@@ -4,6 +4,13 @@ from geo import Model
 BRONZE = '#b5813f'; BONE = '#e3dcc8'; LEATHER = '#6b4423'; WOOD = '#6e4a2a'; GOLD = '#d9b13a'
 DARK = '#140d06'
 
+def segurar(m, braco, ang, mao, nome, incl=0):
+    """Inclina o braço 'ang' graus para frente e cria, na mão, um osso para a arma.
+    O osso desfaz a inclinação do braço, então a arma fica em pé (ou inclinada 'incl' graus para frente)
+    e passa por dentro da mão: o monstro segura a arma de verdade."""
+    braco.rotation = [-ang, 0, 0]
+    return m.bone(nome, mao, braco.name, rotation=[ang + incl, 0, 0])
+
 def hoplita():
     m = Model('geometry.olimpo.hoplita', 64)
     m.bone('root', [0, 0, 0])
@@ -20,13 +27,15 @@ def hoplita():
     ra = m.bone('right_arm', [-5, 22, 0], 'body')
     ra.add([-6, 12, -1], [2, 12, 2], BONE, 'bone')
     ra.add([-7, 20, -2], [3, 3, 4], BRONZE, 'metal')
-    ra.add([-5.5, 6, -2.5], [1, 30, 1], WOOD, 'wood')
-    ra.add([-6, 36, -3], [2, 5, 2], BRONZE, 'metal', decor={'all': [(0, 0, 2, 1, '#e8c27a')]})
     la = m.bone('left_arm', [5, 22, 0], 'body')
     la.add([4, 12, -1], [2, 12, 2], BONE, 'bone')
     la.add([4, 20, -2], [3, 3, 4], BRONZE, 'metal')
-    la.add([1, 10, -3.6], [8, 12, 1], BRONZE, 'metal', decor={'north': [(2, 3, 4, 6, '#8a2a20'), (3, 4, 2, 4, '#e8b766')]})
-    la.add([-1, 12, -3.4], [12, 8, 1], BRONZE, 'metal', decor={'north': [(4, 1, 4, 6, '#8a2a20'), (5, 2, 2, 4, '#e8b766')]})
+    lc = segurar(m, ra, 25, [-5, 13, 0], 'lanca')
+    lc.add([-6, 3, -0.5], [1, 30, 1], WOOD, 'wood')
+    lc.add([-6.5, 33, -1], [2, 5, 2], BRONZE, 'metal', decor={'all': [(0, 0, 2, 1, '#e8c27a')]})
+    es = segurar(m, la, 20, [5, 13, 0], 'escudo')
+    es.add([1, 10, -2.2], [8, 12, 1], BRONZE, 'metal', decor={'north': [(2, 3, 4, 6, '#8a2a20'), (3, 4, 2, 4, '#e8b766')]})
+    es.add([-1, 12, -2], [12, 8, 1], BRONZE, 'metal', decor={'north': [(4, 1, 4, 6, '#8a2a20'), (5, 2, 2, 4, '#e8b766')]})
     for side, x in (('right_leg', -3), ('left_leg', 1)):
         l = m.bone(side, [x + 1, 12, 0], 'body')
         l.add([x, 0, -1], [2, 12, 2], BONE, 'bone')
@@ -59,9 +68,10 @@ def centauro():
         a = m.bone(name, [piv, 31, -7.5], 'torso')
         a.add([x, 21, -9], [3, 11, 3], SKIN, 'pele')
         a.add([x, 21, -9], [3, 3, 3], LEATHER, 'cloth', inflate=.25)
-    m.bones[-1].add([5, 13, -12], [1, 17, 1], '#5a3a1e', 'wood')
-    m.bones[-1].add([5, 12, -11], [1, 2, 1], '#5a3a1e', 'wood')
-    m.bones[-1].add([5, 29, -11], [1, 2, 1], '#5a3a1e', 'wood')
+    ar = segurar(m, a, 30, [5.5, 22.5, -7.5], 'arco')
+    ar.add([5, 13, -8], [1, 17, 1], '#5a3a1e', 'wood')
+    ar.add([5, 12, -7], [1, 2, 1], '#5a3a1e', 'wood')
+    ar.add([5, 29, -7], [1, 2, 1], '#5a3a1e', 'wood')
     return m, {'walk': 'quad', 'arms': True, 'tail': 'tail'}
 
 def aracne():
@@ -174,9 +184,9 @@ def feiticeira():
         a = m.bone(name, [piv, 22, 0], 'body')
         a.add([x, 14, -1.5], [3, 9, 3], PU, 'cloth')
         a.add([x, 11, -1.5], [3, 3, 3], SK, 'pele')
-    st = m.bones[-2]
-    st.add([-6, 0, -4.5], [1, 25, 1], '#5a3d22', 'wood')
-    st.add([-7, 25, -5.5], [3, 3, 3], '#3dff8a', 'glow')
+    st = segurar(m, m.bones[-2], 25, [-5.5, 12.5, 0], 'cajado')
+    st.add([-6.5, 0, -0.5], [1, 25, 1], '#5a3d22', 'wood')
+    st.add([-7.5, 25, -1.5], [3, 3, 3], '#3dff8a', 'glow')
     return m, {'walk': 'robe'}
 
 def tritao():
@@ -194,12 +204,12 @@ def tritao():
     for name, x, piv in (('right_arm', -7, -5), ('left_arm', 4, 5)):
         a = m.bone(name, [piv, 22, 0], 'body')
         a.add([x, 12, -1.5], [3, 12, 3], SC, 'scales')
-    ra = m.bones[-2]
-    ra.add([-6, 2, -3.5], [1, 26, 1], GOLD, 'metal')
-    ra.add([-7.5, 28, -3.5], [4, 1, 1], GOLD, 'metal')
-    ra.add([-7.5, 29, -3.5], [1, 3, 1], GOLD, 'metal')
-    ra.add([-6, 29, -3.5], [1, 4, 1], GOLD, 'metal')
-    ra.add([-4.5, 29, -3.5], [1, 3, 1], GOLD, 'metal')
+    tr = segurar(m, m.bones[-2], 25, [-5.5, 13, 0], 'tridente')
+    tr.add([-7, 2, -0.5], [1, 26, 1], GOLD, 'metal')
+    tr.add([-8.5, 28, -0.5], [4, 1, 1], GOLD, 'metal')
+    tr.add([-8.5, 29, -0.5], [1, 3, 1], GOLD, 'metal')
+    tr.add([-7, 29, -0.5], [1, 4, 1], GOLD, 'metal')
+    tr.add([-5.5, 29, -0.5], [1, 3, 1], GOLD, 'metal')
     for name, x in (('right_leg', -4), ('left_leg', 0)):
         l = m.bone(name, [x + 2, 12, 0], 'body')
         l.add([x, 0, -2], [4, 12, 4], SC, 'scales')
@@ -248,10 +258,14 @@ def minotauro():
         a.add([x, 21, -3], [6, 17, 6], FUR, 'fur')
         a.add([x, 18, -3], [6, 3, 6], '#3d2415', 'flat')
         a.add([x, 30, -3], [6, 2, 6], GOLD, 'metal', inflate=.3)
-    ra = m.bones[-2]
-    ra.add([-12, 6, -8], [2, 34, 2], WOOD, 'wood')
-    ra.add([-18, 31, -8], [6, 9, 2], '#b8bcc4', 'metal', decor={'all': [(0, 0, 1, 9, '#e8ecf0')]})
-    ra.add([-10, 31, -8], [6, 9, 2], '#b8bcc4', 'metal', decor={'all': [(5, 0, 1, 9, '#e8ecf0')]})
+    # machado duplo (lábris): as lâminas abrem para frente e para trás, como uma arma segurada de verdade
+    mc = segurar(m, m.bones[-2], 40, [-11, 19.5, 0], 'machado', incl=20)
+    mc.add([-12, 4, -1], [2, 36, 2], WOOD, 'wood')
+    mc.add([-12.5, 27.5, -1.5], [3, 1, 3], GOLD, 'metal')
+    mc.add([-11.75, 28.5, -6], [1.5, 9, 5], '#b8bcc4', 'metal')
+    mc.add([-11.75, 28.5, 1], [1.5, 9, 5], '#b8bcc4', 'metal')
+    mc.add([-11.75, 27.5, -7], [1.5, 11, 1], '#e8ecf0', 'metal')
+    mc.add([-11.75, 27.5, 6], [1.5, 11, 1], '#e8ecf0', 'metal')
     for name, x in (('right_leg', -8), ('left_leg', 1)):
         l = m.bone(name, [x + 3.5, 24, 0], 'body')
         l.add([x, 4, -3.5], [7, 13, 7], FUR, 'fur')

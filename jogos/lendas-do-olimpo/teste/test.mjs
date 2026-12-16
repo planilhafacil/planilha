@@ -79,6 +79,13 @@ let grew = 0; for (let i = 0; i < 30; i++) { world.afterEvents.entityHurt.fire({
 console.log('hidra cabeças após golpes:', hid.getProperty('olimpo:cabecas'));
 hid.onfire = {}; for (let i = 0; i < 5; i++) { world.afterEvents.entityHurt.fire({ hurtEntity: hid, damage: 3, damageSource: { cause: 'fireTick' } }); advance(70); }
 console.log('hidra cabeças com fogo:', hid.getProperty('olimpo:cabecas'));
+// hidra nova pegando fogo: não cria cabeça e avisa; sem fogo, cresce rápido
+const hid2 = dim.spawnEntity('olimpo:hidra', { x: 110, y: 65, z: 100 }); p.location = { x: 112, y: 65, z: 100 }; LOG.length = 0;
+const golpe = () => world.afterEvents.entityHurt.fire({ hurtEntity: hid2, damage: 3, damageSource: { cause: 'entityAttack', damagingEntity: p } });
+hid2.onfire = {}; for (let i = 0; i < 6; i++) { golpe(); advance(20); }
+console.log('hidra2 com fogo:', hid2.getProperty('olimpo:cabecas'), JSON.stringify(show((l) => l[0] === 'actionbar').map((l) => l[2])));
+hid2.onfire = undefined; let ng = 0; while (hid2.getProperty('olimpo:cabecas') < 5 && ng < 40) { golpe(); advance(10); ng++; }
+console.log('hidra2 sem fogo: chegou a', hid2.getProperty('olimpo:cabecas'), 'cabeças em', ng, 'golpes (um a cada meio segundo)');
 // ciclope
 const cic = dim.spawnEntity('olimpo:ciclope', { x: 200, y: 65, z: 200 }); p.location = { x: 203, y: 65, z: 200 }; LOG.length = 0;
 advance(200);
