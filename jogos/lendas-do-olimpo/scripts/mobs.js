@@ -2,7 +2,7 @@
 // Força média: cada poder tem tempo de recarga e dá um sinal antes (som e partículas).
 import { world, system, EntityDamageCause, EquipmentSlot, GameMode, ItemStack } from '@minecraft/server';
 import { aplicarPoderEspada, PODERES_ESPADA } from './equipamentos.js';
-import { golpe } from './fisica.js';
+import { golpe, somMob } from './fisica.js';
 
 const PLAYER = 'minecraft:player';
 const sub = (a, b) => ({ x: a.x - b.x, y: a.y - b.y, z: a.z - b.z });
@@ -96,7 +96,7 @@ function centauro(m, s) {
   // coice: se chegar muito perto
   if (!s.coiceEm && a.d < 2.4 && t >= s.coice) {
     s.coiceEm = t + 10;
-    sound(dim, 'mob.horse.angry', m.location, 1, 1.1);
+    somMob(m, 'grito', 1, 1.1);
     particle(dim, 'minecraft:villager_angry', add(m.location, { x: 0, y: 2.4, z: 0 }));
   }
   if (s.coiceEm && t >= s.coiceEm) {
@@ -113,7 +113,7 @@ function centauro(m, s) {
   // três flechas em leque
   if (!s.lequeEm && t >= s.leque && a.d >= 4 && a.d <= 16 && aVista(dim, safe(() => m.getHeadLocation()) ?? meio(m), meio(a.p))) {
     s.lequeEm = t + 16; s.lequeAlvo = a.p;
-    sound(dim, 'mob.horse.angry', m.location, 0.9, 0.8);
+    somMob(m, 'grito', 0.9, 0.9);
     for (let i = 0; i < 3; i++) particle(dim, 'minecraft:crop_growth_emitter', add(m.location, { x: 0, y: 2 + i * 0.3, z: 0 }));
   }
   if (s.lequeEm && t >= s.lequeEm) {
@@ -151,7 +151,7 @@ function aracne(m, s) {
   const a = alvo(m, 5);
   if (!a) return;
   s.avisoTeia = t + 100;
-  sound(m.dimension, 'mob.spider.say', m.location, 1, 0.6);
+  somMob(m, 'grito');
   particle(m.dimension, 'minecraft:white_smoke_particle', add(m.location, { x: 0, y: 1.2, z: 0 }));
 }
 
@@ -182,7 +182,7 @@ function harpia(m, s) {
   const dim = m.dimension;
   if (!s.rasanteEm && t >= s.rasante && m.location.y - a.p.location.y >= 1.5 && aVista(dim, meio(m), meio(a.p))) {
     s.rasanteEm = t + 12; s.rasanteAlvo = a.p;
-    sound(dim, 'mob.phantom.swoop', m.location, 1.2, 1.3);
+    somMob(m, 'grito', 1.2);
   }
   if (s.rasanteEm && t >= s.rasanteEm) {
     s.rasanteEm = 0; s.rasante = t + 120 + sorte(60);
@@ -207,7 +207,7 @@ function harpiaRouba(m, p) {
     else eq.setEquipment(EquipmentSlot.Mainhand, undefined);
   });
   safe(() => m.setDynamicProperty('olimpo:roubo', item.typeId));
-  sound(m.dimension, 'mob.parrot.fly', m.location, 1, 1.6);
+  somMob(m, 'asas', 1, 1.1);
   safe(() => p.onScreenDisplay.setActionBar({ rawtext: [{ text: '§eA Harpia roubou ' }, { translate: nome }, { text: '§e! Mate ela para pegar de volta.' }] }));
   // foge para o alto
   const d = flat(sub(m.location, p.location));
@@ -223,7 +223,7 @@ function feiticeira(m, s) {
     const a = alvo(m, 10);
     if (!a || !aVista(dim, safe(() => m.getHeadLocation()) ?? meio(m), meio(a.p))) return;
     s.feiticoEm = t + 25; s.feiticoAlvo = a.p;
-    sound(dim, 'mob.evocation_illager.prepare_attack', m.location, 1, 1.2);
+    somMob(m, 'feitico');
     safe(() => a.p.onScreenDisplay.setActionBar('§5A Feiticeira de Circe está lançando um feitiço! Fuja da vista dela!'));
     return;
   }
@@ -256,7 +256,7 @@ function tritao(m, s) {
     const a = alvo(m, 16);
     if (!a || a.d < 5 || !aVista(dim, safe(() => m.getHeadLocation()) ?? meio(m), meio(a.p))) return;
     s.tridenteEm = t + 15; s.tridenteAlvo = a.p;
-    sound(dim, 'item.trident.return', m.location, 1, 0.8);
+    somMob(m, 'concha');
     particle(dim, 'minecraft:water_splash_particle', add(m.location, { x: 0, y: 2, z: 0 }));
     return;
   }
@@ -275,7 +275,14 @@ function espadaDoHoplita(m) { const v = safe(() => m.getDynamicProperty('olimpo:
 
 world.afterEvents.entitySpawn.subscribe((ev) => {
   const m = ev.entity;
-  if (ev.cause === 'Loaded' || safe(() => m.typeId) !== 'olimpo:hoplita') return;
+  if (ev.cause === 'Loaded') return;
+  if (safe(() => m.typeId) === 'olimpo:pedra') {
+    // o Ciclope arremessou uma pedra: grito de esforço + animação de golpe
+    const dono = safe(() => m.getComponent('minecraft:projectile')?.owner);
+    if (valid(dono)) { somMob(dono, 'arremesso', 1.3); golpe(dono); }
+    return;
+  }
+  if (safe(() => m.typeId) !== 'olimpo:hoplita') return;
   if (Math.random() < 0.1) safe(() => m.setDynamicProperty('olimpo:espada', PODERES_ESPADA[sorte(PODERES_ESPADA.length)]));
 });
 
@@ -379,7 +386,7 @@ world.beforeEvents.entityHurt.subscribe((ev) => {
   }
   ev.cancel = true;
   system.run(() => {
-    sound(h.dimension, 'item.shield.block', h.location, 1, 1);
+    somMob(h, 'escudo');
     particle(h.dimension, 'minecraft:critical_hit_emitter', add(h.location, { x: 0, y: 1.2, z: 0 }));
     if (safe(() => quem.typeId) === PLAYER) avisar(/** @type {any} */ (quem), 'escudo', '§7O Hoplita bloqueou com o escudo! Bata pelo lado, por trás, ou use um machado.');
   });
@@ -432,7 +439,7 @@ world.afterEvents.entityDie.subscribe((ev) => {
       const f = safe(() => dim.spawnEntity('olimpo:filhote_hidra', add(loc, { x: dx, y: 0.2, z: 0 }), { spawnEvent: 'olimpo:virar_pequeno' }));
       if (f) safe(() => f.addTag('olimpo_pequeno'));
     }
-    sound(dim, 'mob.slime.big', loc, 1, 1.3);
+    sound(dim, 'mob.olimpo.filhote_hidra.divide', loc, 1, 1);
     particle(dim, 'minecraft:villager_angry', add(loc, { x: 0, y: 0.8, z: 0 }));
     for (const p of safe(() => dim.getPlayers({ location: loc, maxDistance: 12 })) ?? []) avisar(p, 'divide', '§2Corta um, nascem dois! (igual à Hidra)', 200);
   }

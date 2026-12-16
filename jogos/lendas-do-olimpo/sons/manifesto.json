@@ -1,0 +1,567 @@
+{
+ "mob.olimpo.hoplita.ambient": {
+  "arquivos": [
+   "hoplita/ambient1",
+   "hoplita/ambient2",
+   "hoplita/ambient3"
+  ],
+  "chefe": false
+ },
+ "mob.olimpo.hoplita.hurt": {
+  "arquivos": [
+   "hoplita/hurt1",
+   "hoplita/hurt2"
+  ],
+  "chefe": false
+ },
+ "mob.olimpo.hoplita.death": {
+  "arquivos": [
+   "hoplita/death1"
+  ],
+  "chefe": false
+ },
+ "mob.olimpo.hoplita.step": {
+  "arquivos": [
+   "hoplita/step1",
+   "hoplita/step2"
+  ],
+  "chefe": false
+ },
+ "mob.olimpo.hoplita.ataque": {
+  "arquivos": [
+   "hoplita/ataque1",
+   "hoplita/ataque2"
+  ],
+  "chefe": false
+ },
+ "mob.olimpo.hoplita.escudo": {
+  "arquivos": [
+   "hoplita/escudo1"
+  ],
+  "chefe": false
+ },
+ "mob.olimpo.centauro.ambient": {
+  "arquivos": [
+   "centauro/ambient1",
+   "centauro/ambient2",
+   "centauro/ambient3"
+  ],
+  "chefe": false
+ },
+ "mob.olimpo.centauro.hurt": {
+  "arquivos": [
+   "centauro/hurt1",
+   "centauro/hurt2"
+  ],
+  "chefe": false
+ },
+ "mob.olimpo.centauro.death": {
+  "arquivos": [
+   "centauro/death1"
+  ],
+  "chefe": false
+ },
+ "mob.olimpo.centauro.step": {
+  "arquivos": [
+   "centauro/step1",
+   "centauro/step2",
+   "centauro/step3"
+  ],
+  "chefe": false
+ },
+ "mob.olimpo.centauro.ataque": {
+  "arquivos": [
+   "centauro/ataque1",
+   "centauro/ataque2"
+  ],
+  "chefe": false
+ },
+ "mob.olimpo.centauro.grito": {
+  "arquivos": [
+   "centauro/grito1"
+  ],
+  "chefe": false
+ },
+ "mob.olimpo.aracne.ambient": {
+  "arquivos": [
+   "aracne/ambient1",
+   "aracne/ambient2",
+   "aracne/ambient3"
+  ],
+  "chefe": false
+ },
+ "mob.olimpo.aracne.hurt": {
+  "arquivos": [
+   "aracne/hurt1",
+   "aracne/hurt2"
+  ],
+  "chefe": false
+ },
+ "mob.olimpo.aracne.death": {
+  "arquivos": [
+   "aracne/death1"
+  ],
+  "chefe": false
+ },
+ "mob.olimpo.aracne.step": {
+  "arquivos": [
+   "aracne/step1",
+   "aracne/step2",
+   "aracne/step3"
+  ],
+  "chefe": false
+ },
+ "mob.olimpo.aracne.ataque": {
+  "arquivos": [
+   "aracne/ataque1",
+   "aracne/ataque2"
+  ],
+  "chefe": false
+ },
+ "mob.olimpo.aracne.grito": {
+  "arquivos": [
+   "aracne/grito1"
+  ],
+  "chefe": false
+ },
+ "mob.olimpo.automato.ambient": {
+  "arquivos": [
+   "automato/ambient1",
+   "automato/ambient2",
+   "automato/ambient3"
+  ],
+  "chefe": false
+ },
+ "mob.olimpo.automato.hurt": {
+  "arquivos": [
+   "automato/hurt1",
+   "automato/hurt2"
+  ],
+  "chefe": false
+ },
+ "mob.olimpo.automato.death": {
+  "arquivos": [
+   "automato/death1"
+  ],
+  "chefe": false
+ },
+ "mob.olimpo.automato.step": {
+  "arquivos": [
+   "automato/step1",
+   "automato/step2"
+  ],
+  "chefe": false
+ },
+ "mob.olimpo.automato.fuse": {
+  "arquivos": [
+   "automato/fuse1"
+  ],
+  "chefe": false
+ },
+ "mob.olimpo.automato.ataque": {
+  "arquivos": [
+   "automato/ataque1"
+  ],
+  "chefe": false
+ },
+ "mob.olimpo.sombra.ambient": {
+  "arquivos": [
+   "sombra/ambient1",
+   "sombra/ambient2",
+   "sombra/ambient3"
+  ],
+  "chefe": false
+ },
+ "mob.olimpo.sombra.hurt": {
+  "arquivos": [
+   "sombra/hurt1",
+   "sombra/hurt2"
+  ],
+  "chefe": false
+ },
+ "mob.olimpo.sombra.death": {
+  "arquivos": [
+   "sombra/death1"
+  ],
+  "chefe": false
+ },
+ "mob.olimpo.sombra.ataque": {
+  "arquivos": [
+   "sombra/ataque1",
+   "sombra/ataque2"
+  ],
+  "chefe": false
+ },
+ "mob.olimpo.sombra.teleporte": {
+  "arquivos": [
+   "sombra/teleporte1"
+  ],
+  "chefe": false
+ },
+ "mob.olimpo.harpia.ambient": {
+  "arquivos": [
+   "harpia/ambient1",
+   "harpia/ambient2",
+   "harpia/ambient3"
+  ],
+  "chefe": false
+ },
+ "mob.olimpo.harpia.hurt": {
+  "arquivos": [
+   "harpia/hurt1",
+   "harpia/hurt2"
+  ],
+  "chefe": false
+ },
+ "mob.olimpo.harpia.death": {
+  "arquivos": [
+   "harpia/death1"
+  ],
+  "chefe": false
+ },
+ "mob.olimpo.harpia.step": {
+  "arquivos": [
+   "harpia/step1",
+   "harpia/step2"
+  ],
+  "chefe": false
+ },
+ "mob.olimpo.harpia.asas": {
+  "arquivos": [
+   "harpia/asas1",
+   "harpia/asas2",
+   "harpia/asas3"
+  ],
+  "chefe": false
+ },
+ "mob.olimpo.harpia.grito": {
+  "arquivos": [
+   "harpia/grito1"
+  ],
+  "chefe": false
+ },
+ "mob.olimpo.harpia.ataque": {
+  "arquivos": [
+   "harpia/ataque1"
+  ],
+  "chefe": false
+ },
+ "mob.olimpo.feiticeira.ambient": {
+  "arquivos": [
+   "feiticeira/ambient1",
+   "feiticeira/ambient2",
+   "feiticeira/ambient3"
+  ],
+  "chefe": false
+ },
+ "mob.olimpo.feiticeira.hurt": {
+  "arquivos": [
+   "feiticeira/hurt1",
+   "feiticeira/hurt2"
+  ],
+  "chefe": false
+ },
+ "mob.olimpo.feiticeira.death": {
+  "arquivos": [
+   "feiticeira/death1"
+  ],
+  "chefe": false
+ },
+ "mob.olimpo.feiticeira.step": {
+  "arquivos": [
+   "feiticeira/step1",
+   "feiticeira/step2"
+  ],
+  "chefe": false
+ },
+ "mob.olimpo.feiticeira.feitico": {
+  "arquivos": [
+   "feiticeira/feitico1"
+  ],
+  "chefe": false
+ },
+ "mob.olimpo.feiticeira.ataque": {
+  "arquivos": [
+   "feiticeira/ataque1"
+  ],
+  "chefe": false
+ },
+ "mob.olimpo.tritao.ambient": {
+  "arquivos": [
+   "tritao/ambient1",
+   "tritao/ambient2",
+   "tritao/ambient3"
+  ],
+  "chefe": false
+ },
+ "mob.olimpo.tritao.hurt": {
+  "arquivos": [
+   "tritao/hurt1",
+   "tritao/hurt2"
+  ],
+  "chefe": false
+ },
+ "mob.olimpo.tritao.death": {
+  "arquivos": [
+   "tritao/death1"
+  ],
+  "chefe": false
+ },
+ "mob.olimpo.tritao.step": {
+  "arquivos": [
+   "tritao/step1",
+   "tritao/step2"
+  ],
+  "chefe": false
+ },
+ "mob.olimpo.tritao.concha": {
+  "arquivos": [
+   "tritao/concha1"
+  ],
+  "chefe": false
+ },
+ "mob.olimpo.tritao.ataque": {
+  "arquivos": [
+   "tritao/ataque1"
+  ],
+  "chefe": false
+ },
+ "mob.olimpo.filhote_hidra.ambient": {
+  "arquivos": [
+   "filhote_hidra/ambient1",
+   "filhote_hidra/ambient2",
+   "filhote_hidra/ambient3"
+  ],
+  "chefe": false
+ },
+ "mob.olimpo.filhote_hidra.hurt": {
+  "arquivos": [
+   "filhote_hidra/hurt1",
+   "filhote_hidra/hurt2"
+  ],
+  "chefe": false
+ },
+ "mob.olimpo.filhote_hidra.death": {
+  "arquivos": [
+   "filhote_hidra/death1"
+  ],
+  "chefe": false
+ },
+ "mob.olimpo.filhote_hidra.step": {
+  "arquivos": [
+   "filhote_hidra/step1",
+   "filhote_hidra/step2"
+  ],
+  "chefe": false
+ },
+ "mob.olimpo.filhote_hidra.ataque": {
+  "arquivos": [
+   "filhote_hidra/ataque1"
+  ],
+  "chefe": false
+ },
+ "mob.olimpo.filhote_hidra.divide": {
+  "arquivos": [
+   "filhote_hidra/divide1"
+  ],
+  "chefe": false
+ },
+ "mob.olimpo.minotauro.ambient": {
+  "arquivos": [
+   "minotauro/ambient1",
+   "minotauro/ambient2",
+   "minotauro/ambient3"
+  ],
+  "chefe": true
+ },
+ "mob.olimpo.minotauro.hurt": {
+  "arquivos": [
+   "minotauro/hurt1",
+   "minotauro/hurt2"
+  ],
+  "chefe": true
+ },
+ "mob.olimpo.minotauro.death": {
+  "arquivos": [
+   "minotauro/death1"
+  ],
+  "chefe": true
+ },
+ "mob.olimpo.minotauro.step": {
+  "arquivos": [
+   "minotauro/step1",
+   "minotauro/step2"
+  ],
+  "chefe": true
+ },
+ "mob.olimpo.minotauro.grito": {
+  "arquivos": [
+   "minotauro/grito1"
+  ],
+  "chefe": true
+ },
+ "mob.olimpo.minotauro.ataque": {
+  "arquivos": [
+   "minotauro/ataque1",
+   "minotauro/ataque2"
+  ],
+  "chefe": true
+ },
+ "mob.olimpo.minotauro.tonto": {
+  "arquivos": [
+   "minotauro/tonto1"
+  ],
+  "chefe": true
+ },
+ "mob.olimpo.medusa.ambient": {
+  "arquivos": [
+   "medusa/ambient1",
+   "medusa/ambient2",
+   "medusa/ambient3"
+  ],
+  "chefe": true
+ },
+ "mob.olimpo.medusa.hurt": {
+  "arquivos": [
+   "medusa/hurt1",
+   "medusa/hurt2"
+  ],
+  "chefe": true
+ },
+ "mob.olimpo.medusa.death": {
+  "arquivos": [
+   "medusa/death1"
+  ],
+  "chefe": true
+ },
+ "mob.olimpo.medusa.step": {
+  "arquivos": [
+   "medusa/step1",
+   "medusa/step2"
+  ],
+  "chefe": true
+ },
+ "mob.olimpo.medusa.petrificar": {
+  "arquivos": [
+   "medusa/petrificar1"
+  ],
+  "chefe": true
+ },
+ "mob.olimpo.medusa.ataque": {
+  "arquivos": [
+   "medusa/ataque1"
+  ],
+  "chefe": true
+ },
+ "mob.olimpo.hidra.ambient": {
+  "arquivos": [
+   "hidra/ambient1",
+   "hidra/ambient2",
+   "hidra/ambient3"
+  ],
+  "chefe": true
+ },
+ "mob.olimpo.hidra.hurt": {
+  "arquivos": [
+   "hidra/hurt1",
+   "hidra/hurt2"
+  ],
+  "chefe": true
+ },
+ "mob.olimpo.hidra.death": {
+  "arquivos": [
+   "hidra/death1"
+  ],
+  "chefe": true
+ },
+ "mob.olimpo.hidra.step": {
+  "arquivos": [
+   "hidra/step1",
+   "hidra/step2"
+  ],
+  "chefe": true
+ },
+ "mob.olimpo.hidra.cuspe": {
+  "arquivos": [
+   "hidra/cuspe1"
+  ],
+  "chefe": true
+ },
+ "mob.olimpo.hidra.cabeca": {
+  "arquivos": [
+   "hidra/cabeca1"
+  ],
+  "chefe": true
+ },
+ "mob.olimpo.hidra.fogo": {
+  "arquivos": [
+   "hidra/fogo1"
+  ],
+  "chefe": true
+ },
+ "mob.olimpo.ciclope.ambient": {
+  "arquivos": [
+   "ciclope/ambient1",
+   "ciclope/ambient2",
+   "ciclope/ambient3"
+  ],
+  "chefe": true
+ },
+ "mob.olimpo.ciclope.hurt": {
+  "arquivos": [
+   "ciclope/hurt1",
+   "ciclope/hurt2"
+  ],
+  "chefe": true
+ },
+ "mob.olimpo.ciclope.death": {
+  "arquivos": [
+   "ciclope/death1"
+  ],
+  "chefe": true
+ },
+ "mob.olimpo.ciclope.step": {
+  "arquivos": [
+   "ciclope/step1",
+   "ciclope/step2"
+  ],
+  "chefe": true
+ },
+ "mob.olimpo.ciclope.grito": {
+  "arquivos": [
+   "ciclope/grito1"
+  ],
+  "chefe": true
+ },
+ "mob.olimpo.ciclope.ataque": {
+  "arquivos": [
+   "ciclope/ataque1"
+  ],
+  "chefe": true
+ },
+ "mob.olimpo.ciclope.arremesso": {
+  "arquivos": [
+   "ciclope/arremesso1"
+  ],
+  "chefe": true
+ },
+ "mob.olimpo.medusa.grito": {
+  "arquivos": [
+   "medusa/grito1"
+  ],
+  "chefe": true
+ },
+ "mob.olimpo.hidra.grito": {
+  "arquivos": [
+   "hidra/grito1"
+  ],
+  "chefe": true
+ },
+ "mob.olimpo.hidra.ataque": {
+  "arquivos": [
+   "hidra/ataque1",
+   "hidra/ataque2"
+  ],
+  "chefe": true
+ }
+}

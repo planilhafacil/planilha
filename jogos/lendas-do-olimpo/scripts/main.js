@@ -8,7 +8,7 @@ import { planejarMonte, colunasNecessarias } from './templo.js';
 import './mobs.js'; // poderes dos monstros comuns
 import './equipamentos.js'; // espadas de poder, anéis e bônus das armaduras
 import { ondaDeTerra, terremoto } from './armas.js'; // poderes especiais das armas dos chefões
-import { golpe } from './fisica.js'; // física: golpes, empurrões e pedaços ao morrer
+import { golpe, somMob } from './fisica.js'; // física: golpes, empurrões e pedaços ao morrer
 
 // ------------------------------------------------------------------ utilidades
 const KEY_GRACA = 'olimpo:graca';
@@ -947,7 +947,7 @@ function tocarAltar(block, p) {
       const b = safe(() => dim.spawnEntity(of.boss, spot));
       if (b) {
         particle(dim, 'minecraft:huge_explosion_emitter', spot);
-        sound(dim, 'mob.ravager.roar', spot, 1.5, 0.7);
+        if (!somMob(b, 'grito', 1.6)) sound(dim, 'mob.ravager.roar', spot, 1.5, 0.7);
         protegerDoFogo(b, 100);
       }
     }
@@ -1105,7 +1105,7 @@ function minotauro(b) {
   if (!alvo || alvo.d < 4) return;
   s.investida = { alvo: alvo.p, preparo: 16, resta: 14, dir: null, acertou: false };
   falar(b, 'investida', { espera: 300 });
-  sound(dim, 'mob.ravager.roar', b.location, 1.5, 0.8);
+  somMob(b, 'grito', 1.5);
   eff(b, 'slowness', 16, 10);
   for (const q of nearbyPlayers(dim, b.location, 32)) actionbar(q, '§cO Minotauro vai investir! Fique perto de uma parede...');
 }
@@ -1156,7 +1156,7 @@ function atordoar(b, s) {
   s.tontoAte = tick + 70;
   s.prox = tick + 160;
   const dim = b.dimension;
-  sound(dim, 'mob.ravager.stun', b.location, 1.5, 0.9);
+  somMob(b, 'tonto', 1.5);
   sound(dim, 'random.anvil_land', b.location, 0.8, 0.6);
   eff(b, 'slowness', 70, 10);
   eff(b, 'weakness', 70, 5);
@@ -1203,7 +1203,7 @@ function petrificar(p, b) {
   hurt(p, 4, b, EntityDamageCause.magic);
   title(p, '§7§lPETRIFICADO!', '§fNão olhe nos olhos da Medusa', 40);
   falar(b, 'petrificar', { espera: 200, exceto: p, forcar: true });
-  sound(p.dimension, 'random.anvil_land', p.location, 0.8, 0.5);
+  somMob(b, 'petrificar', 1.3, 1, p.location);
 }
 
 // Hidra: cria cabeça quando ferida; o fogo impede e queima cabeças
@@ -1220,7 +1220,7 @@ function hidraFerida(h, src) {
       safe(() => h.setProperty('olimpo:cabecas', cabecas - 1));
       falar(h, 'fogo', { espera: 200 });
       for (const q of nearbyPlayers(dim, h.location, 32)) actionbar(q, '§6O fogo queimou uma cabeça da Hidra!');
-      sound(dim, 'mob.ravager.hurt', h.location, 1, 1.3);
+      somMob(h, 'fogo', 1.3);
     } else if (cabecas < 5 && tick >= s.avisoFogo) {
       // avisa que o fogo está segurando as cabeças (senão parece que a Hidra não funciona)
       s.avisoFogo = tick + 80;
@@ -1234,7 +1234,7 @@ function hidraFerida(h, src) {
     falar(h, 'cabeca', { espera: 240 });
     heal(h, 12);
     for (const q of nearbyPlayers(dim, h.location, 32)) actionbar(q, '§2A Hidra criou outra cabeça! Use FOGO para impedir.');
-    sound(dim, 'mob.ravager.roar', h.location, 1.2, 1.1);
+    somMob(h, 'cabeca', 1.4);
   }
 }
 
@@ -1253,7 +1253,7 @@ function hidra(h) {
   const d = len(v);
   const n = norm(v);
   for (let i = 1; i < d; i += 0.7) particle(dim, 'minecraft:villager_happy', add(de, mul(n, i)));
-  sound(dim, 'mob.llama.spit', de, 1, 0.6);
+  somMob(h, 'cuspe', 1.2, 1, de);
   golpe(h);
   if (aVista(dim, de, para)) {
     eff(alvo.p, 'poison', 80, 1, true);
@@ -1286,7 +1286,7 @@ function ciclope(b) {
   s.pisarEm = tick + 24;
   falar(b, 'pisao', { espera: 300, forcar: true });
   eff(b, 'slowness', 24, 10);
-  sound(dim, 'mob.warden.roar', b.location, 1.4, 0.8);
+  somMob(b, 'grito', 1.6);
   for (const q of nearbyPlayers(dim, b.location, 20)) actionbar(q, '§eO Ciclope vai pisar forte! PULE ou se afaste!');
 }
 
@@ -1350,7 +1350,7 @@ function usarCabecaMedusa(p) {
   }
   s.cd.medusa = system.currentTick + 600;
   safe(() => p.startItemCooldown('olimpo_medusa', 600));
-  sound(dim, 'mob.cat.hiss', p.location, 1, 0.6);
+  sound(dim, 'mob.olimpo.medusa.petrificar', p.location, 1, 1.15);
   actionbar(p, n ? `§7${n} monstro(s) viraram pedra!` : '§7Nenhum monstro olhou para a Cabeça...');
 }
 

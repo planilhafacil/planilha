@@ -79,7 +79,7 @@ def passa(x, lo=None, hi=None):
 
 def env(n, ataque=0.02, queda=0.3, forma=None):
     e = np.ones(n)
-    a = max(1, int(ataque * SR)); q = max(1, int(queda * SR))
+    a = min(n, max(1, int(ataque * SR))); q = min(n, max(1, int(queda * SR)))
     e[:a] = np.linspace(0, 1, a)
     e[-q:] *= np.linspace(1, 0, q) ** 1.5
     if forma is not None: e *= curva(forma, n)
@@ -125,3 +125,106 @@ def salva(x, caminho, ogg=True):
         subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', wav, '-c:a', 'libvorbis', '-q:a', '4', o], check=True)
         return o
     return wav
+
+# ---------------------------------------------------------------- peças prontas para montar os sons dos monstros
+def varredura(x, f_ini, f_fim, largura=0.5, nfft=1024, hop=256):
+    """Filtro que anda de f_ini até f_fim (Hz); largura em oitavas. Bom para 'vuuush' e sopros."""
+    win = np.hanning(nfft)
+    pad = np.concatenate([np.zeros(nfft), x, np.zeros(nfft)])
+    out = np.zeros_like(pad); norm = np.zeros_like(pad)
+    freqs = np.maximum(np.fft.rfftfreq(nfft, 1 / SR), 1)
+    nfr = (len(pad) - nfft) // hop + 1
+    for i in range(nfr):
+        k = i / max(1, nfr - 1)
+        fc = f_ini * (f_fim / f_ini) ** k
+        H = np.exp(-0.5 * (np.log2(freqs / fc) / largura) ** 2)
+        seg = pad[i * hop:i * hop + nfft] * win
+        out[i * hop:i * hop + nfft] += np.fft.irfft(np.fft.rfft(seg) * H, nfft) * win
+        norm[i * hop:i * hop + nfft] += win ** 2
+    return (out / np.maximum(norm, 1e-6))[nfft:nfft + len(x)]
+
+def voz(dur, f0s, vogais, aspereza=0.4, sub=0.0, jitter=0.02, escala=1.0, sopro=0.12, vibrato=(0, 0), seed=1, ataque=0.03, queda=0.25, corte=4500):
+    """Uma 'fala' de criatura: f0s = pontos (t, Hz); vogais = (inicial, final)."""
+    n = int(dur * SR)
+    f = curva(f0s, n)
+    if vibrato[0]:
+        f = f * (1 + vibrato[1] * np.sin(2 * np.pi * vibrato[0] * t_(dur)[:n]))
+    s = garganta(f, aspereza=aspereza, sub=sub, jitter=jitter, seed=seed)
+    s = s + sopro * ruido(n, seed + 50)
+    s = formantes(s, vogais[0], vogais[1], escala=escala, corte=corte)
+    return s / (np.abs(s).max() + 1e-9) * env(n, ataque, queda)
+
+def metal(dur, f0, parciais=(1, 2.76, 5.40, 8.93), queda=9, seed=1):
+    t = t_(dur)
+    r = np.random.default_rng(seed)
+    s = sum(np.sin(2 * np.pi * f0 * p * t + r.uniform(0, 6)) * np.exp(-queda * p ** 0.5 * t) / p ** 0.6 for p in parciais)
+    return s * np.exp(-0.5 * t)
+
+def baque(dur=0.35, f0=70, peso=1.0, seed=1):
+    """Pancada surda no chão (passo pesado, queda)."""
+    n = int(dur * SR); t = t_(dur)[:n]
+    corpo = np.sin(2 * np.pi * (f0 * (1 + 0.6 * np.exp(-t * 30))) * t) * np.exp(-t * 14 / peso)
+    chao = passa(ruido(n, seed), 60, 900) * np.exp(-t * 30)
+    return corpo + 0.5 * chao
+
+def passo_leve(seed=1, brilho=2500):
+    n = int(0.12 * SR); t = t_(0.12)[:n]
+    return passa(ruido(n, seed), 150, brilho) * np.exp(-t * 45)
+
+def casco(seed=1):
+    """Batida de casco (cavalo, touro): dois toques secos."""
+    def toque(s):
+        n = int(0.09 * SR); t = t_(0.09)[:n]
+        return (passa(ruido(n, s), 500, 3000) + 0.8 * np.sin(2 * np.pi * 950 * t)) * np.exp(-t * 60)
+    return junta((0, toque(seed)), (0.07, 0.7 * toque(seed + 1)))
+
+def tique(seed=1, f=3800):
+    n = int(0.03 * SR); t = t_(0.03)[:n]
+    return (np.sin(2 * np.pi * f * t) + 0.5 * passa(ruido(n, seed), 2000, 9000)) * np.exp(-t * 220)
+
+def chiado(dur, seed=1, lo=2500, hi=9000, forma=((0, 0), (0.1, 1), (0.7, 0.7), (1, 0))):
+    """Sibilo de cobra / vapor."""
+    n = int(dur * SR)
+    return passa(ruido(n, seed), lo, hi) * curva(list(forma), n)
+
+def sopro(dur, f_ini, f_fim, seed=1, largura=0.6):
+    """'Vuuush' de golpe ou de vento."""
+    n = int(dur * SR)
+    return varredura(ruido(n, seed), f_ini, f_fim, largura) * curva([(0, 0), (0.35, 1), (1, 0)], n)
+
+def asa(seed=1, dur=0.14):
+    n = int(dur * SR)
+    return passa(ruido(n, seed), 100, 900) * env(n, 0.03, dur * 0.6)
+
+def bolhas(dur, qtd=8, seed=1):
+    r = np.random.default_rng(seed)
+    partes = []
+    for i in range(qtd):
+        d = r.uniform(0.03, 0.07); n = int(d * SR); t = t_(d)[:n]
+        f = r.uniform(350, 900) * (1 + 1.5 * t / d)
+        partes.append((r.uniform(0, max(0.01, dur - d)), np.sin(2 * np.pi * np.cumsum(f) / SR) * np.sin(np.pi * t / d) * r.uniform(0.4, 1)))
+    return junta(*partes)
+
+def faiscas(dur, qtd=25, seed=1):
+    r = np.random.default_rng(seed)
+    return junta(*[(r.uniform(0, dur), r.uniform(0.3, 1) * tique(seed + i, r.uniform(2500, 7000))) for i in range(qtd)])
+
+def sinos(notas, passo=0.09, dur=0.9, seed=1):
+    """Brilho mágico: notas (Hz) tocadas uma depois da outra."""
+    partes = []
+    for i, f in enumerate(notas):
+        t = t_(dur)
+        s = (np.sin(2 * np.pi * f * t) + 0.35 * np.sin(2 * np.pi * f * 2.01 * t) + 0.15 * np.sin(2 * np.pi * f * 3.02 * t)) * np.exp(-t * 5)
+        partes.append((i * passo, s))
+    return junta(*partes)
+
+def zumbido(dur, f0, seed=1):
+    """Ronco grave e contínuo (fantasma, magia escura)."""
+    t = t_(dur); n = len(t)
+    s = sum(np.sin(2 * np.pi * f0 * k * t * (1 + 0.003 * k * np.sin(2 * np.pi * 0.7 * t))) / k for k in (1, 2, 3, 5))
+    return s * curva([(0, 0), (0.25, 1), (0.75, 1), (1, 0)], n) * (1 + 0.3 * suave(ruido(n, seed), 2000) * 20)
+
+def estica(x, fator):
+    """Muda a altura (e a duração) de um som, como tocar mais rápido ou devagar."""
+    n = int(len(x) / fator)
+    return np.interp(np.linspace(0, len(x) - 1, n), np.arange(len(x)), x)

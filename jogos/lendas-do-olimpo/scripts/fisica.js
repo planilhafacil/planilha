@@ -4,6 +4,7 @@
 // - pedaços: ao morrer, o monstro se desmancha em partes que voam, quicam e somem.
 import { world, system, EntityDamageCause } from '@minecraft/server';
 import { PEDACOS } from './pedacos_dados.js';
+import { SONS } from './sons_dados.js';
 
 const safe = (f) => { try { return f(); } catch { return undefined; } };
 const valid = (e) => !!e && safe(() => e.isValid) === true;
@@ -15,7 +16,17 @@ const VIDA_PEDACO = 64;      // ticks (3,2 s)
 const ATIVOS = new Map();    // id -> { e, fim, vy, quiques }
 const ULT_GOLPE = new Map(); // id do monstro -> tick em que pode golpear de novo
 
-/** Animação de golpe do monstro (se ele tiver uma). */
+/** Toca um som próprio do monstro (ex.: somMob(minotauro, 'grito')). Volta false se ele não tiver esse som. */
+export function somMob(e, evento, volume = 1, pitch = 1, onde) {
+  const id = safe(() => e.typeId);
+  if (!id || !id.startsWith('olimpo:')) return false;
+  const nome = `mob.olimpo.${id.slice(7)}.${evento}`;
+  if (!SONS.has(nome)) return false;
+  safe(() => e.dimension.playSound(nome, onde ?? e.location, { volume, pitch: pitch * rnd(0.94, 1.06) }));
+  return true;
+}
+
+/** Animação (e som) de golpe do monstro, se ele tiver. */
 export function golpe(e) {
   const id = safe(() => e.typeId);
   if (!id || !PEDACOS[id]) return;
@@ -23,6 +34,7 @@ export function golpe(e) {
   if ((ULT_GOLPE.get(e.id) ?? 0) > t) return;
   ULT_GOLPE.set(e.id, t + 8);
   safe(() => e.playAnimation(`animation.olimpo.${id.slice(7)}.golpe`, { blendOutTime: 0.15 }));
+  somMob(e, 'ataque', 0.9);
 }
 
 function chefe(e) {

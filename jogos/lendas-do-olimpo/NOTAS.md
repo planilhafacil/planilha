@@ -127,7 +127,7 @@ Tudo foi aprovado pelo usuário antes de fazer. Está em `pacotes/LendasDoOlimpo
    - Ideia: glifos próprios coloridos, mandados por title com prefixo e mostrados por `ui/hud_screen.json` (modifications).
    - O script amostra o terreno em volta, a cada ~1 s.
 4. Ainda perguntar sobre "armadura de cada deus".
-- O push para o GitHub continua dando 403 (a conta não tem permissão de escrita). Os commits estão salvos só localmente.
+- (Resolvido em 16/12: o usuário arrumou o acesso e o push para o GitHub funciona.)
 
 ## Versão 1.0.4 (entregue em 16/12)
 Arquivo: `pacotes/LendasDoOlimpo-1.0.4.mcaddon`. Poderes em `scripts/armas.js`; o teste `teste/test_armas.mjs` passa (18 ok).
@@ -148,3 +148,49 @@ Arquivo: `pacotes/LendasDoOlimpo-1.0.4.mcaddon`. Poderes em `scripts/armas.js`; 
   - Hidra: o usuário batia com a Espada de Fogo, e o fogo impede cabeças novas (é a fraqueza dela). Agora aparece um aviso
     na tela; sem fogo a chance subiu de 40% para 70% por golpe, uma cabeça a cada 3 s (antes 5 s).
   - O usuário não respondeu o que era "sem física"; assumimos que eram as armas flutuando.
+
+## Parte 2 — em andamento (vai sair junta na versão 2.0.0)
+O usuário pediu para não gerar versão de teste no meio: "testo tudo junto".
+
+### Etapa 1: física em todos os monstros (`gen/fisica.py`, `scripts/fisica.js`)
+- Molas em Molang (`pre_animation`):
+  - o corpo inclina ao correr e de lado ao virar;
+  - partes penduradas balançam (crista, cabelo, manto, cauda, tanga...);
+  - o monstro recua ao levar golpe e tomba quando é jogado longe.
+- Golpe: animação de ataque própria de cada monstro, tocada pelo script (`golpe()`), com 8 ticks de espera.
+- Empurrão forte:
+
+  | Alvo | Corpo a corpo | Flecha |
+  |---|---|---|
+  | Monstro comum | 0,6 para o lado / 0,3 para cima | metade |
+  | Chefão | 0,12 / 0,04 | metade |
+
+- Morte com física: o corpo some e vira pedaços (entidade `olimpo:pedaco`) que voam, quicam e somem em ~3 s.
+  - Máximo de 70 pedaços no mundo.
+  - Os dados dos pedaços ficam em `scripts/pedacos_dados.js`, gerado pelo `build_rp_entities.py`.
+- Teste: `teste/test_fisica.mjs` (22 ok).
+
+### Etapa 2: sons próprios de todos os monstros (`gen/sintese.py`, `gen/sons.py`)
+- Tudo é feito do zero por código: voz com vogais (formantes), metal, cascos, chiado, bolhas, sinos, baques e eco.
+  - Nenhum som do Minecraft ou de outros add-ons.
+- `python3 gen/sons.py sons` gera os `.ogg` em `sons/<monstro>/` e o `sons/manifesto.json`.
+  - Dá para gerar só alguns: `python3 gen/sons.py sons hidra medusa`.
+- O `build_addon.py`:
+  - copia os sons para `RP/sounds/olimpo/`;
+  - escreve `sounds/sound_definitions.json` (`mob.olimpo.<monstro>.<evento>`);
+  - escreve o `sounds.json` (ambient, hurt, death, step, fuse, teleport);
+  - escreve `scripts/sons_dados.js`, a lista dos sons que existem.
+- Sons especiais, tocados por `somMob(monstro, evento)` em `scripts/fisica.js`:
+  - ataque (todos), grito, escudo, asas, feitiço, concha, divide, tonto;
+  - petrificar, cuspe, cabeça, fogo, arremesso.
+- Os scripts não usam mais vozes do Minecraft nos monstros. Ficaram só os sons das graças do jogador.
+- Ouvir tudo: `previa/Sons-dos-monstros.mp3` (1:47 min, na ordem dos monstros da lista acima).
+
+### Próximas etapas
+3. Monstros do Nether:
+   - Blaze → Fúria; Ghast → Alma Penada; Esqueleto Wither → Guerreiro do Tártaro;
+   - Cubo de Magma → Salamandra de Lava; Piglins → Sátiros (mantêm a troca por ouro); Hoglin → Javali de Erimanto.
+4. Templo do Submundo no Nether: altar pago com barras de ouro, Cérbero e Hades (cada um dropa seu item 100%).
+5. Titã Cronos: oferenda feita com os itens dos chefões.
+6. Asas de Pégaso e as montarias Pégaso, Grifo e Hipocampo.
+7. Texturas gregas para uns 50 blocos principais.

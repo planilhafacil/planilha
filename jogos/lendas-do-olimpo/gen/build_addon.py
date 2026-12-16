@@ -95,37 +95,40 @@ NAMES = {
     'filhote_hidra': 'Filhote de Hidra', 'minotauro': 'Minotauro', 'medusa': 'Medusa', 'hidra': 'Hidra de Lerna',
     'ciclope': 'Ciclope', 'pedra': 'Pedra do Ciclope'}
 
-# Sons: misturas de sons do próprio Minecraft com o tom mudado, para não lembrar os monstros normais.
-# evento: (som, tom mínimo, tom máximo, volume)
-SOUNDS = {
-    'hoplita': {'ambient': ('mob.vindicator.idle', .7, .8, 1), 'hurt': ('mob.vindicator.hurt', .7, .8, 1),
-                'death': ('mob.vindicator.death', .7, .75, 1), 'step': ('armor.equip_chain', 1.3, 1.5, .18)},
-    'centauro': {'ambient': ('mob.horse.idle', .75, .85, 1), 'hurt': ('mob.horse.hit', .8, .9, 1),
-                 'death': ('mob.horse.death', .8, .85, 1), 'step': ('mob.horse.gallop', .9, 1.1, .25)},
-    'aracne': {'ambient': ('mob.silverfish.say', .5, .6, 1), 'hurt': ('mob.silverfish.hit', .55, .65, 1),
-               'death': ('mob.silverfish.kill', .5, .55, 1), 'step': ('mob.silverfish.step', .6, .7, .5)},
-    'automato': {'ambient': ('tile.piston.out', .55, .65, .35), 'hurt': ('block.copper_golem_statue.hit', .8, 1, 1),
-                 'death': ('mob.irongolem.death', 1.3, 1.4, 1), 'step': ('block.copper_golem_statue.step', .8, 1, .5),
-                 'fuse': ('random.fuse', .6, .65, 1)},
-    'sombra': {'ambient': ('mob.vex.ambient', .5, .6, 1), 'hurt': ('mob.vex.hurt', .45, .55, 1),
-               'death': ('mob.vex.death', .4, .45, 1)},
-    'harpia': {'ambient': ('mob.parrot.idle', .55, .65, 1), 'hurt': ('mob.parrot.hurt', .6, .7, 1),
-               'death': ('mob.parrot.death', .6, .65, 1)},
-    'feiticeira': {'ambient': ('mob.evocation_illager.ambient', 1.15, 1.3, 1), 'hurt': ('mob.evocation_illager.hurt', 1.2, 1.3, 1),
-                   'death': ('mob.evocation_illager.death', 1.2, 1.25, 1)},
-    'tritao': {'ambient': ('mob.guardian.land_idle', .8, .9, 1), 'ambient.in.water': ('mob.guardian.ambient', .8, .9, 1),
-               'hurt': ('mob.guardian.land_hit', .8, .9, 1), 'death': ('mob.guardian.land_death', .8, .85, 1)},
-    'filhote_hidra': {'ambient': ('mob.frog.ambient', .6, .7, 1), 'hurt': ('mob.frog.hurt', .65, .75, 1),
-                      'death': ('mob.frog.death', .65, .7, 1), 'step': ('mob.frog.step', .7, .8, .6)},
-    'minotauro': {'ambient': ('mob.hoglin.ambient', .55, .65, 1), 'hurt': ('mob.hoglin.hurt', .6, .65, 1),
-                  'death': ('mob.ravager.death', .75, .8, 1), 'step': ('mob.ravager.step', .8, .9, .7)},
-    'medusa': {'ambient': ('mob.cat.hiss', .6, .7, 1), 'hurt': ('mob.evocation_illager.hurt', 1.4, 1.5, 1),
-               'death': ('mob.witch.death', 1.2, 1.25, 1)},
-    'hidra': {'ambient': ('mob.enderdragon.growl', 1.1, 1.3, .8), 'hurt': ('mob.enderdragon.hit', 1.15, 1.25, 1),
-              'death': ('mob.ravager.death', .6, .65, 1), 'step': ('mob.ravager.step', .7, .8, .7)},
-    'ciclope': {'ambient': ('mob.warden.idle', .7, .8, 1), 'hurt': ('mob.warden.hurt', .7, .8, 1),
-                'death': ('mob.warden.death', .7, .75, 1), 'step': ('mob.irongolem.walk', .55, .65, .8)},
-}
+# Sons próprios (feitos do zero por gen/sons.py e guardados em olimpo/sons/).
+# Eventos normais do jogo -> nosso som; os outros (ataque, grito...) são tocados pelos scripts.
+SONS_DIR = os.path.join(ROOT, 'sons')
+EVENTOS = {'ambient': 'ambient', 'ambient.in.water': 'ambient', 'hurt': 'hurt', 'death': 'death', 'step': 'step',
+           'fuse': 'fuse', 'teleport': 'teleporte'}
+VOL_EVENTO = {'step': .35, 'ambient': .8, 'ambient.in.water': .8}
+
+def sons(rp):
+    man = json.load(open(os.path.join(SONS_DIR, 'manifesto.json')))
+    defs = {}
+    for nome, info in man.items():
+        chefe = info['chefe']
+        passo = nome.endswith('.step')
+        defs[nome] = {'category': 'hostile', 'min_distance': 1.0 if passo else 2.0,
+                      'max_distance': (24.0 if chefe else 12.0) if passo else (48.0 if chefe else 20.0),
+                      'sounds': [{'name': f'sounds/olimpo/{a}', 'volume': 1.0, 'load_on_low_memory': True} for a in info['arquivos']]}
+        for a in info['arquivos']:
+            dst = f'{rp}/sounds/olimpo/{a}.ogg'
+            os.makedirs(os.path.dirname(dst), exist_ok=True)
+            shutil.copy(os.path.join(SONS_DIR, a + '.ogg'), dst)
+    write(f'{rp}/sounds/sound_definitions.json', {'format_version': '1.20.20', 'sound_definitions': defs})
+    ents = {}
+    mobs = sorted({n.split('.')[2] for n in man})
+    for mob in mobs:
+        ev = {}
+        for evento, nosso in EVENTOS.items():
+            if f'mob.olimpo.{mob}.{nosso}' in man:
+                ev[evento] = {'sound': f'mob.olimpo.{mob}.{nosso}', 'pitch': [0.92, 1.08], 'volume': VOL_EVENTO.get(evento, 1.0)}
+        ents[f'olimpo:{mob}'] = {'volume': 1.0, 'pitch': 1.0, 'events': ev}
+    write(f'{rp}/sounds.json', {'entity_sounds': {'entities': ents}})
+    with open(os.path.join(ROOT, 'scripts', 'sons_dados.js'), 'w', encoding='utf-8') as f:
+        f.write('// Gerado por gen/build_addon.py: sons próprios que existem no pacote.\n')
+        f.write('export const SONS = new Set(' + json.dumps(sorted(man)) + ');\n')
+    return mobs
 
 def rp_extras(item_ids):
     write(f'{RP}/textures/item_texture.json', {'resource_pack_name': 'lendas_do_olimpo', 'texture_name': 'atlas.items',
@@ -157,12 +160,7 @@ def rp_extras(item_ids):
     for lang in ('en_US', 'pt_BR', 'pt_PT'):
         open(f'{RP}/texts/{lang}.lang', 'w', encoding='utf-8').write('\n'.join(lines) + '\n')
     write(f'{RP}/texts/languages.json', ['en_US', 'pt_BR', 'pt_PT'])
-    # sons
-    ents = {}
-    for k, evs in SOUNDS.items():
-        ev = {nome: {'sound': som, 'pitch': [lo, hi], 'volume': vol} for nome, (som, lo, hi, vol) in evs.items()}
-        ents[f'olimpo:{k}'] = {'volume': 1.0, 'pitch': 1.0, 'events': ev}
-    write(f'{RP}/sounds.json', {'entity_sounds': {'entities': ents}})
+    sons(RP)
 
 def build():
     if os.path.exists(OUT): shutil.rmtree(OUT)

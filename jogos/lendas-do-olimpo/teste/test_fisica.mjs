@@ -1,6 +1,6 @@
 // Teste da física: empurrão, golpe, pedaços ao morrer, quique e limpeza.
 import { world, system, advance, LOG, ENTS, Player } from '@minecraft/server';
-import './fisica.js';
+import { somMob } from './fisica.js';
 const dim = world.getDimension('overworld');
 let ok = 0, falhou = 0;
 const checa = (nome, cond, extra = '') => { if (cond) ok++; else { falhou++; console.log('FALHOU:', nome, extra); } };
@@ -82,4 +82,12 @@ checa('limpa pedaço esquecido', !velho.isValid);
 const z = dim.spawnEntity('minecraft:cow', { x: 0, y: 65, z: 0 }); LOG.length = 0;
 world.afterEvents.entityDie.fire({ deadEntity: z, damageSource: { cause: 'entityAttack', damagingEntity: p } });
 checa('vaca não desmancha', ENTS.filter((e) => e.typeId === 'olimpo:pedaco').length === 0);
+// 13) sons próprios: golpe toca o som de ataque do monstro; som que não existe não toca
+const c = dim.spawnEntity('olimpo:ciclope', { x: 0, y: 65, z: 5 }); advance(20); LOG.length = 0;
+world.afterEvents.entityHurt.fire({ hurtEntity: p, damage: 3, damageSource: { cause: 'entityAttack', damagingEntity: c } });
+let sons = so((l) => l[0] === 'som');
+checa('golpe com som próprio', sons.length === 1 && sons[0][1] === 'mob.olimpo.ciclope.ataque', JSON.stringify(sons));
+checa('grito do ciclope existe', somMob(c, 'grito') === true && so((l) => l[0] === 'som')[0][1] === 'mob.olimpo.ciclope.grito');
+checa('som inexistente não toca', somMob(c, 'miau') === false && so((l) => l[0] === 'som').length === 0);
+checa('vaca não usa nossos sons', somMob(z, 'ataque') === false);
 console.log(`resultado: ${ok} ok, ${falhou} falharam`);

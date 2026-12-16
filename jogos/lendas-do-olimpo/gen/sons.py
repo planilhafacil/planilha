@@ -1,0 +1,259 @@
+# Sons próprios dos monstros de "Lendas do Olimpo", feitos do zero por código (gen/sintese.py).
+# Uso: python3 sons.py <pasta de saída>   -> <pasta>/<monstro>/<evento><n>.ogg + manifesto.json
+import sys, os, json
+from sintese import *
+
+SONS = {}   # (monstro, evento) -> [arrays]
+
+def reg(mob, ev, *vs):
+    SONS[(mob, ev)] = [v for v in vs if v is not None]
+
+def rosnado(dur, f0, seed, vog=('rr', 'o'), asp=1.4, escala=0.75):
+    n = int(dur * SR)
+    f = curva([(0, f0 * 0.9), (0.3, f0 * 1.1), (0.8, f0), (1, f0 * 0.8)], n)
+    s = garganta(f, aspereza=asp, sub=0.6, jitter=0.03, seed=seed)
+    s += 0.12 * ruido(n, seed + 10) * suave(np.abs(ruido(n, seed + 20)), 200)
+    s = formantes(s, vog[0], vog[1], escala=escala)
+    return distorce(s / np.abs(s).max(), 2.2) * env(n, 0.12, 0.35)
+
+def silabas(f0s, vog, dur_sil=0.2, gap=0.07, seed=1, escala=1.0, asp=0.3, sopro_=0.25):
+    """Risada ou fala picada: uma sílaba para cada f0."""
+    partes, t = [], 0.0
+    for i, f0 in enumerate(f0s):
+        d = dur_sil if i < len(f0s) - 1 else dur_sil * 1.8
+        n = int(d * SR)
+        s = garganta(curva([(0, f0 * 1.06), (1, f0 * 0.94)], n), aspereza=asp, jitter=0.015, seed=seed + i)
+        h = ruido(n, seed + 30 + i) * curva([(0, 1), (0.2, 0.15), (1, 0.05)], n)
+        s = formantes(s + sopro_ * h, vog, vog, escala=escala)
+        partes.append((t, s / (np.abs(s).max() + 1e-9) * env(n, 0.012, d * 0.5)))
+        t += d + gap
+    return junta(*partes)
+
+def bufada(dur=0.35, seed=1, escala=0.6):
+    """Bufo pelo nariz (cavalo, touro)."""
+    n = int(dur * SR)
+    s = formantes(ruido(n, seed), 'u', 'u', escala=escala, brilho=0.08, corte=3000)
+    return s * curva([(0, 0), (0.08, 1), (0.4, 0.5), (1, 0)], n)
+
+def splash(dur=0.5, seed=1):
+    n = int(dur * SR); t = t_(dur)[:n]
+    return junta((0, passa(ruido(n, seed), 300, 6000) * np.exp(-t * 8)), (0, 0.5 * bolhas(dur, 10, seed)))
+
+def motor_parando(dur, seed=1):
+    n = int(dur * SR); t = t_(dur)[:n]
+    f = curva([(0, 420), (0.5, 180), (1, 35)], n)
+    fase = np.cumsum(2 * np.pi * f / SR)
+    s = np.sign(np.sin(fase)) * 0.5 + np.sin(2 * fase) * 0.5
+    return passa(s, 40, 3000) * curva([(0, 1), (0.8, 0.6), (1, 0)], n)
+
+# ------------------------------------------------------------------ Hoplita amaldiçoado
+def hoplita():
+    m = 'hoplita'
+    reg(m, 'ambient', *[eco(junta((0, voz(1.1, [(0, 112 + 6 * s), (0.4, 100), (1, 80)], ('o', 'u'), 0.8, 0.2, 0.03, 0.9, seed=s, ataque=0.1, queda=0.4)),
+                                  (0.85, 0.3 * metal(0.4, 1650 + 110 * s, seed=s))), 0.2, 0.6) for s in (1, 2, 3)])
+    reg(m, 'hurt', *[junta((0, voz(0.35, [(0, 150 + 10 * s), (1, 105)], ('a', 'o'), 0.6, seed=10 + s, queda=0.2)),
+                           (0.02, 0.4 * metal(0.3, 1400 + 200 * s, seed=s))) for s in (1, 2)])
+    reg(m, 'death', eco(junta((0, voz(1.3, [(0, 130), (0.3, 110), (1, 55)], ('a', 'u'), 0.9, 0.3, seed=20, queda=0.6)),
+                              (0.95, 0.5 * metal(0.5, 900, seed=4)), (1.08, 0.4 * metal(0.5, 1300, seed=5)), (1.2, 0.5 * metal(0.6, 700, seed=6)),
+                              (1.15, 0.6 * baque(0.3, 80))), 0.2, 0.7))
+    reg(m, 'step', *[junta((0, passo_leve(30 + s)), (0.01, 0.25 * metal(0.2, 2200 + 150 * s, queda=20, seed=s))) for s in (1, 2)])
+    reg(m, 'ataque', *[junta((0, 0.7 * sopro(0.3, 400, 2500, seed=40 + s)), (0.04, voz(0.25, [(0, 170), (1, 140)], ('a', 'a'), 0.4, seed=45 + s))) for s in (1, 2)])
+    reg(m, 'escudo', junta((0, metal(0.7, 520, (1, 2.4, 3.9, 6.1), queda=6, seed=7)), (0, 0.4 * baque(0.2, 120))))
+
+# ------------------------------------------------------------------ Centauro
+def centauro():
+    m = 'centauro'
+    reg(m, 'ambient',
+        junta((0, bufada(0.35, 1)), (0.45, 0.6 * voz(0.5, [(0, 135), (1, 120)], ('u', 'u'), 0.1, seed=2))),
+        junta((0, voz(0.7, [(0, 430), (0.3, 500), (1, 330)], ('e', 'a'), 0.25, vibrato=(9, 0.05), escala=1.05, seed=3)), (0.65, 0.7 * bufada(0.3, 4))),
+        junta((0, bufada(0.3, 5)), (0.3, bufada(0.25, 6))))
+    reg(m, 'hurt', *[voz(0.4, [(0, 260 + 20 * s), (1, 190)], ('a', 'e'), 0.3, vibrato=(9, 0.03), seed=10 + s) for s in (1, 2)])
+    reg(m, 'death', eco(junta((0, voz(1.4, [(0, 520), (0.3, 600), (1, 260)], ('i', 'e'), 0.3, vibrato=(8, 0.06), escala=1.1, seed=20, queda=0.5)),
+                              (1.25, baque(0.4, 70))), 0.15, 0.6))
+    reg(m, 'step', *[casco(30 + 2 * s) for s in (1, 2, 3)])
+    reg(m, 'ataque', *[junta((0, bufada(0.25, 40 + s)), (0.1, 0.8 * sopro(0.3, 300, 2000, seed=42 + s))) for s in (1, 2)])
+    reg(m, 'grito', junta((0, voz(0.8, [(0, 480), (0.2, 560), (1, 380)], ('e', 'a'), 0.35, vibrato=(10, 0.07), seed=50)), (0.7, bufada(0.3, 51))))
+
+# ------------------------------------------------------------------ Aracne
+def aracne():
+    m = 'aracne'
+    def clics(qtd, seed):
+        r = np.random.default_rng(seed)
+        return junta(*[(r.uniform(0, 0.6), 0.6 * tique(seed + i, r.uniform(2500, 4200))) for i in range(qtd)])
+    reg(m, 'ambient', *[junta((0, 0.7 * chiado(0.7, seed=s)), (0.1, clics(7, 10 * s)),
+                              (0.2, 0.35 * voz(0.6, [(0, 300), (1, 260)], ('i', 'e'), 0.1, sopro=0.9, seed=s, escala=1.2))) for s in (1, 2, 3)])
+    reg(m, 'hurt', *[junta((0, voz(0.3, [(0, 900 + 80 * s), (1, 700)], ('i', 'e'), 0.6, escala=1.3, corte=9000, seed=10 + s)), (0, 0.5 * chiado(0.3, seed=s))) for s in (1, 2)])
+    reg(m, 'death', junta((0, voz(1.0, [(0, 1000), (1, 300)], ('i', 'a'), 0.7, escala=1.3, corte=9000, seed=20, queda=0.4)), (0.2, clics(12, 21)), (0.5, 0.6 * chiado(0.8, seed=22))))
+    reg(m, 'step', *[junta((0, 0.5 * tique(30 + s, 3000)), (0.05, 0.4 * tique(33 + s, 3400)), (0.1, 0.5 * tique(36 + s, 2800))) for s in (1, 2, 3)])
+    reg(m, 'ataque', *[junta((0, chiado(0.25, seed=40 + s, forma=((0, 0), (0.05, 1), (1, 0)))), (0.05, tique(45 + s, 1800))) for s in (1, 2)])
+    reg(m, 'grito', junta((0, chiado(0.9, seed=50)), (0.05, clics(10, 51))))
+
+# ------------------------------------------------------------------ Autômato de bronze
+def automato():
+    m = 'automato'
+    def engrenagem(qtd, f, seed):
+        return junta(*[(0.045 * i, 0.5 * metal(0.05, f + 40 * (i % 3), queda=60, seed=seed + i)) for i in range(qtd)])
+    reg(m, 'ambient', *[junta((0, engrenagem(8 + 3 * s, 2100 + 150 * s, s)), (0.1, 0.25 * zumbido(0.8, 55, s)), (0.45, 0.35 * chiado(0.4, seed=s))) for s in (1, 2, 3)])
+    reg(m, 'hurt', *[junta((0, metal(0.5, 380 + 120 * s, (1, 2.32, 4.25, 6.63), queda=7, seed=s)), (0, 0.6 * faiscas(0.3, 14, 10 + s))) for s in (1, 2)])
+    reg(m, 'death', eco(junta((0, motor_parando(1.3, 1)), (0.2, 0.5 * chiado(1.0, seed=3)),
+                              (1.1, metal(0.6, 300, (1, 2.4, 4.1), queda=5, seed=4)), (1.25, 0.8 * metal(0.6, 420, (1, 2.6, 4.4), queda=5, seed=5)),
+                              (1.3, 0.7 * baque(0.35, 85))), 0.2, 0.7))
+    reg(m, 'step', *[junta((0, baque(0.25, 90)), (0, 0.45 * metal(0.3, 300 + 40 * s, queda=14, seed=s))) for s in (1, 2)])
+    n = int(1.5 * SR)
+    apito = np.sin(2 * np.pi * np.cumsum(curva([(0, 600), (1, 1800)], n)) / SR) * curva([(0, 0), (0.2, 0.5), (1, 1)], n)
+    reg(m, 'fuse', junta((0, 0.6 * apito), (0, chiado(1.5, seed=7, forma=((0, 0.3), (1, 1))))))
+    reg(m, 'ataque', junta((0, tique(8, 900)), (0.02, 0.8 * chiado(0.3, seed=9, forma=((0, 1), (1, 0))))))
+
+# ------------------------------------------------------------------ Sombra do Submundo
+def sombra():
+    m = 'sombra'
+    def respiro(dur, seed):
+        n = int(dur * SR)
+        return formantes(ruido(n, seed), 'o', 'u', escala=0.7, brilho=0.05) * curva([(0, 0), (0.4, 1), (1, 0)], n)
+    reg(m, 'ambient', *[eco(junta((0, respiro(1.2, s)), (0, 0.4 * zumbido(1.4, 46 + 3 * s, s))), 0.45, 1.6) for s in (1, 2, 3)])
+    reg(m, 'hurt', *[eco(distorce(voz(0.4, [(0, 500 + 40 * s), (1, 350)], ('a', 'o'), 1.2, seed=10 + s), 3), 0.35, 1.0) for s in (1, 2)])
+    reg(m, 'death', eco(junta((0, voz(1.5, [(0, 400), (1, 120)], ('o', 'u'), 0.6, sopro=0.5, seed=20, queda=0.8)),
+                              (0.2, sopro(1.2, 3000, 200, seed=21))), 0.5, 2.0))
+    reg(m, 'ataque', *[eco(junta((0, sopro(0.45, 2000, 300, seed=30 + s)), (0.05, 0.5 * respiro(0.4, 33 + s))), 0.3, 0.8) for s in (1, 2)])
+    n = int(0.6 * SR)
+    reg(m, 'teleporte', eco(junta((0, varredura(ruido(n, 40), 200, 4000, 0.4) * curva([(0, 0), (0.5, 1), (1, 0)], n)),
+                                  (0.1, 0.4 * zumbido(0.5, 90, 41))), 0.4, 1.0))
+
+# ------------------------------------------------------------------ Harpia
+def harpia():
+    m = 'harpia'
+    def grito_(dur, f, seed, asp=0.5):
+        n = int(dur * SR); t = t_(dur)[:n]
+        ff = curva(f, n) * (1 + 0.05 * np.sin(2 * np.pi * 17 * t))
+        s = garganta(ff, aspereza=asp, jitter=0.02, seed=seed) + 0.12 * passa(ruido(n, seed + 1), 2000, 7000)
+        return formantes(s, 'e', 'i', escala=1.35, brilho=0.06, corte=9000) * env(n, 0.03, dur * 0.4)
+    reg(m, 'ambient', *[junta((0, grito_(0.5, [(0, 1100 + 100 * s), (0.3, 1450), (1, 1000)], s)), (0.6, asa(10 + s)), (0.85, 0.7 * asa(20 + s))) for s in (1, 2, 3)])
+    reg(m, 'hurt', *[grito_(0.25, [(0, 1300 + 100 * s), (1, 900)], 30 + s, asp=0.8) for s in (1, 2)])
+    reg(m, 'death', junta((0, grito_(1.1, [(0, 1500), (0.2, 1600), (1, 500)], 40)), (0.9, asa(41)), (1.15, 0.6 * asa(42)), (1.4, 0.3 * asa(43))))
+    reg(m, 'step', *[junta((0, 0.5 * tique(50 + s, 2600)), (0.06, 0.4 * tique(53 + s, 3000))) for s in (1, 2)])
+    reg(m, 'asas', *[junta((0, asa(60 + s)), (0.22, 0.8 * asa(63 + s))) for s in (1, 2, 3)])
+    reg(m, 'grito', junta((0, grito_(0.8, [(0, 900), (0.5, 1700), (1, 1500)], 70)), (0.1, 0.8 * sopro(0.7, 600, 3000, seed=71))))
+    reg(m, 'ataque', junta((0, grito_(0.25, [(0, 1400), (1, 1100)], 80)), (0.05, 0.6 * sopro(0.25, 800, 3000, seed=81))))
+
+# ------------------------------------------------------------------ Feiticeira de Circe
+def feiticeira():
+    m = 'feiticeira'
+    reg(m, 'ambient',
+        silabas([250, 262, 240], 'u', 0.16, 0.06, seed=1, escala=1.15, asp=0.1),
+        junta((0, 0.7 * sinos([1046, 1318, 1568], 0.08, 0.8, 2)), (0.25, 0.6 * voz(0.6, [(0, 230), (1, 215)], ('u', 'o'), 0.05, seed=3, escala=1.15))),
+        silabas([320, 300, 285, 270, 250], 'a', 0.12, 0.04, seed=4, escala=1.2, asp=0.15))
+    reg(m, 'hurt', *[voz(0.35, [(0, 380 + 30 * s), (1, 300)], ('a', 'a'), 0.2, escala=1.15, seed=10 + s) for s in (1, 2)])
+    reg(m, 'death', eco(junta((0, voz(1.3, [(0, 420), (0.2, 440), (1, 180)], ('a', 'o'), 0.25, escala=1.15, seed=20, queda=0.6)),
+                              (0.3, 0.6 * sinos([1568, 1318, 1046, 784, 659], 0.12, 1.0, 21))), 0.35, 1.2))
+    reg(m, 'step', *[0.6 * passo_leve(30 + s, 1500) for s in (1, 2)])
+    reg(m, 'feitico', eco(junta((0, sinos([523, 659, 784, 988, 1175, 1568], 0.1, 1.0, 40)),
+                                (0, 0.6 * voz(1.2, [(0, 200), (1, 240)], ('o', 'i'), 0.1, sopro=0.6, escala=1.1, seed=41)),
+                                (0, 0.3 * zumbido(1.4, 110, 42))), 0.35, 1.2))
+    reg(m, 'ataque', junta((0, 0.7 * sopro(0.3, 500, 2500, seed=50)), (0.1, 0.5 * sinos([1318, 1760], 0.06, 0.5, 51))))
+
+# ------------------------------------------------------------------ Tritão
+def tritao():
+    m = 'tritao'
+    reg(m, 'ambient', *[junta((0, voz(0.8, [(0, 140 + 8 * s), (1, 110)], ('o', 'u'), 0.7, 0.2, seed=s, escala=0.9)), (0.1, 0.6 * bolhas(0.8, 9, s))) for s in (1, 2, 3)])
+    reg(m, 'hurt', *[junta((0, voz(0.35, [(0, 190 + 10 * s), (1, 140)], ('a', 'u'), 0.7, seed=10 + s)), (0, 0.5 * bolhas(0.35, 5, 10 + s))) for s in (1, 2)])
+    reg(m, 'death', junta((0, voz(1.2, [(0, 170), (1, 70)], ('o', 'u'), 0.9, 0.3, seed=20, queda=0.5)), (0.1, 0.8 * bolhas(1.2, 16, 21)), (1.0, 0.8 * splash(0.6, 22))))
+    reg(m, 'step', *[junta((0, passo_leve(30 + s, 4000)), (0.02, 0.4 * bolhas(0.12, 2, 30 + s))) for s in (1, 2)])
+    reg(m, 'concha', eco(voz(1.4, [(0, 175), (0.15, 186), (1, 178)], ('o', 'o'), 0.05, sopro=0.25, vibrato=(5, 0.012), corte=3000, seed=40, ataque=0.12, queda=0.3), 0.3, 1.0))
+    reg(m, 'ataque', junta((0, 0.8 * sopro(0.35, 400, 2200, seed=50)), (0.02, 0.7 * voz(0.25, [(0, 160), (1, 130)], ('a', 'o'), 0.5, seed=51))))
+
+# ------------------------------------------------------------------ Filhote de Hidra
+def filhote_hidra():
+    m = 'filhote_hidra'
+    reg(m, 'ambient', *[junta((0, 0.35 * chiado(0.4, seed=s, lo=1800, hi=6500)), (0.25, voz(0.2, [(0, 700 + 60 * s), (1, 900)], ('i', 'e'), 0.3, escala=1.3, corte=8000, seed=s))) for s in (1, 2, 3)])
+    reg(m, 'hurt', *[voz(0.2, [(0, 1000 + 80 * s), (1, 800)], ('i', 'i'), 0.4, escala=1.3, corte=8000, seed=10 + s) for s in (1, 2)])
+    reg(m, 'death', junta((0, voz(0.6, [(0, 1100), (1, 400)], ('i', 'e'), 0.5, escala=1.3, corte=8000, seed=20)), (0.5, 0.7 * baque(0.2, 160)), (0.5, 0.5 * bolhas(0.3, 6, 21))))
+    reg(m, 'step', *[0.5 * chiado(0.2, seed=30 + s, lo=1000, hi=5000) for s in (1, 2)])
+    reg(m, 'ataque', junta((0, tique(40, 1500)), (0.01, 0.5 * chiado(0.2, seed=41))))
+    reg(m, 'divide', junta((0, 0.8 * baque(0.2, 180)), (0.12, 0.8 * baque(0.2, 210)), (0, 0.6 * bolhas(0.4, 8, 50))))
+
+# ------------------------------------------------------------------ Minotauro
+def minotauro():
+    m = 'minotauro'
+    reg(m, 'ambient', *[eco(junta((0, bufada(0.4, s, 0.5)), (0.35, voz(0.9, [(0, 70 + 4 * s), (1, 62)], ('o', 'u'), 1.0, 0.5, escala=0.7, seed=s, queda=0.4))), 0.2, 0.8) for s in (1, 2, 3)])
+    reg(m, 'hurt', *[voz(0.5, [(0, 120 + 10 * s), (1, 95)], ('o', 'a'), 0.9, 0.4, escala=0.75, seed=10 + s) for s in (1, 2)])
+    reg(m, 'death', eco(junta((0, voz(2.0, [(0, 140), (0.3, 150), (1, 55)], ('o', 'u'), 1.0, 0.5, escala=0.72, seed=20, queda=0.8)),
+                              (1.8, 1.2 * baque(0.6, 50, 1.6))), 0.3, 1.4))
+    reg(m, 'step', *[junta((0, casco(30 + s)), (0, 0.8 * baque(0.3, 60, 1.2, seed=s))) for s in (1, 2)])
+    reg(m, 'grito', eco(junta((0, rosnado(1.4, 85, 40, ('o', 'a'), 1.2, 0.72)), (0, 0.7 * voz(1.4, [(0, 110), (0.3, 140), (1, 90)], ('a', 'o'), 0.9, 0.5, escala=0.72, seed=41)),
+                              (1.3, bufada(0.4, 42, 0.5))), 0.3, 1.2))
+    reg(m, 'ataque', *[junta((0, voz(0.35, [(0, 110), (1, 90)], ('a', 'o'), 0.8, 0.4, escala=0.75, seed=50 + s)), (0.05, sopro(0.4, 200, 1200, seed=52 + s))) for s in (1, 2)])
+    reg(m, 'tonto', junta((0, voz(1.2, [(0, 90), (1, 70)], ('u', 'o'), 0.5, 0.3, vibrato=(3, 0.1), escala=0.75, seed=60)), (0.3, 0.4 * sinos([2093, 2637, 2093, 2637], 0.15, 0.4, 61))))
+
+# ------------------------------------------------------------------ Medusa
+def medusa():
+    m = 'medusa'
+    def sibilos(qtd, seed):
+        r = np.random.default_rng(seed)
+        return junta(*[(r.uniform(0, 0.8), r.uniform(0.25, 0.5) * chiado(r.uniform(0.2, 0.45), seed=seed + i, lo=1800, hi=6500)) for i in range(qtd)])
+    reg(m, 'ambient', *[junta((0, sibilos(4, 10 * s)), (0.2, 0.5 * voz(0.8, [(0, 250), (1, 235)], ('i', 'e'), 0.05, sopro=0.7, escala=1.15, seed=s))) for s in (1, 2, 3)])
+    reg(m, 'hurt', *[junta((0, voz(0.4, [(0, 520 + 40 * s), (1, 420)], ('a', 'e'), 0.5, escala=1.15, seed=10 + s)), (0.05, 0.5 * chiado(0.3, seed=12 + s))) for s in (1, 2)])
+    reg(m, 'death', eco(junta((0, voz(1.4, [(0, 600), (1, 250)], ('a', 'i'), 0.5, escala=1.15, seed=20, queda=0.6)), (0.6, chiado(1.5, seed=21)),
+                              (1.4, faiscas(0.4, 12, 22)), (1.5, 0.6 * baque(0.3, 110))), 0.3, 1.2))
+    reg(m, 'step', *[0.5 * chiado(0.3, seed=30 + s, lo=400, hi=3000) for s in (1, 2)])
+    n = int(1.6 * SR)
+    pedra = passa(ruido(n, 40), 200, 1500) * (1 + suave(ruido(n, 41), 300) * 15) * curva([(0, 0), (0.3, 1), (1, 0)], n)
+    reg(m, 'petrificar', eco(junta((0, pedra), (0, 0.5 * zumbido(1.6, 110, 42)), (0, 0.4 * zumbido(1.6, 155, 43)), (0, 0.3 * zumbido(1.6, 185, 44)),
+                                   (1.3, faiscas(0.3, 15, 45))), 0.35, 1.2))
+    reg(m, 'ataque', junta((0, chiado(0.3, seed=50, forma=((0, 0), (0.05, 1), (1, 0)))), (0.05, 0.6 * sopro(0.3, 600, 2500, seed=51))))
+    reg(m, 'grito', eco(junta((0, voz(1.3, [(0, 500), (0.15, 720), (0.6, 650), (1, 420)], ('a', 'e'), 0.7, escala=1.15, vibrato=(7, 0.03), seed=60, queda=0.5)),
+                              (0.9, 0.6 * chiado(1.0, seed=61, lo=1800, hi=6500)), (0.95, 0.4 * chiado(0.8, seed=62, lo=1800, hi=6500))), 0.3, 1.2))
+
+# ------------------------------------------------------------------ Hidra de Lerna
+def hidra():
+    m = 'hidra'
+    tres = lambda s, f=(70, 92, 118): junta((0, rosnado(1.4, f[0], s, ('rr', 'o'))), (0.15, 0.8 * rosnado(1.3, f[1], s + 1, ('rr', 'a'))), (0.3, 0.7 * rosnado(1.1, f[2], s + 2, ('u', 'o'))))
+    reg(m, 'ambient', *[eco(junta((0, tres(10 * s)), (0.5, 0.4 * chiado(0.8, seed=s))), 0.25, 1.0) for s in (1, 2, 3)])
+    reg(m, 'hurt', *[junta((0, voz(0.6, [(0, 180 + 15 * s), (1, 130)], ('a', 'o'), 1.1, 0.4, escala=0.8, seed=40 + s)),
+                           (0.05, 0.7 * voz(0.55, [(0, 230), (1, 170)], ('a', 'o'), 1.1, 0.4, escala=0.85, seed=43 + s))) for s in (1, 2)])
+    reg(m, 'death', eco(junta((0, tres(50, (90, 120, 150))), (0.2, voz(2.0, [(0, 160), (1, 50)], ('a', 'u'), 1.0, 0.5, escala=0.75, seed=55, queda=0.9)),
+                              (1.9, 1.3 * baque(0.7, 45, 1.8))), 0.35, 1.6))
+    reg(m, 'step', *[junta((0, baque(0.35, 55, 1.3, seed=s)), (0.05, 0.3 * chiado(0.3, seed=60 + s, lo=600, hi=3000))) for s in (1, 2)])
+    n = int(0.3 * SR)
+    reg(m, 'cuspe', junta((0, voz(0.18, [(0, 300), (1, 200)], ('u', 'u'), 0.2, sopro=0.8, seed=70)), (0.05, passa(ruido(n, 71), 800, 6000) * np.exp(-t_(0.3)[:n] * 15)),
+                          (0.15, 0.5 * chiado(0.4, seed=72))))
+    reg(m, 'cabeca', eco(junta((0, voz(1.2, [(0, 100), (1, 220)], ('o', 'a'), 1.1, 0.4, escala=0.8, seed=80)), (1.1, tique(81, 1200))), 0.3, 1.0))
+    reg(m, 'grito', eco(junta((0, tres(100, (80, 105, 135))), (0.1, 0.8 * voz(1.6, [(0, 120), (0.3, 170), (1, 100)], ('a', 'o'), 1.1, 0.5, escala=0.78, seed=101)),
+                              (0.2, 0.7 * voz(1.4, [(0, 160), (0.3, 220), (1, 140)], ('a', 'o'), 1.1, 0.4, escala=0.85, seed=102))), 0.35, 1.4))
+    reg(m, 'ataque', *[junta((0, voz(0.35, [(0, 150 + 20 * s), (1, 110)], ('a', 'o'), 1.0, 0.4, escala=0.8, seed=110 + s)), (0.12, 0.8 * tique(112 + s, 900)),
+                             (0.12, 0.5 * baque(0.15, 140))) for s in (1, 2)])
+    reg(m, 'fogo', junta((0, voz(0.8, [(0, 300), (1, 200)], ('a', 'e'), 1.0, escala=0.9, seed=90)), (0, 0.6 * chiado(0.9, seed=91)), (0.1, faiscas(0.6, 20, 92))))
+
+# ------------------------------------------------------------------ Ciclope
+def ciclope():
+    m = 'ciclope'
+    reg(m, 'ambient', *[eco(junta((0, voz(0.8, [(0, 62 + 3 * s), (1, 56)], ('u', 'o'), 0.5, 0.5, escala=0.65, seed=s, ataque=0.1, queda=0.4)),
+                                  (0.9, 0.5 * bufada(0.5, 10 + s, 0.45))), 0.25, 1.0) for s in (1, 2, 3)])
+    reg(m, 'hurt', *[voz(0.4, [(0, 95 + 8 * s), (1, 70)], ('o', 'u'), 0.6, 0.5, escala=0.65, seed=20 + s) for s in (1, 2)])
+    reg(m, 'death', eco(junta((0, voz(2.2, [(0, 90), (0.2, 100), (1, 40)], ('o', 'u'), 0.8, 0.6, escala=0.62, seed=30, queda=0.9)),
+                              (2.0, 1.4 * baque(0.8, 40, 2.0)), (2.05, 0.5 * passa(ruido(int(0.8 * SR), 31), 100, 2000) * np.exp(-t_(0.8) * 5))), 0.35, 1.6))
+    reg(m, 'step', *[1.2 * baque(0.45, 45, 1.6, seed=40 + s) for s in (1, 2)])
+    reg(m, 'grito', eco(junta((0, rosnado(1.5, 70, 50, ('a', 'o'), 1.3, 0.6)), (0, 0.8 * voz(1.5, [(0, 90), (0.3, 130), (1, 80)], ('a', 'o'), 1.2, 0.6, escala=0.6, seed=51))), 0.35, 1.4))
+    reg(m, 'ataque', junta((0, voz(0.35, [(0, 100), (1, 80)], ('a', 'o'), 0.7, 0.5, escala=0.65, seed=60)), (0.05, sopro(0.45, 150, 900, seed=61))))
+    reg(m, 'arremesso', junta((0, voz(0.3, [(0, 90), (1, 120)], ('u', 'a'), 0.6, 0.5, escala=0.65, seed=70)), (0.15, sopro(0.5, 200, 1500, seed=71))))
+
+TODOS = [hoplita, centauro, aracne, automato, sombra, harpia, feiticeira, tritao, filhote_hidra, minotauro, medusa, hidra, ciclope]
+CHEFES = {'minotauro', 'medusa', 'hidra', 'ciclope'}
+
+if __name__ == '__main__':
+    out = sys.argv[1]
+    so = sys.argv[2:]
+    for f in TODOS:
+        if not so or f.__name__ in so: f()
+    man = {}
+    for (mob, ev), vs in SONS.items():
+        nomes = []
+        for i, x in enumerate(vs, 1):
+            salva(x, f'{out}/{mob}/{ev}{i}.wav')
+            os.remove(f'{out}/{mob}/{ev}{i}.wav')
+            nomes.append(f'{mob}/{ev}{i}')
+        man[f'mob.olimpo.{mob}.{ev}'] = {'arquivos': nomes, 'chefe': mob in CHEFES}
+    old = {}
+    if so and os.path.exists(f'{out}/manifesto.json'): old = json.load(open(f'{out}/manifesto.json'))
+    old.update(man)
+    json.dump(old, open(f'{out}/manifesto.json', 'w'), indent=1, ensure_ascii=False)
+    print(len(man), 'eventos,', sum(len(v['arquivos']) for v in man.values()), 'arquivos')
