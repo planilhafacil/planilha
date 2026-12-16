@@ -9,6 +9,7 @@ import './mobs.js'; // poderes dos monstros comuns
 import './equipamentos.js'; // espadas de poder, anéis e bônus das armaduras
 import { ondaDeTerra, terremoto } from './armas.js'; // poderes especiais das armas dos chefões
 import { golpe, somMob } from './fisica.js'; // física: golpes, empurrões e pedaços ao morrer
+import { ganchos } from './submundo.js'; // Templo do Submundo, Cérbero, Hades e os prêmios deles
 
 // ------------------------------------------------------------------ utilidades
 const KEY_GRACA = 'olimpo:graca';
@@ -919,7 +920,8 @@ const OFERENDAS = {
   'olimpo:oferenda_pantano': { boss: 'olimpo:hidra', msg: 'A Hidra de Lerna foi chamada!' },
   'olimpo:oferenda_forja': { boss: 'olimpo:ciclope', msg: 'O Ciclope foi chamado!' },
 };
-const NOMES_CHEFE = { 'olimpo:minotauro': 'O Minotauro', 'olimpo:medusa': 'A Medusa', 'olimpo:hidra': 'A Hidra', 'olimpo:ciclope': 'O Ciclope' };
+const NOMES_CHEFE = { 'olimpo:minotauro': 'O Minotauro', 'olimpo:medusa': 'A Medusa', 'olimpo:hidra': 'A Hidra', 'olimpo:ciclope': 'O Ciclope',
+  'olimpo:cerbero': 'O Cérbero', 'olimpo:hades': 'Hades' };
 
 /** @param {import('@minecraft/server').Player} p */
 function gastarItemNaMao(p) {
@@ -956,6 +958,12 @@ function tocarAltar(block, p) {
   const arena = ondeEsta(KEY_ARENA);
   const altarDoMonte = ondeEsta(KEY_ALTAR);
   if (arena && altarDoMonte && Math.hypot(altarDoMonte.x - block.x, altarDoMonte.y - block.y, altarDoMonte.z - block.z) < 2) spot = arena;
+  invocarChefe(dim, c, spot, of);
+}
+
+/** Raio, partículas e o chefão aparecendo. Usado pelo Altar do Olimpo e pelo Altar do Submundo.
+ * @param {import('@minecraft/server').Dimension} dim */
+function invocarChefe(dim, c, spot, of) {
   for (const q of safe(() => dim.getPlayers({ location: c, maxDistance: 64 })) ?? []) title(q, `§c${of.msg}`, '§fPrepare-se para a luta!', 60);
   safe(() => dim.spawnEntity('minecraft:lightning_bolt', spot));
   sound(dim, 'ambient.weather.thunder', c, 1, 0.8);
@@ -975,6 +983,7 @@ function tocarAltar(block, p) {
     }
   }, 5);
 }
+ganchos.invocar = invocarChefe;
 
 // o raio da invocação não pode queimar o chefão (na Hidra o fogo ainda atrapalharia as cabeças)
 /** @type {Map<string, number>} */
@@ -1027,6 +1036,21 @@ const FALAS = {
     furia: ['Você deixou Ciclope bravo!'],
     vitoria: ['Rá! Pequeno demais!'],
     derrota: ['Ciclope... não enxerga... mais nada...'] },
+  'olimpo:cerbero': { nome: 'Cérbero', cor: '§4',
+    chegada: ['GRRR! Ninguém passa pelo portão do Submundo!'],
+    fogo: ['Três bocas... TRÊS CHAMAS!', 'Vou te assar!'],
+    uivo: ['AUUUUUUUU!'],
+    furia: ['Agora as três cabeças estão bravas!'],
+    vitoria: ['Mais um que não passou pelo portão!'],
+    derrota: ['Cain... cain... caaaain...'] },
+  'olimpo:hades': { nome: 'Hades', cor: '§5',
+    chegada: ['Quem ousa invadir o meu reino?'],
+    almas: ['Levantem-se, guerreiros do Tártaro!', 'Meus soldados nunca descansam!'],
+    pulso: ['Sinta o frio do Submundo!'],
+    teleporte: ['Você não pode fugir de mim.', 'Aqui embaixo, eu estou em todo lugar.'],
+    furia: ['Eu sou o senhor dos mortos!'],
+    vitoria: ['Mais uma alma para o meu reino.'],
+    derrota: ['Impossível... o Submundo... se curva a você...'] },
 };
 /** @type {Map<string, number>} */
 const FALOU = new Map();
@@ -1098,6 +1122,8 @@ function chefoes() {
       else if (tid === 'olimpo:medusa') safe(() => medusa(b));
       else if (tid === 'olimpo:hidra') safe(() => hidra(b));
       else if (tid === 'olimpo:ciclope') safe(() => ciclope(b));
+      else if (tid === 'olimpo:cerbero') safe(() => cerbero(b));
+      else if (tid === 'olimpo:hades') safe(() => hades(b));
     }
   }
 }
@@ -1312,6 +1338,202 @@ function ciclope(b) {
   for (const q of nearbyPlayers(dim, b.location, 20)) actionbar(q, '§eO Ciclope vai pisar forte! PULE ou se afaste!');
 }
 
+// ------------------------------------------------------------------ Cérbero: mordida tripla, sopro de fogo e uivo
+/** @param {import('@minecraft/server').Entity} b */
+function cerbero(b) {
+  const s = BS(b);
+  const dim = b.dimension;
+  if (s.sopro) { passoSopro(b, s); return; }
+  if (b.getDynamicProperty('olimpo:furia') && tick >= (s.uivo ?? 0)) { s.uivo = tick + 440; uivar(b); return; }
+  if (tick < s.prox) return;
+  const alvo = maisPerto(b, 18);
+  if (!alvo) return;
+  if (alvo.d <= 4.5) {
+    s.prox = tick + 90 + Math.floor(Math.random() * 40);
+    mordidaTripla(b, alvo.p);
+  } else if (alvo.d <= 13 && aVista(dim, b.getHeadLocation(), alvo.p.getHeadLocation())) {
+    s.prox = tick + 150 + Math.floor(Math.random() * 60);
+    s.sopro = { resta: 40, alvo: alvo.p, dir: null };
+    falar(b, 'fogo', { espera: 300 });
+    somMob(b, 'fogo', 1.6);
+    eff(b, 'slowness', 44, 10);
+    for (const q of nearbyPlayers(dim, b.location, 24)) actionbar(q, '§6O Cérbero vai soprar fogo! Saia da frente dele!');
+  }
+}
+
+/** três mordidas seguidas, uma de cada cabeça */
+function mordidaTripla(b, p) {
+  somMob(b, 'ataque', 1.4);
+  for (let i = 0; i < 3; i++) {
+    system.runTimeout(() => {
+      if (!valid(b) || !valid(p)) return;
+      golpe(b, false);
+      if (len(sub(p.location, b.location)) > 5) return;
+      hurt(p, 4, b);
+      knock(p, flat(sub(p.location, b.location)), 0.5, 0.2);
+      particle(b.dimension, 'minecraft:critical_hit_emitter', add(p.location, { x: 0, y: 1, z: 0 }));
+    }, i * 6);
+  }
+}
+
+/** sopro de fogo em cone; vira devagar atrás do alvo. Resistência ao fogo protege. */
+function passoSopro(b, s) {
+  const dim = b.dimension;
+  s.sopro.resta -= 4;
+  if (s.sopro.resta <= 0 || !valid(s.sopro.alvo)) { s.sopro = null; return; }
+  const quer = flat(sub(s.sopro.alvo.location, b.location));
+  const dir = s.sopro.dir ? norm(add(mul(s.sopro.dir, 0.75), mul(quer, 0.25))) : quer;
+  s.sopro.dir = dir;
+  safe(() => b.setRotation({ x: 0, y: (Math.atan2(-dir.x, dir.z) * 180) / Math.PI }));
+  const cab = b.getHeadLocation();
+  for (let i = 1; i <= 9; i++) {
+    const abre = i * 0.2;
+    for (let k = 0; k < 2; k++) {
+      particle(dim, i % 3 === 0 ? 'minecraft:lava_particle' : 'minecraft:basic_flame_particle',
+        add(cab, { x: dir.x * i + (Math.random() - 0.5) * abre, y: -0.3 - i * 0.06 + (Math.random() - 0.5) * abre, z: dir.z * i + (Math.random() - 0.5) * abre }));
+    }
+  }
+  for (const p of nearbyPlayers(dim, b.location, 11)) {
+    const v = sub(p.location, b.location);
+    if (len(v) > 10 || dot(flat(v), dir) < 0.88) continue;
+    hurt(p, 3, b, EntityDamageCause.fire);
+    safe(() => p.setOnFire(4, true));
+  }
+}
+
+/** na fúria: uiva, fica mais rápido e mais forte e deixa quem está perto lento */
+function uivar(b) {
+  const dim = b.dimension;
+  falar(b, 'uivo', { forcar: true });
+  somMob(b, 'uivo', 2.0);
+  golpe(b, false);
+  eff(b, 'speed', 200, 1);
+  eff(b, 'strength', 200, 1);
+  for (let a = 0; a < 360; a += 30) {
+    const r = (a * Math.PI) / 180;
+    particle(dim, 'minecraft:lava_particle', add(b.location, { x: Math.cos(r) * 2, y: 1, z: Math.sin(r) * 2 }));
+  }
+  safe(() => b.runCommand('camerashake add @a[r=16] 0.3 1.5 rotational'));
+  for (const p of nearbyPlayers(dim, b.location, 16)) {
+    eff(p, 'slowness', 60, 1, true);
+    actionbar(p, '§cO uivo do Cérbero te deixou lento!');
+  }
+}
+
+// ------------------------------------------------------------------ Hades: lança de almas, pulso de sombras, guerreiros e sumiço
+/** @param {import('@minecraft/server').Entity} b */
+function hades(b) {
+  const s = BS(b);
+  const dim = b.dimension;
+  const furia = !!b.getDynamicProperty('olimpo:furia');
+  if (s.pulsoEm) {
+    if (tick >= s.pulsoEm) { s.pulsoEm = 0; pulsoDeSombras(b); }
+    else for (let i = 0; i < 4; i++) particle(dim, 'minecraft:soul_particle', add(b.location, { x: Math.random() * 3 - 1.5, y: Math.random() * 3, z: Math.random() * 3 - 1.5 }));
+    return;
+  }
+  s.almas ??= tick + 100; s.lanca ??= tick + 60; s.pulso ??= tick + 200; s.sumir ??= tick + 300;
+  const alvo = maisPerto(b, 48);
+  if (!alvo) return;
+  if (tick >= s.almas) { s.almas = tick + (furia ? 320 : 440); chamarAlmas(b, furia ? 3 : 2, furia ? 6 : 4); return; }
+  if (alvo.d <= 7 && tick >= s.pulso) {
+    s.pulso = tick + (furia ? 180 : 260);
+    s.pulsoEm = tick + 28;
+    falar(b, 'pulso', { espera: 300 });
+    eff(b, 'slowness', 28, 10);
+    for (const q of nearbyPlayers(dim, b.location, 20)) actionbar(q, '§5Hades vai soltar um pulso de sombras! Afaste-se!');
+    return;
+  }
+  if (tick >= s.sumir && (alvo.d > 18 || (furia && alvo.d > 6))) { s.sumir = tick + (furia ? 220 : 400); sumirEAparecer(b, alvo.p); return; }
+  if (alvo.d > 5 && tick >= s.lanca) { s.lanca = tick + (furia ? 50 : 80) + Math.floor(Math.random() * 30); lancaDeAlmas(b, alvo.p); }
+}
+
+function chamarAlmas(b, n, max) {
+  const dim = b.dimension;
+  const ja = (safe(() => dim.getEntities({ tags: ['olimpo_servo_hades'], location: b.location, maxDistance: 40 })) ?? []).length;
+  const quantos = Math.min(n, max - ja);
+  if (quantos <= 0) return;
+  falar(b, 'almas', { espera: 300 });
+  somMob(b, 'almas', 1.6);
+  golpe(b, false);
+  for (let i = 0; i < quantos; i++) {
+    const a = Math.random() * Math.PI * 2;
+    const r = 3 + Math.random() * 2;
+    const pos = { x: b.location.x + Math.cos(a) * r, y: b.location.y, z: b.location.z + Math.sin(a) * r };
+    for (let k = 0; k < 6; k++) particle(dim, 'minecraft:soul_particle', add(pos, { x: Math.random() - 0.5, y: Math.random() * 2, z: Math.random() - 0.5 }));
+    system.runTimeout(() => {
+      const g = safe(() => dim.spawnEntity('olimpo:guerreiro_tartaro', pos));
+      if (g) safe(() => g.addTag('olimpo_servo_hades'));
+    }, 10);
+  }
+}
+
+const PASSA_LANCA = /(air|fire|grass|fern|lantern|chain|torch|carpet|vine|roots|fungus|button|sign)/;
+function lancaDeAlmas(b, p) {
+  const dim = b.dimension;
+  somMob(b, 'lanca', 1.3);
+  golpe(b, false);
+  let pos = add(b.getHeadLocation(), { x: 0, y: -0.4, z: 0 });
+  const dir = norm(sub(add(p.location, { x: 0, y: 1, z: 0 }), pos));
+  let n = 0;
+  const id = system.runInterval(() => {
+    n++;
+    let fim = n > 22 || !valid(b);
+    for (let k = 0; k < 3 && !fim; k++) {
+      pos = add(pos, mul(dir, 0.6));
+      particle(dim, 'minecraft:blue_flame_particle', pos);
+      const bl = safe(() => dim.getBlock(pos));
+      if (!bl || (!bl.isAir && !bl.isLiquid && !PASSA_LANCA.test(bl.typeId))) { fim = true; break; }
+      for (const q of nearbyPlayers(dim, pos, 1.4)) {
+        hurt(q, 7, b, EntityDamageCause.magic);
+        eff(q, 'slowness', 40, 1, true);
+        particle(dim, 'minecraft:soul_particle', q.location);
+        fim = true;
+      }
+    }
+    particle(dim, 'minecraft:soul_particle', pos);
+    if (fim) system.clearRun(id);
+  }, 1);
+}
+
+function pulsoDeSombras(b) {
+  const dim = b.dimension;
+  somMob(b, 'pulso', 2.0);
+  golpe(b, false);
+  for (const r of [2, 4, 6, 8]) {
+    for (let a = 0; a < 360; a += 360 / (r * 4)) {
+      const t = (a * Math.PI) / 180;
+      particle(dim, 'minecraft:soul_particle', add(b.location, { x: Math.cos(t) * r, y: 0.3, z: Math.sin(t) * r }));
+    }
+  }
+  safe(() => b.runCommand('camerashake add @a[r=14] 0.5 0.8 positional'));
+  for (const p of nearbyPlayers(dim, b.location, 9)) {
+    hurt(p, 7, b, EntityDamageCause.magic);
+    knock(p, flat(sub(p.location, b.location)), 1.8, 0.5);
+    eff(p, 'darkness', 80, 0, true);
+  }
+}
+
+/** some numa nuvem de almas e aparece atrás do jogador */
+function sumirEAparecer(b, p) {
+  const dim = b.dimension;
+  const costas = mul(flat(p.getViewDirection()), -3);
+  const lados = [costas, rotY(costas, Math.PI / 2), rotY(costas, -Math.PI / 2)];
+  for (const l of lados) {
+    const d = add(p.location, l);
+    const pe = safe(() => dim.getBlock(d));
+    const cima = safe(() => dim.getBlock(add(d, { x: 0, y: 1, z: 0 })));
+    const cima2 = safe(() => dim.getBlock(add(d, { x: 0, y: 2, z: 0 })));
+    const chaoB = safe(() => dim.getBlock(add(d, { x: 0, y: -1, z: 0 })));
+    if (!pe || !cima || !cima2 || !chaoB || !pe.isAir || !cima.isAir || !cima2.isAir || chaoB.isAir || chaoB.isLiquid) continue;
+    for (let k = 0; k < 10; k++) particle(dim, 'minecraft:soul_particle', add(b.location, { x: Math.random() - 0.5, y: Math.random() * 3, z: Math.random() - 0.5 }));
+    somMob(b, 'teleporte', 1.4);
+    safe(() => b.teleport(d, { facingLocation: p.location }));
+    for (let k = 0; k < 10; k++) particle(dim, 'minecraft:soul_particle', add(d, { x: Math.random() - 0.5, y: Math.random() * 3, z: Math.random() - 0.5 }));
+    falar(b, 'teleporte', { espera: 400 });
+    return;
+  }
+}
+
 world.afterEvents.entityDie.subscribe((ev) => {
   const e = ev.deadEntity;
   const id = safe(() => e.typeId);
@@ -1326,6 +1548,11 @@ world.afterEvents.entityDie.subscribe((ev) => {
   const loc = safe(() => e.location);
   const dim = safe(() => e.dimension);
   if (!loc || !dim) return;
+  if (id === 'olimpo:hades') {
+    for (const g of safe(() => dim.getEntities({ tags: ['olimpo_servo_hades'] })) ?? []) {
+      safe(() => { particle(dim, 'minecraft:soul_particle', g.location); particle(dim, 'minecraft:basic_smoke_particle', g.location); g.remove(); });
+    }
+  }
   for (const q of safe(() => dim.getPlayers({ location: loc, maxDistance: 64 })) ?? []) {
     title(q, `§6${NOMES_CHEFE[id]} foi derrotad${id === 'olimpo:medusa' || id === 'olimpo:hidra' ? 'a' : 'o'}!`, '§fPegue os prêmios!', 60);
   }

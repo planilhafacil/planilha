@@ -360,14 +360,83 @@ def satiro_bruto(): variante('satiro', 'satiro_bruto', 0.82)
 def satiro_morto(): variante('satiro', 'satiro_morto', 0.74, sujo=True)
 def javali_morto(): variante('javali', 'javali_morto', 0.8, sujo=True)
 
+# ================================================================== Submundo (Parte 2, Etapa 4)
+def latido(f0, seed, escala=0.8, asp=1.0, dur=0.22):
+    """Um 'AU!' curto: sobe rápido e cai, com um sopro no começo."""
+    return junta((0, 0.5 * bufada(0.08, seed, escala)), (0.02, voz(dur, [(0, f0 * 0.8), (0.25, f0 * 1.25), (1, f0 * 0.7)], ('a', 'u'), asp, 0.4, escala=escala, seed=seed + 1, ataque=0.01, queda=0.1)))
+
+def uivo(dur, f0, seed, escala=0.8):
+    return voz(dur, [(0, f0 * 0.7), (0.2, f0 * 1.15), (0.7, f0 * 1.25), (1, f0 * 0.75)], ('u', 'o'), 0.35, 0.3, vibrato=(5, 0.025), escala=escala, seed=seed, ataque=0.15, queda=0.6)
+
+def cerbero():
+    m = 'cerbero'
+    # três cabeças: tudo vem em trio, cada cabeça num tom
+    tres = lambda s, f=(62, 78, 96), d=1.2: junta((0, rosnado(d, f[0], s, ('rr', 'o'), 1.5, 0.7)), (0.12, 0.8 * rosnado(d * 0.9, f[1], s + 1, ('rr', 'a'), 1.4, 0.72)),
+                                                (0.24, 0.7 * rosnado(d * 0.8, f[2], s + 2, ('u', 'o'), 1.3, 0.75)))
+    reg(m, 'ambient', *[eco(junta((0, tres(10 * s)), (0.9, 0.6 * bufada(0.4, 5 + s, 0.5))), 0.3, 1.0) for s in (1, 2, 3)])
+    reg(m, 'hurt', *[junta((0, voz(0.4, [(0, 320 + 30 * s), (0.2, 420), (1, 260)], ('i', 'e'), 0.9, 0.4, escala=0.8, seed=20 + s)),
+                           (0.06, 0.7 * voz(0.35, [(0, 260), (1, 200)], ('a', 'e'), 0.9, 0.4, escala=0.75, seed=23 + s))) for s in (1, 2)])
+    reg(m, 'death', eco(junta((0, voz(1.0, [(0, 420), (0.3, 460), (1, 200)], ('i', 'u'), 0.7, 0.4, escala=0.8, seed=30)),
+                              (0.9, 0.8 * voz(0.9, [(0, 360), (1, 150)], ('i', 'u'), 0.7, 0.4, escala=0.78, seed=31)),
+                              (1.7, 0.7 * voz(1.2, [(0, 300), (1, 90)], ('i', 'u'), 0.7, 0.5, escala=0.75, seed=32, queda=0.7)),
+                              (2.6, 1.3 * baque(0.7, 45, 1.8))), 0.35, 1.5))
+    reg(m, 'step', *[junta((0, 1.1 * baque(0.35, 55, 1.4, seed=40 + s)), (0.03, 0.3 * chiado(0.2, seed=42 + s, lo=500, hi=2500))) for s in (1, 2)])
+    # mordida tripla: três latidos graves seguidos
+    reg(m, 'ataque', *[junta((0, latido(150, 50 + s, 0.72, 1.3)), (0.16, latido(185, 53 + s, 0.74, 1.3)), (0.32, latido(225, 56 + s, 0.76, 1.3)),
+                             (0.05, 0.6 * tique(59 + s, 700))) for s in (1, 2)])
+    # uivo das três cabeças juntas
+    reg(m, 'uivo', eco(junta((0, uivo(2.4, 260, 60, 0.75)), (0.1, 0.8 * uivo(2.2, 330, 61, 0.78)), (0.2, 0.7 * uivo(2.0, 410, 62, 0.8))), 0.45, 1.8))
+    reg(m, 'grito', eco(junta((0, tres(70, (70, 90, 112), 1.5)), (0.4, latido(160, 74, 0.72, 1.4)), (0.6, latido(200, 76, 0.75, 1.4))), 0.35, 1.3))
+    # sopro de fogo
+    reg(m, 'fogo', junta((0, 0.7 * rosnado(1.6, 80, 80, ('a', 'a'), 1.4, 0.72)), (0.1, labareda(1.7, 81, 120, 900)), (0.2, 0.6 * labareda(1.5, 82, 300, 2000)),
+                         (0.3, 0.5 * faiscas(1.3, 30, 83))))
+
+def cerberinho():
+    m = 'cerberinho'
+    reg(m, 'ambient', *[junta((0, latido(620 + 40 * s, s, 1.15, 0.3, 0.14)), (0.25, 0.8 * latido(700, s + 5, 1.18, 0.3, 0.12)), (0.45, 0.7 * latido(780, s + 9, 1.2, 0.3, 0.14)))
+                        for s in (1, 2, 3)])
+    reg(m, 'hurt', *[voz(0.3, [(0, 1100 + 60 * s), (1, 800)], ('i', 'i'), 0.2, escala=1.3, seed=20 + s) for s in (1, 2)])
+    reg(m, 'death', junta((0, voz(0.9, [(0, 900), (0.3, 1000), (1, 400)], ('i', 'u'), 0.2, escala=1.3, seed=30, queda=0.5)), (0.8, 0.5 * baque(0.3, 120))))
+    reg(m, 'step', *[0.6 * passo_leve(40 + s, 3500) for s in (1, 2)])
+    reg(m, 'ataque', *[junta((0, latido(560, 50 + s, 1.1, 0.6, 0.12)), (0.08, 0.5 * labareda(0.4, 52 + s, 400, 2500))) for s in (1, 2)])
+
+def cerbero_amigo(): variante('cerbero', 'cerbero_amigo', 1.06)
+
+def hades():
+    m = 'hades'
+    grave = dict(escala=0.62, aspereza=0.5, sub=0.6)
+    reg(m, 'ambient', *[eco(junta((0, voz(1.6, [(0, 70 + 4 * s), (0.5, 78), (1, 60)], ('o', 'u'), sopro=0.3, seed=s, ataque=0.2, queda=0.6, **grave)),
+                                  (0.2, 0.35 * sopro(1.6, 200, 600, seed=10 + s))), 0.5, 1.8) for s in (1, 2, 3)])
+    reg(m, 'hurt', *[eco(voz(0.45, [(0, 120 + 10 * s), (1, 90)], ('a', 'o'), seed=20 + s, **grave), 0.3, 1.0) for s in (1, 2)])
+    reg(m, 'death', eco(junta((0, voz(2.6, [(0, 140), (0.2, 160), (1, 45)], ('a', 'u'), seed=30, queda=1.0, **grave)),
+                              (0.5, 0.7 * sopro(2.4, 1400, 150, seed=31)), (2.2, 1.2 * baque(0.8, 40, 2.0)), (0.3, 0.4 * sinos([392, 311, 262, 196], 0.35, 1.6, 32))), 0.55, 2.4))
+    reg(m, 'step', *[junta((0, 0.9 * baque(0.3, 60, 1.2, seed=40 + s)), (0.02, 0.4 * chiado(0.25, seed=42 + s, lo=300, hi=1500))) for s in (1, 2)])
+    # risada grave: "Ho... ho... ho... HA!"
+    reg(m, 'grito', eco(silabas([95, 88, 82, 78, 110], 'o', 0.24, 0.09, seed=50, escala=0.62, asp=0.6, sopro_=0.2), 0.45, 1.6))
+    reg(m, 'ataque', *[junta((0, voz(0.35, [(0, 110), (1, 85)], ('a', 'o'), seed=60 + s, **grave)), (0.05, sopro(0.45, 300, 1600, seed=62 + s)),
+                             (0.15, 0.4 * metal(0.5, 520, seed=64 + s))) for s in (1, 2)])
+    # lança de almas: assobio fantasma que corta o ar
+    reg(m, 'lanca', *[eco(junta((0, 0.8 * voz(0.9, [(0, 700), (0.5, 1000), (1, 500)], ('u', 'i'), 0.05, sopro=0.8, vibrato=(9, 0.05), escala=1.2, seed=70 + s)),
+                                (0, 0.7 * sopro(0.9, 400, 3000, seed=72 + s))), 0.4, 1.0) for s in (1, 2)])
+    # pulso de sombras: pancada funda que se espalha
+    n = int(1.4 * SR)
+    reg(m, 'pulso', eco(junta((0, 1.4 * baque(1.0, 35, 2.5, seed=80)), (0, 0.6 * zumbido(1.4, 55, 81)), (0.05, 0.7 * sopro(1.3, 2000, 120, seed=82)),
+                              (0.1, 0.4 * passa(ruido(n, 83), 60, 600) * np.exp(-t_(1.4)[:n] * 3))), 0.5, 1.8))
+    # chamado das almas: coro fantasma subindo
+    reg(m, 'almas', eco(junta(*[(0.15 * i, 0.6 * voz(1.8 - 0.15 * i, [(0, f), (1, f * 1.5)], ('u', 'a'), 0.05, sopro=0.6, vibrato=(5, 0.04), escala=1.0, seed=90 + i, ataque=0.4, queda=0.6))
+                              for i, f in enumerate((180, 220, 270, 330))]), 0.55, 2.0))
+    reg(m, 'teleporte', junta((0, 0.8 * sopro(0.6, 3000, 200, seed=100)), (0.1, 0.5 * zumbido(0.5, 90, 101))))
+
+
 TODOS = [hoplita, centauro, aracne, automato, sombra, harpia, feiticeira, tritao, filhote_hidra, minotauro, medusa, hidra, ciclope,
-         furia, alma_penada, guerreiro_tartaro, salamandra, satiro, satiro_bruto, satiro_morto, javali, javali_morto]
-CHEFES = {'minotauro', 'medusa', 'hidra', 'ciclope', 'alma_penada'}
+         furia, alma_penada, guerreiro_tartaro, salamandra, satiro, satiro_bruto, satiro_morto, javali, javali_morto,
+         cerbero, cerberinho, cerbero_amigo, hades]
+CHEFES = {'minotauro', 'medusa', 'hidra', 'ciclope', 'alma_penada', 'cerbero', 'hades'}
 
 if __name__ == '__main__':
     out = sys.argv[1]
     so = sys.argv[2:]
-    BASE = {'satiro_bruto': satiro, 'satiro_morto': satiro, 'javali_morto': javali}
+    BASE = {'satiro_bruto': satiro, 'satiro_morto': satiro, 'javali_morto': javali, 'cerbero_amigo': cerbero}
     feitos = set()
     for f in TODOS:
         if so and f.__name__ not in so: continue

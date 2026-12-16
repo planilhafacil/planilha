@@ -85,7 +85,19 @@ def anims_for(mid, spec, bone_names):
         for i in range(1, 6):
             idle['pescoco%d' % i] = {'rotation': ['math.sin(query.life_time * 110 + %d) * 6' % (i * 70), 'math.cos(query.life_time * 90 + %d) * 5' % (i * 50), 0]}
             idle['cabeca%d' % i] = {'rotation': ['math.max(0, math.sin(query.life_time * 160 + %d)) * 14' % (i * 100), 0, 0]}
+    if spec.get('cabecas'):
+        # cabeças dos lados do Cérbero: cada uma olha para um lado, numa hora diferente
+        for i, cb in enumerate(spec['cabecas']):
+            sg = -1 if i == 0 else 1
+            idle[cb] = {'rotation': ['math.sin(query.life_time * 130 + %d) * 7' % (i * 120), 'math.sin(query.life_time * 45 + %d) * 12 * %d' % (i * 90, sg), 0]}
+    if spec.get('chama'):
+        idle[spec['chama']] = {'scale': ['1 + math.sin(query.life_time * 900) * 0.08', '1 + math.sin(query.life_time * 700 + 40) * 0.15', '1 + math.sin(query.life_time * 900) * 0.08']}
     out = {}
+    if spec.get('senta'):
+        # sentado (bichinho): patas de trás dobradas e o corpo inclinado para trás
+        out[ns + '.senta'] = {'loop': True, 'bones': {'root': {'position': [0, -1.5, 0]}, 'body': {'rotation': [-22, 0, 0]},
+                                                      'leg_bl': {'rotation': [-68, 0, 0]}, 'leg_br': {'rotation': [-68, 0, 0]},
+                                                      'leg_fl': {'rotation': [22, 0, 0]}, 'leg_fr': {'rotation': [22, 0, 0]}}}
     if walk:
         out[ns + '.walk'] = {'loop': True, 'anim_time_update': 'query.modified_distance_moved', 'bones': walk}
     if idle:

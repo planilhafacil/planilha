@@ -927,5 +927,212 @@
    "javali_morto/grito1"
   ],
   "chefe": false
+ },
+ "mob.olimpo.cerbero.ambient": {
+  "arquivos": [
+   "cerbero/ambient1",
+   "cerbero/ambient2",
+   "cerbero/ambient3"
+  ],
+  "chefe": true
+ },
+ "mob.olimpo.cerbero.hurt": {
+  "arquivos": [
+   "cerbero/hurt1",
+   "cerbero/hurt2"
+  ],
+  "chefe": true
+ },
+ "mob.olimpo.cerbero.death": {
+  "arquivos": [
+   "cerbero/death1"
+  ],
+  "chefe": true
+ },
+ "mob.olimpo.cerbero.step": {
+  "arquivos": [
+   "cerbero/step1",
+   "cerbero/step2"
+  ],
+  "chefe": true
+ },
+ "mob.olimpo.cerbero.ataque": {
+  "arquivos": [
+   "cerbero/ataque1",
+   "cerbero/ataque2"
+  ],
+  "chefe": true
+ },
+ "mob.olimpo.cerbero.uivo": {
+  "arquivos": [
+   "cerbero/uivo1"
+  ],
+  "chefe": true
+ },
+ "mob.olimpo.cerbero.grito": {
+  "arquivos": [
+   "cerbero/grito1"
+  ],
+  "chefe": true
+ },
+ "mob.olimpo.cerbero.fogo": {
+  "arquivos": [
+   "cerbero/fogo1"
+  ],
+  "chefe": true
+ },
+ "mob.olimpo.cerberinho.ambient": {
+  "arquivos": [
+   "cerberinho/ambient1",
+   "cerberinho/ambient2",
+   "cerberinho/ambient3"
+  ],
+  "chefe": false
+ },
+ "mob.olimpo.cerberinho.hurt": {
+  "arquivos": [
+   "cerberinho/hurt1",
+   "cerberinho/hurt2"
+  ],
+  "chefe": false
+ },
+ "mob.olimpo.cerberinho.death": {
+  "arquivos": [
+   "cerberinho/death1"
+  ],
+  "chefe": false
+ },
+ "mob.olimpo.cerberinho.step": {
+  "arquivos": [
+   "cerberinho/step1",
+   "cerberinho/step2"
+  ],
+  "chefe": false
+ },
+ "mob.olimpo.cerberinho.ataque": {
+  "arquivos": [
+   "cerberinho/ataque1",
+   "cerberinho/ataque2"
+  ],
+  "chefe": false
+ },
+ "mob.olimpo.hades.ambient": {
+  "arquivos": [
+   "hades/ambient1",
+   "hades/ambient2",
+   "hades/ambient3"
+  ],
+  "chefe": true
+ },
+ "mob.olimpo.hades.hurt": {
+  "arquivos": [
+   "hades/hurt1",
+   "hades/hurt2"
+  ],
+  "chefe": true
+ },
+ "mob.olimpo.hades.death": {
+  "arquivos": [
+   "hades/death1"
+  ],
+  "chefe": true
+ },
+ "mob.olimpo.hades.step": {
+  "arquivos": [
+   "hades/step1",
+   "hades/step2"
+  ],
+  "chefe": true
+ },
+ "mob.olimpo.hades.grito": {
+  "arquivos": [
+   "hades/grito1"
+  ],
+  "chefe": true
+ },
+ "mob.olimpo.hades.ataque": {
+  "arquivos": [
+   "hades/ataque1",
+   "hades/ataque2"
+  ],
+  "chefe": true
+ },
+ "mob.olimpo.hades.lanca": {
+  "arquivos": [
+   "hades/lanca1",
+   "hades/lanca2"
+  ],
+  "chefe": true
+ },
+ "mob.olimpo.hades.pulso": {
+  "arquivos": [
+   "hades/pulso1"
+  ],
+  "chefe": true
+ },
+ "mob.olimpo.hades.almas": {
+  "arquivos": [
+   "hades/almas1"
+  ],
+  "chefe": true
+ },
+ "mob.olimpo.hades.teleporte": {
+  "arquivos": [
+   "hades/teleporte1"
+  ],
+  "chefe": true
+ },
+ "mob.olimpo.cerbero_amigo.ambient": {
+  "arquivos": [
+   "cerbero_amigo/ambient1",
+   "cerbero_amigo/ambient2",
+   "cerbero_amigo/ambient3"
+  ],
+  "chefe": false
+ },
+ "mob.olimpo.cerbero_amigo.hurt": {
+  "arquivos": [
+   "cerbero_amigo/hurt1",
+   "cerbero_amigo/hurt2"
+  ],
+  "chefe": false
+ },
+ "mob.olimpo.cerbero_amigo.death": {
+  "arquivos": [
+   "cerbero_amigo/death1"
+  ],
+  "chefe": false
+ },
+ "mob.olimpo.cerbero_amigo.step": {
+  "arquivos": [
+   "cerbero_amigo/step1",
+   "cerbero_amigo/step2"
+  ],
+  "chefe": false
+ },
+ "mob.olimpo.cerbero_amigo.ataque": {
+  "arquivos": [
+   "cerbero_amigo/ataque1",
+   "cerbero_amigo/ataque2"
+  ],
+  "chefe": false
+ },
+ "mob.olimpo.cerbero_amigo.uivo": {
+  "arquivos": [
+   "cerbero_amigo/uivo1"
+  ],
+  "chefe": false
+ },
+ "mob.olimpo.cerbero_amigo.grito": {
+  "arquivos": [
+   "cerbero_amigo/grito1"
+  ],
+  "chefe": false
+ },
+ "mob.olimpo.cerbero_amigo.fogo": {
+  "arquivos": [
+   "cerbero_amigo/fogo1"
+  ],
+  "chefe": false
  }
 }

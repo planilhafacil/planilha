@@ -76,6 +76,13 @@ CFG = {
     'javali': dict(k=0.5, t=0.6, bal={'crina': -0.4, 'tail': 0.8}, golpe=('chifrada',),
                    pedacos=[['body'], ['head'], ['leg_fl'], ['leg_fr'], ['leg_bl'], ['leg_br']]),
 }
+# Submundo
+CFG['cerbero'] = dict(k=0.35, t=0.4, bal={'tail1': 0.35}, golpe=('mordida', ['head', 'cabeca_d', 'cabeca_e']),
+                      pedacos=[['body'], ['head'], ['cabeca_d'], ['cabeca_e'], ['leg_fl'], ['leg_fr'], ['leg_bl'], ['leg_br'], ['tail1']])
+CFG['cerbero_amigo'] = dict(CFG['cerbero'], pedacos=[])
+CFG['cerberinho'] = dict(k=0.6, t=1.0, bal={'tail': -0.6}, golpe=('mordida', ['head', 'cabeca_d', 'cabeca_e']), pedacos=[])
+CFG['hades'] = dict(k=0.5, t=0.4, bal={'manto': 0.6, 'barba': 0.5, 'dress': 0.25}, golpe=('braco', 'right_arm'),
+                    pedacos=[['head'], ['body'], ['dress'], ['manto'], ['right_arm'], ['left_arm']])
 for _v in ('satiro', 'satiro_bruto', 'satiro_morto'):
     CFG[_v] = dict(k=1.0, t=1.0, bal={'barba': 0.8, 'cauda': 0.9}, golpe=('braco', 'right_arm'), pedacos=B6)
 CFG['javali_morto'] = dict(CFG['javali'])

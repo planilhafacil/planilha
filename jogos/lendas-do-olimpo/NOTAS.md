@@ -186,7 +186,7 @@ O usuário pediu para não gerar versão de teste no meio: "testo tudo junto".
 - Os scripts não usam mais vozes do Minecraft nos monstros. Ficaram só os sons das graças do jogador.
 - Ouvir tudo: `previa/Sons-dos-monstros.mp3` (1:47 min, na ordem dos monstros da lista acima).
 
-### Etapa 3: monstros do Nether (pronta, falta o usuário aprovar)
+### Etapa 3: monstros do Nether (aprovada)
 | Original | Grego | Como é |
 |---|---|---|
 | Blaze | Fúria | voa, cabelo de cobras, chicote de fogo e tocha, asas de morcego |
@@ -217,8 +217,59 @@ O usuário pediu para não gerar versão de teste no meio: "testo tudo junto".
 - Teste: `teste/test_nether.mjs` (25 ok).
 - Prévias: `previa/Monstros-do-Nether.png` e `previa/Sons-do-Nether.mp3`.
 
+### Etapa 4: Templo do Submundo, Cérbero e Hades (pronta, falta o usuário aprovar)
+- Templo (`scripts/submundo.js`):
+  - nasce sozinho perto do jogador na primeira vez que ele entra no Nether, a uns 22–26 blocos;
+  - aparece uma mensagem com as coordenadas;
+  - tenta até 12 vezes (a cada 5 s) se os pedaços do mundo ainda não carregaram;
+  - a posição fica salva em `olimpo:templo_submundo`.
+- Como é o templo:
+  - piso de tijolos de pedra-negra, com tijolos dourados e rachados aqui e ali;
+  - 12 colunas de basalto, ameias, lanternas de alma e 4 braseiros azuis;
+  - trono de Hades de obsidiana chorona;
+  - o Altar do Submundo no meio (bloco `olimpo:altar_submundo`).
+- Altar: abre um menu (`@minecraft/server-ui` 2.3.0) com 2 botões:
+
+  | Chefão | Preço |
+  |---|---|
+  | Cérbero | 16 barras de ouro |
+  | Hades | 32 barras de ouro |
+
+  - No criativo é de graça.
+- Cérbero (300 de vida, imune a fogo), poderes em `scripts/main.js`:
+  - mordida tripla (3 mordidas seguidas);
+  - sopro de fogo em cone;
+  - na fúria, uiva: fica mais forte e rápido e deixa o jogador lento.
+- Hades (420 de vida, imune a fogo):
+  - lança de almas (dano mágico e lentidão);
+  - pulso de sombras de perto (empurra e escurece a tela);
+  - chama até 4 guerreiros do Tártaro (6 na fúria), que somem quando ele morre;
+  - some e reaparece atrás ou do lado do jogador.
+- Drops (100%):
+
+  | Chefão | Itens |
+  |---|---|
+  | Cérbero | Coleira do Cérbero (mão secundária: sem fogo e nada rápido na lava) e Filhote de Cérbero |
+  | Hades | Elmo de Hades (agachado = invisível, os monstros param de seguir) e Coroa do Submundo (visão noturna; mortos-vivos não machucam) |
+
+- Elmo e Coroa:
+  - a invisibilidade do Bedrock não basta com armadura;
+  - por isso `ajustar_mira` (em `gen/build_bp_submundo.py`) muda a mira de 25 monstros: eles ignoram quem tem a tag `olimpo_sombra`;
+  - os mortos-vivos também ignoram a tag `olimpo_coroa`.
+- Filhote de Cérbero (cópia do lobo do Mojang, já domado ao usar o item):
+  - o usuário pediu: "O filhote do Cerberus cresce dando comida, e faz esse Cerberus bem grande, não um cachorrinho";
+  - come qualquer carne (até carne podre);
+  - a cada 2 refeições fica maior (5 tamanhos);
+  - com 10 refeições vira o Cérbero Guardião, do tamanho do chefão, com coleira vermelha, que continua sendo do jogador e o defende;
+  - a mordida põe fogo nos inimigos.
+- Arquivos novos:
+  - `gen/models_submundo.py`, `gen/build_bp_submundo.py`, `gen/arte_submundo.py`;
+  - `scripts/submundo.js`.
+- Teste: `teste/test_submundo.mjs` (58 ok). O mock do `server-ui` fica em `teste/mock/server-ui/`.
+- Ver o templo: `teste/preview_submundo.mjs` gera os dados para `viewer/templo_sub.html`.
+- Prévias: `previa/Submundo.png` e `previa/Sons-do-Submundo.mp3`.
+
 ### Próximas etapas
-4. Templo do Submundo no Nether: altar pago com barras de ouro, Cérbero e Hades (cada um dropa seu item 100%).
 5. Titã Cronos: oferenda feita com os itens dos chefões.
 6. Asas de Pégaso e as montarias Pégaso, Grifo e Hipocampo.
 7. Texturas gregas para uns 50 blocos principais.

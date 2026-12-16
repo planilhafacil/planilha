@@ -3,7 +3,8 @@ import json, os, sys
 sys.path.insert(0, os.path.dirname(__file__))
 from models import ALL as _BASE
 from models_nether import ALL_NETHER
-ALL = {**_BASE, **ALL_NETHER}
+from models_submundo import ALL_SUBMUNDO
+ALL = {**_BASE, **ALL_NETHER, **ALL_SUBMUNDO}
 from anims import anims_for
 import fisica
 
@@ -16,6 +17,7 @@ EGG = {
     'furia': ('#2a0a10', '#ff7a1a'), 'alma_penada': ('#d9dee6', '#5a6274'), 'guerreiro_tartaro': ('#2b2b30', '#c0391b'),
     'salamandra': ('#2a1a14', '#ffb020'), 'satiro': ('#b0644a', '#4a2a1a'), 'satiro_bruto': ('#8a4a36', '#b5813f'),
     'satiro_morto': ('#7d8a6a', '#4a4a3a'), 'javali': ('#4a2e1e', '#efe6cf'), 'javali_morto': ('#6a6e52', '#c8c0a8'),
+    'cerbero': ('#1e1a18', '#ff3020'), 'hades': ('#1a1424', '#4fd6ff'), 'cerberinho': ('#3a2018', '#ff7a1a'), 'cerbero_amigo': ('#2c2422', '#a8201a'),
 }
 
 def write(path, obj):
@@ -57,6 +59,7 @@ def build(rp, only=None):
             if short == 'walk': animate.append({'walk': 'query.modified_move_speed'})
             elif short == 'swell': animate.append('swell')
             elif short == 'golpe': pass  # tocado pelo script na hora do ataque
+            elif short == 'senta': animate.append({'senta': 'query.is_sitting'})
             else: animate.append(short)
         if 'head' in names and mid not in ('pedra',):
             anim_map['look_at_target'] = 'animation.common.look_at_target'

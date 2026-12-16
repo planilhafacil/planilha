@@ -2,7 +2,7 @@
 import json, os, re, sys, uuid, shutil
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-import build_bp, build_bp_nether, build_rp_entities, icons, luz_grega
+import build_bp, build_bp_nether, build_bp_submundo, build_rp_entities, icons, luz_grega, arte_submundo
 
 ROOT = os.path.dirname(HERE)
 OUT = os.path.join(ROOT, 'addon')
@@ -11,6 +11,7 @@ RP = os.path.join(OUT, 'LendasDoOlimpo_RP')
 VANILLA = os.path.join(os.path.dirname(ROOT), 'vanilla')
 VERSION = [1, 0, 4]
 SERVER_VER = '2.11.0'
+SERVER_UI_VER = '2.3.0'
 MIN_ENGINE = [1, 26, 60]
 
 def write(path, obj):
@@ -33,7 +34,8 @@ def manifests(U):
                    'uuid': U['bp_header'], 'version': VERSION, 'min_engine_version': MIN_ENGINE},
         'modules': [{'type': 'data', 'uuid': U['bp_data'], 'version': VERSION},
                     {'type': 'script', 'language': 'javascript', 'uuid': U['bp_script'], 'version': VERSION, 'entry': 'scripts/main.js'}],
-        'dependencies': [{'uuid': U['rp_header'], 'version': VERSION}, {'module_name': '@minecraft/server', 'version': SERVER_VER}]})
+        'dependencies': [{'uuid': U['rp_header'], 'version': VERSION}, {'module_name': '@minecraft/server', 'version': SERVER_VER},
+                         {'module_name': '@minecraft/server-ui', 'version': SERVER_UI_VER}]})
     write(f'{RP}/manifest.json', {
         'format_version': 2,
         'header': {'name': 'Lendas do Olimpo §7(visual)', 'description': 'Modelos, texturas e sons do Lendas do Olimpo.',
@@ -96,7 +98,8 @@ NAMES = {
     'ciclope': 'Ciclope', 'pedra': 'Pedra do Ciclope',
     'furia': 'Fúria', 'alma_penada': 'Alma Penada', 'guerreiro_tartaro': 'Guerreiro do Tártaro', 'salamandra': 'Salamandra de Lava',
     'satiro': 'Sátiro do Submundo', 'satiro_bruto': 'Sátiro Bruto', 'satiro_morto': 'Sátiro Amaldiçoado',
-    'javali': 'Javali de Erimanto', 'javali_morto': 'Javali Amaldiçoado'}
+    'javali': 'Javali de Erimanto', 'javali_morto': 'Javali Amaldiçoado',
+    'cerbero': 'Cérbero', 'hades': 'Hades', 'cerberinho': 'Filhote de Cérbero', 'cerbero_amigo': 'Cérbero Guardião'}
 
 # Sons próprios (feitos do zero por gen/sons.py e guardados em olimpo/sons/).
 # Eventos normais do jogo -> nosso som; os outros (ataque, grito...) são tocados pelos scripts.
@@ -112,6 +115,8 @@ EXTRA = {
     'satiro_morto': {'mad': 'grito', 'angry': 'grito'},
     'javali': {'angry': 'grito', 'retreat': 'hurt'},
     'javali_morto': {'angry': 'grito'},
+    'cerberinho': {'growl': 'ataque', 'whine': 'hurt'},
+    'cerbero_amigo': {'growl': 'grito', 'whine': 'hurt'},
 }
 VOL_EVENTO = {'step': .35, 'ambient': .8, 'ambient.in.water': .8}
 
@@ -147,8 +152,9 @@ def rp_extras(item_ids):
     write(f'{RP}/textures/item_texture.json', {'resource_pack_name': 'lendas_do_olimpo', 'texture_name': 'atlas.items',
           'texture_data': {f'olimpo_{k}': {'textures': f'textures/items/olimpo_{k}'} for k in item_ids}})
     write(f'{RP}/textures/terrain_texture.json', {'resource_pack_name': 'lendas_do_olimpo', 'texture_name': 'atlas.terrain', 'padding': 8, 'num_mip_levels': 4,
-          'texture_data': {k: {'textures': f'textures/blocks/{k}'} for k in ('olimpo_altar_lado', 'olimpo_altar_topo', 'olimpo_altar_base', 'olimpo_nuvem')}})
-    write(f'{RP}/blocks.json', {'format_version': '1.21.40', 'olimpo:altar': {'sound': 'stone'}, 'olimpo:nuvem': {'sound': 'cloth'}})
+          'texture_data': {k: {'textures': f'textures/blocks/{k}'} for k in ('olimpo_altar_lado', 'olimpo_altar_topo', 'olimpo_altar_base', 'olimpo_nuvem',
+                                                                       'olimpo_altar_submundo_lado', 'olimpo_altar_submundo_topo', 'olimpo_altar_submundo_base')}})
+    write(f'{RP}/blocks.json', {'format_version': '1.21.40', 'olimpo:altar': {'sound': 'stone'}, 'olimpo:nuvem': {'sound': 'cloth'}, 'olimpo:altar_submundo': {'sound': 'stone'}})
     # armaduras vestidas
     parts = {'capacete': ('helmet', 'helmet_layer_visible', 1), 'peitoral': ('chestplate', 'chest_layer_visible', 1),
              'calcas': ('leggings', 'leg_layer_visible', 2), 'botas': ('boots', 'boot_layer_visible', 1)}
@@ -161,6 +167,14 @@ def rp_extras(item_ids):
                 'geometry': {'default': f'geometry.humanoid.armor.{geo}'},
                 'scripts': {'parent_setup': f'variable.{var} = 0.0;'},
                 'render_controllers': ['controller.render.armor']}}})
+    # Elmo de Hades e Coroa do Submundo vestidos na cabeça
+    for p in ('elmo_hades', 'coroa_submundo'):
+        write(f'{RP}/attachables/{p}.json', {'format_version': '1.10.0', 'minecraft:attachable': {'description': {
+            'identifier': f'olimpo:{p}', 'materials': {'default': 'armor', 'enchanted': 'armor_enchanted'},
+            'textures': {'default': f'textures/models/armor/olimpo_{p}_1', 'enchanted': 'textures/misc/enchanted_item_glint'},
+            'geometry': {'default': 'geometry.humanoid.armor.helmet'},
+            'scripts': {'parent_setup': 'variable.helmet_layer_visible = 0.0;'},
+            'render_controllers': ['controller.render.armor']}}})
     # textos (pt_BR e en_US iguais, pra funcionar em qualquer idioma)
     lines = []
     for k, n in NAMES.items():
@@ -168,6 +182,7 @@ def rp_extras(item_ids):
         if k != 'pedra': lines.append(f'item.spawn_egg.entity.olimpo:{k}.name=Ovo de {n}')
     lines.append('tile.olimpo:altar.name=Altar do Olimpo')
     lines.append('tile.olimpo:nuvem.name=Nuvem do Olimpo')
+    lines.append('tile.olimpo:altar_submundo.name=Altar do Submundo')
     lines.append('pack.name=Lendas do Olimpo')
     os.makedirs(f'{RP}/texts', exist_ok=True)
     for lang in ('en_US', 'pt_BR', 'pt_PT'):
@@ -181,15 +196,20 @@ def build():
     manifests(U)
     build_bp.build(BP)
     build_bp_nether.build(BP)
+    build_bp_submundo.build(BP)
     spawn_rules()
     build_rp_entities.build(RP)
     ids = icons.icons(f'{RP}/textures/items')
+    ids += arte_submundo.icones(f'{RP}/textures/items')
+    arte_submundo.armaduras(f'{RP}/textures/models/armor')
+    arte_submundo.blocos(f'{RP}/textures/blocks')
     icons.armor_textures(f'{RP}/textures/models/armor')
     icons.block_textures(f'{RP}/textures/blocks')
     icons.pack_icon(f'{RP}/pack_icon.png')
     icons.pack_icon(f'{BP}/pack_icon.png')
     rp_extras(ids)
     luz_grega.build(RP)
+    print('mira ajustada em', build_bp_submundo.ajustar_mira(BP), 'monstros')
     os.makedirs(f'{BP}/scripts', exist_ok=True)
     for nome in sorted(os.listdir(os.path.join(ROOT, 'scripts'))):
         if nome.endswith('.js'): shutil.copy(os.path.join(ROOT, 'scripts', nome), f'{BP}/scripts/{nome}')
