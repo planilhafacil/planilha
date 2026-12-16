@@ -563,5 +563,369 @@
    "hidra/ataque2"
   ],
   "chefe": true
+ },
+ "mob.olimpo.furia.ambient": {
+  "arquivos": [
+   "furia/ambient1",
+   "furia/ambient2",
+   "furia/ambient3"
+  ],
+  "chefe": false
+ },
+ "mob.olimpo.furia.hurt": {
+  "arquivos": [
+   "furia/hurt1",
+   "furia/hurt2"
+  ],
+  "chefe": false
+ },
+ "mob.olimpo.furia.death": {
+  "arquivos": [
+   "furia/death1"
+  ],
+  "chefe": false
+ },
+ "mob.olimpo.furia.ataque": {
+  "arquivos": [
+   "furia/ataque1",
+   "furia/ataque2"
+  ],
+  "chefe": false
+ },
+ "mob.olimpo.furia.fogo": {
+  "arquivos": [
+   "furia/fogo1",
+   "furia/fogo2"
+  ],
+  "chefe": false
+ },
+ "mob.olimpo.alma_penada.ambient": {
+  "arquivos": [
+   "alma_penada/ambient1",
+   "alma_penada/ambient2",
+   "alma_penada/ambient3"
+  ],
+  "chefe": true
+ },
+ "mob.olimpo.alma_penada.hurt": {
+  "arquivos": [
+   "alma_penada/hurt1",
+   "alma_penada/hurt2"
+  ],
+  "chefe": true
+ },
+ "mob.olimpo.alma_penada.death": {
+  "arquivos": [
+   "alma_penada/death1"
+  ],
+  "chefe": true
+ },
+ "mob.olimpo.alma_penada.grito": {
+  "arquivos": [
+   "alma_penada/grito1"
+  ],
+  "chefe": true
+ },
+ "mob.olimpo.alma_penada.fogo": {
+  "arquivos": [
+   "alma_penada/fogo1"
+  ],
+  "chefe": true
+ },
+ "mob.olimpo.guerreiro_tartaro.ambient": {
+  "arquivos": [
+   "guerreiro_tartaro/ambient1",
+   "guerreiro_tartaro/ambient2",
+   "guerreiro_tartaro/ambient3"
+  ],
+  "chefe": false
+ },
+ "mob.olimpo.guerreiro_tartaro.hurt": {
+  "arquivos": [
+   "guerreiro_tartaro/hurt1",
+   "guerreiro_tartaro/hurt2"
+  ],
+  "chefe": false
+ },
+ "mob.olimpo.guerreiro_tartaro.death": {
+  "arquivos": [
+   "guerreiro_tartaro/death1"
+  ],
+  "chefe": false
+ },
+ "mob.olimpo.guerreiro_tartaro.step": {
+  "arquivos": [
+   "guerreiro_tartaro/step1",
+   "guerreiro_tartaro/step2"
+  ],
+  "chefe": false
+ },
+ "mob.olimpo.guerreiro_tartaro.ataque": {
+  "arquivos": [
+   "guerreiro_tartaro/ataque1",
+   "guerreiro_tartaro/ataque2"
+  ],
+  "chefe": false
+ },
+ "mob.olimpo.salamandra.ambient": {
+  "arquivos": [
+   "salamandra/ambient1",
+   "salamandra/ambient2",
+   "salamandra/ambient3"
+  ],
+  "chefe": false
+ },
+ "mob.olimpo.salamandra.hurt": {
+  "arquivos": [
+   "salamandra/hurt1",
+   "salamandra/hurt2"
+  ],
+  "chefe": false
+ },
+ "mob.olimpo.salamandra.death": {
+  "arquivos": [
+   "salamandra/death1"
+  ],
+  "chefe": false
+ },
+ "mob.olimpo.salamandra.step": {
+  "arquivos": [
+   "salamandra/step1",
+   "salamandra/step2"
+  ],
+  "chefe": false
+ },
+ "mob.olimpo.salamandra.ataque": {
+  "arquivos": [
+   "salamandra/ataque1",
+   "salamandra/ataque2"
+  ],
+  "chefe": false
+ },
+ "mob.olimpo.satiro.ambient": {
+  "arquivos": [
+   "satiro/ambient1",
+   "satiro/ambient2",
+   "satiro/ambient3"
+  ],
+  "chefe": false
+ },
+ "mob.olimpo.satiro.hurt": {
+  "arquivos": [
+   "satiro/hurt1",
+   "satiro/hurt2"
+  ],
+  "chefe": false
+ },
+ "mob.olimpo.satiro.death": {
+  "arquivos": [
+   "satiro/death1"
+  ],
+  "chefe": false
+ },
+ "mob.olimpo.satiro.step": {
+  "arquivos": [
+   "satiro/step1",
+   "satiro/step2"
+  ],
+  "chefe": false
+ },
+ "mob.olimpo.satiro.ataque": {
+  "arquivos": [
+   "satiro/ataque1",
+   "satiro/ataque2"
+  ],
+  "chefe": false
+ },
+ "mob.olimpo.satiro.flauta": {
+  "arquivos": [
+   "satiro/flauta1",
+   "satiro/flauta2"
+  ],
+  "chefe": false
+ },
+ "mob.olimpo.satiro.grito": {
+  "arquivos": [
+   "satiro/grito1"
+  ],
+  "chefe": false
+ },
+ "mob.olimpo.satiro_bruto.ambient": {
+  "arquivos": [
+   "satiro_bruto/ambient1",
+   "satiro_bruto/ambient2",
+   "satiro_bruto/ambient3"
+  ],
+  "chefe": false
+ },
+ "mob.olimpo.satiro_bruto.hurt": {
+  "arquivos": [
+   "satiro_bruto/hurt1",
+   "satiro_bruto/hurt2"
+  ],
+  "chefe": false
+ },
+ "mob.olimpo.satiro_bruto.death": {
+  "arquivos": [
+   "satiro_bruto/death1"
+  ],
+  "chefe": false
+ },
+ "mob.olimpo.satiro_bruto.step": {
+  "arquivos": [
+   "satiro_bruto/step1",
+   "satiro_bruto/step2"
+  ],
+  "chefe": false
+ },
+ "mob.olimpo.satiro_bruto.ataque": {
+  "arquivos": [
+   "satiro_bruto/ataque1",
+   "satiro_bruto/ataque2"
+  ],
+  "chefe": false
+ },
+ "mob.olimpo.satiro_bruto.flauta": {
+  "arquivos": [
+   "satiro_bruto/flauta1",
+   "satiro_bruto/flauta2"
+  ],
+  "chefe": false
+ },
+ "mob.olimpo.satiro_bruto.grito": {
+  "arquivos": [
+   "satiro_bruto/grito1"
+  ],
+  "chefe": false
+ },
+ "mob.olimpo.satiro_morto.ambient": {
+  "arquivos": [
+   "satiro_morto/ambient1",
+   "satiro_morto/ambient2",
+   "satiro_morto/ambient3"
+  ],
+  "chefe": false
+ },
+ "mob.olimpo.satiro_morto.hurt": {
+  "arquivos": [
+   "satiro_morto/hurt1",
+   "satiro_morto/hurt2"
+  ],
+  "chefe": false
+ },
+ "mob.olimpo.satiro_morto.death": {
+  "arquivos": [
+   "satiro_morto/death1"
+  ],
+  "chefe": false
+ },
+ "mob.olimpo.satiro_morto.step": {
+  "arquivos": [
+   "satiro_morto/step1",
+   "satiro_morto/step2"
+  ],
+  "chefe": false
+ },
+ "mob.olimpo.satiro_morto.ataque": {
+  "arquivos": [
+   "satiro_morto/ataque1",
+   "satiro_morto/ataque2"
+  ],
+  "chefe": false
+ },
+ "mob.olimpo.satiro_morto.flauta": {
+  "arquivos": [
+   "satiro_morto/flauta1",
+   "satiro_morto/flauta2"
+  ],
+  "chefe": false
+ },
+ "mob.olimpo.satiro_morto.grito": {
+  "arquivos": [
+   "satiro_morto/grito1"
+  ],
+  "chefe": false
+ },
+ "mob.olimpo.javali.ambient": {
+  "arquivos": [
+   "javali/ambient1",
+   "javali/ambient2",
+   "javali/ambient3"
+  ],
+  "chefe": false
+ },
+ "mob.olimpo.javali.hurt": {
+  "arquivos": [
+   "javali/hurt1",
+   "javali/hurt2"
+  ],
+  "chefe": false
+ },
+ "mob.olimpo.javali.death": {
+  "arquivos": [
+   "javali/death1"
+  ],
+  "chefe": false
+ },
+ "mob.olimpo.javali.step": {
+  "arquivos": [
+   "javali/step1",
+   "javali/step2"
+  ],
+  "chefe": false
+ },
+ "mob.olimpo.javali.ataque": {
+  "arquivos": [
+   "javali/ataque1",
+   "javali/ataque2"
+  ],
+  "chefe": false
+ },
+ "mob.olimpo.javali.grito": {
+  "arquivos": [
+   "javali/grito1"
+  ],
+  "chefe": false
+ },
+ "mob.olimpo.javali_morto.ambient": {
+  "arquivos": [
+   "javali_morto/ambient1",
+   "javali_morto/ambient2",
+   "javali_morto/ambient3"
+  ],
+  "chefe": false
+ },
+ "mob.olimpo.javali_morto.hurt": {
+  "arquivos": [
+   "javali_morto/hurt1",
+   "javali_morto/hurt2"
+  ],
+  "chefe": false
+ },
+ "mob.olimpo.javali_morto.death": {
+  "arquivos": [
+   "javali_morto/death1"
+  ],
+  "chefe": false
+ },
+ "mob.olimpo.javali_morto.step": {
+  "arquivos": [
+   "javali_morto/step1",
+   "javali_morto/step2"
+  ],
+  "chefe": false
+ },
+ "mob.olimpo.javali_morto.ataque": {
+  "arquivos": [
+   "javali_morto/ataque1",
+   "javali_morto/ataque2"
+  ],
+  "chefe": false
+ },
+ "mob.olimpo.javali_morto.grito": {
+  "arquivos": [
+   "javali_morto/grito1"
+  ],
+  "chefe": false
  }
 }

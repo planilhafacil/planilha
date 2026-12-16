@@ -236,14 +236,144 @@ def ciclope():
     reg(m, 'ataque', junta((0, voz(0.35, [(0, 100), (1, 80)], ('a', 'o'), 0.7, 0.5, escala=0.65, seed=60)), (0.05, sopro(0.45, 150, 900, seed=61))))
     reg(m, 'arremesso', junta((0, voz(0.3, [(0, 90), (1, 120)], ('u', 'a'), 0.6, 0.5, escala=0.65, seed=70)), (0.15, sopro(0.5, 200, 1500, seed=71))))
 
-TODOS = [hoplita, centauro, aracne, automato, sombra, harpia, feiticeira, tritao, filhote_hidra, minotauro, medusa, hidra, ciclope]
-CHEFES = {'minotauro', 'medusa', 'hidra', 'ciclope'}
+
+# ================================================================== Nether (Parte 2)
+def estalo(seed=1, dur=0.08):
+    """Estalo seco (chicote, osso)."""
+    n = int(dur * SR); t = t_(dur)[:n]
+    return passa(ruido(n, seed), 1500, 9000) * np.exp(-t * 90)
+
+def chocalho(dur, qtd, seed=1, lo=800, hi=3000):
+    """Ossos batendo uns nos outros."""
+    r = np.random.default_rng(seed)
+    def clac(sd):
+        n = int(0.04 * SR); t = t_(0.04)[:n]
+        return passa(ruido(n, sd), lo, hi) * np.exp(-t * 130)
+    return junta(*[(r.uniform(0, dur), r.uniform(0.4, 1) * clac(seed + i)) for i in range(qtd)])
+
+def labareda(dur, seed=1, f_ini=200, f_fim=1500):
+    """'Fuuush' de fogo: sopro que sobe + estalinhos."""
+    return junta((0, sopro(dur, f_ini, f_fim, seed=seed, largura=0.8)), (0.05, 0.4 * faiscas(dur * 0.9, 14, seed + 1)))
+
+def borbulha(dur, qtd=6, seed=1):
+    """Bolhas grossas de lava (mais graves que as de água)."""
+    r = np.random.default_rng(seed)
+    partes = []
+    for i in range(qtd):
+        d = r.uniform(0.06, 0.12); n = int(d * SR); t = t_(d)[:n]
+        f = r.uniform(110, 260) * (1 + 1.2 * t / d)
+        partes.append((r.uniform(0, max(0.01, dur - d)), np.sin(2 * np.pi * np.cumsum(f) / SR) * np.sin(np.pi * t / d) * r.uniform(0.5, 1)))
+    return junta(*partes)
+
+def balido(dur, f0s, seed=1, vog=('e', 'a'), escala=1.0, asp=0.4):
+    """Bééé de bode: voz com tremido rápido."""
+    n = int(dur * SR)
+    v = voz(dur, f0s, vog, asp, vibrato=(19, 0.05), escala=escala, seed=seed, queda=dur * 0.4)
+    return v * (1 + 0.45 * np.sin(2 * np.pi * 21 * t_(dur)[:n]))
+
+def flauta(notas, passo=0.2, seed=1):
+    """Flauta de Pã: notas com sopro de ar."""
+    partes = []
+    for i, f in enumerate(notas):
+        d = passo * (1.8 if i == len(notas) - 1 else 1.15); n = int(d * SR); t = t_(d)[:n]
+        tom = np.sin(2 * np.pi * f * t * (1 + 0.004 * np.sin(2 * np.pi * 5 * t))) + 0.25 * np.sin(4 * np.pi * f * t) + 0.08 * np.sin(6 * np.pi * f * t)
+        ar = varredura(ruido(n, seed + i), f, f, 0.15) * 0.6
+        partes.append((i * passo, (tom + ar) * env(n, 0.04, d * 0.5)))
+    return junta(*partes)
+
+def furia():
+    m = 'furia'
+    reg(m, 'ambient', *[junta((0, 0.6 * voz(0.9, [(0, 330 + 20 * s), (1, 300)], ('i', 'e'), 0.2, sopro=0.9, escala=1.2, seed=s)),
+                              (0.1, 0.5 * labareda(0.8, 10 + s, 150, 500)), (0.3, 0.3 * chiado(0.6, seed=20 + s, lo=1800, hi=6500))) for s in (1, 2, 3)])
+    reg(m, 'hurt', *[voz(0.35, [(0, 760 + 40 * s), (1, 520)], ('a', 'e'), 0.7, escala=1.2, seed=30 + s) for s in (1, 2)])
+    reg(m, 'death', eco(junta((0, voz(1.4, [(0, 850), (0.2, 900), (1, 220)], ('a', 'i'), 0.6, escala=1.2, seed=40, queda=0.6)),
+                              (0.4, chiado(1.4, seed=41, lo=1500, hi=7000, forma=((0, 0), (0.1, 1), (1, 0)))), (0.2, 0.6 * faiscas(1.0, 25, 42))), 0.3, 1.2))
+    reg(m, 'ataque', *[junta((0, 0.6 * sopro(0.25, 300, 3000, seed=50 + s)), (0.2, 1.3 * estalo(52 + s))) for s in (1, 2)])
+    reg(m, 'fogo', *[junta((0, labareda(0.6, 60 + s)), (0, 0.5 * baque(0.2, 90))) for s in (1, 2)])
+
+def alma_penada():
+    m = 'alma_penada'
+    reg(m, 'ambient', *[eco(junta((0, voz(1.8, [(0, 170 + 15 * s), (0.5, 205), (1, 150)], ('o', 'u'), 0.1, sopro=0.5, vibrato=(4, 0.04), seed=s, ataque=0.3, queda=0.8)),
+                                  (0, 0.35 * sopro(1.8, 300, 900, seed=10 + s))), 0.5, 1.8) for s in (1, 2, 3)])
+    reg(m, 'hurt', *[eco(voz(0.6, [(0, 600 + 40 * s), (0.3, 760), (1, 480)], ('a', 'i'), 0.3, vibrato=(7, 0.05), escala=1.1, seed=20 + s), 0.4, 1.2) for s in (1, 2)])
+    reg(m, 'death', eco(junta((0, voz(2.5, [(0, 520), (0.2, 560), (1, 140)], ('o', 'u'), 0.2, sopro=0.4, vibrato=(5, 0.05), seed=30, queda=1.2)),
+                              (0.3, 0.6 * sopro(2.2, 1200, 200, seed=31))), 0.5, 2.0))
+    reg(m, 'grito', eco(voz(1.0, [(0, 300), (0.7, 820), (1, 760)], ('o', 'a'), 0.4, vibrato=(6, 0.05), seed=40, ataque=0.2), 0.45, 1.6))
+    reg(m, 'fogo', eco(junta((0, labareda(0.7, 50, 120, 800)), (0, 0.9 * baque(0.4, 60, 1.4))), 0.3, 1.0))
+
+def guerreiro_tartaro():
+    m = 'guerreiro_tartaro'
+    reg(m, 'ambient', *[junta((0, chocalho(0.6, 6, s)), (0.3, 0.7 * voz(1.0, [(0, 88 + 4 * s), (1, 75)], ('o', 'u'), 0.9, 0.3, escala=0.75, seed=10 + s, ataque=0.15, queda=0.5)))
+                        for s in (1, 2, 3)])
+    reg(m, 'hurt', *[junta((0, chocalho(0.3, 7, 20 + s)), (0, 0.6 * metal(0.4, 600 + 90 * s, (1, 2.4, 3.9), queda=9, seed=s))) for s in (1, 2)])
+    reg(m, 'death', eco(junta((0, chocalho(1.2, 22, 30)), (0.1, 0.6 * voz(1.0, [(0, 110), (1, 50)], ('o', 'u'), 0.9, 0.3, escala=0.75, seed=31, queda=0.5)),
+                              (0.9, 0.6 * metal(0.6, 420, (1, 2.6, 4.4), queda=5, seed=32)), (1.0, 0.7 * baque(0.35, 80))), 0.25, 0.9))
+    reg(m, 'step', *[junta((0, 0.8 * baque(0.25, 75, seed=40 + s)), (0.01, 0.35 * metal(0.2, 1200 + 100 * s, queda=18, seed=s)), (0, 0.5 * chocalho(0.1, 2, 42 + s))) for s in (1, 2)])
+    reg(m, 'ataque', *[junta((0, 0.7 * sopro(0.35, 250, 2500, seed=50 + s)), (0.18, 0.4 * metal(0.5, 900 + 80 * s, queda=8, seed=52 + s))) for s in (1, 2)])
+
+def salamandra():
+    m = 'salamandra'
+    reg(m, 'ambient', *[junta((0, 0.5 * chiado(0.6, seed=s, lo=1500, hi=6000)), (0.15, borbulha(0.7, 5, 10 + s)), (0.2, 0.3 * faiscas(0.5, 6, 20 + s))) for s in (1, 2, 3)])
+    reg(m, 'hurt', *[junta((0, voz(0.22, [(0, 950 + 60 * s), (1, 700)], ('i', 'e'), 0.5, escala=1.3, corte=8000, seed=30 + s)), (0.02, 0.4 * chiado(0.25, seed=32 + s))) for s in (1, 2)])
+    reg(m, 'death', junta((0, voz(0.6, [(0, 900), (1, 300)], ('i', 'e'), 0.5, escala=1.3, corte=8000, seed=40)), (0.2, chiado(1.2, seed=41, lo=1500, hi=7000, forma=((0, 0), (0.1, 1), (1, 0)))),
+                          (0.3, borbulha(0.9, 8, 42)), (0.5, 0.5 * faiscas(0.6, 12, 43))))
+    n = int(0.15 * SR)
+    reg(m, 'step', *[junta((0, passa(ruido(n, 50 + s), 200, 2000) * np.exp(-t_(0.15)[:n] * 40)), (0.03, 0.25 * chiado(0.15, seed=52 + s, lo=2000, hi=7000))) for s in (1, 2)])
+    reg(m, 'ataque', *[junta((0, tique(60 + s, 1200)), (0.01, 0.6 * chiado(0.3, seed=62 + s, lo=1500, hi=6500))) for s in (1, 2)])
+
+def satiro():
+    m = 'satiro'
+    reg(m, 'ambient', balido(0.7, [(0, 300), (0.3, 330), (1, 270)], 1),
+        junta(*[(0.14 * i, 0.9 * balido(0.12, [(0, 340 - 12 * i), (1, 320 - 12 * i)], 2 + i, ('e', 'e'))) for i in range(4)]),
+        junta((0, 0.8 * flauta([587, 659, 698], 0.16, 3)), (0.65, 0.5 * bufada(0.25, 4))))
+    reg(m, 'hurt', *[balido(0.3, [(0, 420 + 30 * s), (1, 340)], 10 + s, ('a', 'e'), asp=0.6) for s in (1, 2)])
+    reg(m, 'death', junta((0, balido(1.2, [(0, 400), (0.2, 430), (1, 170)], 20, ('a', 'u'), asp=0.6)), (1.05, baque(0.3, 90))))
+    reg(m, 'step', *[0.8 * casco(30 + 2 * s) for s in (1, 2)])
+    reg(m, 'ataque', *[junta((0, voz(0.25, [(0, 210), (1, 170)], ('a', 'o'), 0.6, seed=40 + s)), (0.04, 0.7 * sopro(0.3, 300, 2500, seed=42 + s))) for s in (1, 2)])
+    reg(m, 'flauta', flauta([587, 659, 698, 880, 784, 698, 659, 587], 0.17, 50), flauta([440, 523, 587, 659, 587, 523, 587], 0.15, 51))
+    reg(m, 'grito', junta((0, balido(0.7, [(0, 260), (0.3, 330), (1, 250)], 60, ('a', 'a'), escala=0.9, asp=1.0)), (0, 0.4 * rosnado(0.6, 110, 61, ('rr', 'a')))))
+
+def javali():
+    m = 'javali'
+    def grunhidos(qtd, seed):
+        r = np.random.default_rng(seed)
+        return junta(*[(0.22 * i + r.uniform(0, 0.05), voz(0.18, [(0, r.uniform(95, 115)), (1, 85)], ('u', 'o'), 1.0, 0.4, escala=0.8, seed=seed + i, queda=0.08)) for i in range(qtd)])
+    reg(m, 'ambient', *[junta((0, grunhidos(2 + s % 2, 10 * s)), (0.7, 0.6 * bufada(0.3, s, 0.55))) for s in (1, 2, 3)])
+    reg(m, 'hurt', *[voz(0.4, [(0, 520 + 40 * s), (0.3, 700), (1, 420)], ('i', 'e'), 0.8, escala=1.1, seed=20 + s) for s in (1, 2)])
+    reg(m, 'death', junta((0, voz(1.1, [(0, 650), (0.2, 720), (1, 200)], ('i', 'a'), 0.8, escala=1.1, seed=30, queda=0.5)), (1.0, 1.1 * baque(0.5, 55, 1.4))))
+    reg(m, 'step', *[junta((0, casco(40 + s)), (0, 0.6 * baque(0.25, 70, seed=42 + s))) for s in (1, 2)])
+    reg(m, 'ataque', *[junta((0, bufada(0.25, 50 + s, 0.55)), (0.1, voz(0.3, [(0, 130), (1, 100)], ('a', 'o'), 1.0, 0.4, escala=0.8, seed=52 + s)), (0.12, 0.6 * sopro(0.3, 200, 1500, seed=54 + s))) for s in (1, 2)])
+    reg(m, 'grito', junta((0, rosnado(1.0, 100, 60, ('rr', 'o'), 1.3, 0.8)), (0.1, 0.8 * voz(0.9, [(0, 300), (0.3, 520), (1, 380)], ('a', 'e'), 0.9, escala=1.0, seed=61))))
+
+def variante(base, novo, fator, sujo=False):
+    """Cópia dos sons de outro monstro, mais grave (e 'apodrecida' se sujo)."""
+    for (mob, ev), vs in list(SONS.items()):
+        if mob != base: continue
+        out = []
+        for x in vs:
+            y = estica(x, fator)
+            if sujo: y = eco(distorce(y / (np.abs(y).max() + 1e-9), 1.8), 0.3, 0.8)
+            out.append(y)
+        SONS[(novo, ev)] = out
+
+def satiro_bruto(): variante('satiro', 'satiro_bruto', 0.82)
+def satiro_morto(): variante('satiro', 'satiro_morto', 0.74, sujo=True)
+def javali_morto(): variante('javali', 'javali_morto', 0.8, sujo=True)
+
+TODOS = [hoplita, centauro, aracne, automato, sombra, harpia, feiticeira, tritao, filhote_hidra, minotauro, medusa, hidra, ciclope,
+         furia, alma_penada, guerreiro_tartaro, salamandra, satiro, satiro_bruto, satiro_morto, javali, javali_morto]
+CHEFES = {'minotauro', 'medusa', 'hidra', 'ciclope', 'alma_penada'}
 
 if __name__ == '__main__':
     out = sys.argv[1]
     so = sys.argv[2:]
+    BASE = {'satiro_bruto': satiro, 'satiro_morto': satiro, 'javali_morto': javali}
+    feitos = set()
     for f in TODOS:
-        if not so or f.__name__ in so: f()
+        if so and f.__name__ not in so: continue
+        b = BASE.get(f.__name__)
+        if b and b.__name__ not in feitos: b(); feitos.add(b.__name__)
+        if f.__name__ not in feitos: f(); feitos.add(f.__name__)
     man = {}
     for (mob, ev), vs in SONS.items():
         nomes = []

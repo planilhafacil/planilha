@@ -276,10 +276,17 @@ function espadaDoHoplita(m) { const v = safe(() => m.getDynamicProperty('olimpo:
 world.afterEvents.entitySpawn.subscribe((ev) => {
   const m = ev.entity;
   if (ev.cause === 'Loaded') return;
-  if (safe(() => m.typeId) === 'olimpo:pedra') {
+  const tid = safe(() => m.typeId);
+  if (tid === 'olimpo:pedra') {
     // o Ciclope arremessou uma pedra: grito de esforço + animação de golpe
     const dono = safe(() => m.getComponent('minecraft:projectile')?.owner);
     if (valid(dono)) { somMob(dono, 'arremesso', 1.3); golpe(dono); }
+    return;
+  }
+  if (tid === 'minecraft:small_fireball' || tid === 'minecraft:fireball') {
+    // Fúria / Alma Penada atirando fogo: só a animação (o som de fogo o jogo já toca)
+    const dono = safe(() => m.getComponent('minecraft:projectile')?.owner);
+    if (valid(dono) && safe(() => dono.typeId.startsWith('olimpo:'))) golpe(dono, false);
     return;
   }
   if (safe(() => m.typeId) !== 'olimpo:hoplita') return;
@@ -326,6 +333,11 @@ world.afterEvents.entityHurt.subscribe((ev) => {
   if (!mid || !mid.startsWith('olimpo:')) return;
   const corpo = ev.damageSource.cause === EntityDamageCause.entityAttack;
   const t = agora();
+  if (mid === 'olimpo:salamandra' && corpo) {
+    safe(() => p.setOnFire(3, true));
+    avisar(p, 'salamandra', '§6A Salamandra de Lava queima! Água ou poção de resistência ao fogo ajudam.', 400);
+    return;
+  }
   if (mid === 'olimpo:aracne' && corpo) {
     const s = E(m);
     if (t < s.teia) return;
@@ -442,6 +454,13 @@ world.afterEvents.entityDie.subscribe((ev) => {
     sound(dim, 'mob.olimpo.filhote_hidra.divide', loc, 1, 1);
     particle(dim, 'minecraft:villager_angry', add(loc, { x: 0, y: 0.8, z: 0 }));
     for (const p of safe(() => dim.getPlayers({ location: loc, maxDistance: 12 })) ?? []) avisar(p, 'divide', '§2Corta um, nascem dois! (igual à Hidra)', 200);
+  } else if (id === 'olimpo:salamandra') {
+    // grande vira duas médias, média vira duas pequenas (como o cubo de magma)
+    const v = Number(safe(() => m.getComponent('minecraft:variant')?.value) ?? 0);
+    const filho = v >= 4 ? 'olimpo:virar_media' : v === 2 ? 'olimpo:virar_pequena' : undefined;
+    if (!filho) return;
+    for (const dx of [-0.35, 0.35]) safe(() => dim.spawnEntity('olimpo:salamandra', add(loc, { x: dx, y: 0.2, z: 0 }), { spawnEvent: filho }));
+    particle(dim, 'minecraft:lava_particle', add(loc, { x: 0, y: 0.5, z: 0 }));
   }
 });
 

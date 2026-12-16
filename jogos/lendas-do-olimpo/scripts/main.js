@@ -450,7 +450,27 @@ const TROCA = {
   'minecraft:witch': 'olimpo:feiticeira',
   'minecraft:drowned': 'olimpo:tritao',
   'minecraft:slime': 'olimpo:filhote_hidra',
+  // Nether
+  'minecraft:blaze': 'olimpo:furia', 'minecraft:ghast': 'olimpo:alma_penada', 'minecraft:wither_skeleton': 'olimpo:guerreiro_tartaro',
+  'minecraft:magma_cube': 'olimpo:salamandra', 'minecraft:piglin': 'olimpo:satiro', 'minecraft:piglin_brute': 'olimpo:satiro_bruto',
+  'minecraft:zombie_pigman': 'olimpo:satiro_morto', 'minecraft:hoglin': 'olimpo:javali', 'minecraft:zoglin': 'olimpo:javali_morto',
 };
+// evento de nascimento para manter filhote/adulto (e o tamanho da salamandra)
+const IDADE = {
+  'olimpo:satiro': ['spawn_adult', 'spawn_baby'], 'olimpo:satiro_morto': ['spawn_adult', 'spawn_baby'],
+  'olimpo:javali': ['spawn_adult', 'spawn_baby'], 'olimpo:javali_morto': ['minecraft:as_adult', 'minecraft:as_baby'],
+};
+const TAMANHO_SALAMANDRA = { 4: 'olimpo:virar_grande', 2: 'olimpo:virar_media', 1: 'olimpo:virar_pequena' };
+// no Nether os bandos são maiores (porcos zumbis andam em grupo)
+const LIMITE = { 'olimpo:satiro_morto': 16, 'olimpo:satiro': 14, 'olimpo:javali': 12 };
+
+/** Qual evento usar para o monstro novo nascer igual ao antigo (filhote, adulto, tamanho). */
+function eventoDeNascimento(velho, novo) {
+  if (novo === 'olimpo:salamandra') return TAMANHO_SALAMANDRA[Number(safe(() => velho.getComponent('minecraft:variant')?.value) ?? 0)];
+  const ev = IDADE[novo];
+  if (!ev) return undefined;
+  return safe(() => velho.getComponent('minecraft:is_baby')) ? ev[1] : ev[0];
+}
 const REMOVER = new Set(['minecraft:silverfish', 'minecraft:endermite', 'minecraft:camel_husk', 'minecraft:zombie_nautilus']);
 
 world.afterEvents.entitySpawn.subscribe((ev) => {
@@ -464,12 +484,14 @@ world.afterEvents.entitySpawn.subscribe((ev) => {
   safe(() => {
     const dim = e.dimension;
     const loc = e.location;
+    const nascer = novo ? eventoDeNascimento(e, novo) : undefined;
     e.remove();
     if (!novo) return;
     // evita acumular demais perto de geradores de monstros
     const perto = dim.getEntities({ type: novo, location: loc, maxDistance: 16 }).length;
-    if (perto >= 8) return;
-    dim.spawnEntity(novo, loc);
+    if (perto >= (LIMITE[novo] ?? 8)) return;
+    if (nascer) dim.spawnEntity(novo, loc, { spawnEvent: nascer });
+    else dim.spawnEntity(novo, loc);
   });
 });
 

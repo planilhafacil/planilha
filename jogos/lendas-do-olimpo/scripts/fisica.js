@@ -26,15 +26,15 @@ export function somMob(e, evento, volume = 1, pitch = 1, onde) {
   return true;
 }
 
-/** Animação (e som) de golpe do monstro, se ele tiver. */
-export function golpe(e) {
+/** Animação (e som) de golpe do monstro, se ele tiver. comSom=false quando o jogo já toca o som (ex.: bola de fogo). */
+export function golpe(e, comSom = true) {
   const id = safe(() => e.typeId);
   if (!id || !PEDACOS[id]) return;
   const t = system.currentTick;
   if ((ULT_GOLPE.get(e.id) ?? 0) > t) return;
   ULT_GOLPE.set(e.id, t + 8);
   safe(() => e.playAnimation(`animation.olimpo.${id.slice(7)}.golpe`, { blendOutTime: 0.15 }));
-  somMob(e, 'ataque', 0.9);
+  if (comSom) somMob(e, 'ataque', 0.9);
 }
 
 function chefe(e) {

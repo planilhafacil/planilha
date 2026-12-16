@@ -2,7 +2,7 @@
 import json, os, re, sys, uuid, shutil
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-import build_bp, build_rp_entities, icons, luz_grega
+import build_bp, build_bp_nether, build_rp_entities, icons, luz_grega
 
 ROOT = os.path.dirname(HERE)
 OUT = os.path.join(ROOT, 'addon')
@@ -93,13 +93,26 @@ NAMES = {
     'hoplita': 'Hoplita Amaldiçoado', 'centauro': 'Centauro', 'aracne': 'Aracne', 'automato': 'Autômato de Bronze',
     'sombra': 'Sombra do Submundo', 'harpia': 'Harpia', 'feiticeira': 'Feiticeira de Circe', 'tritao': 'Tritão',
     'filhote_hidra': 'Filhote de Hidra', 'minotauro': 'Minotauro', 'medusa': 'Medusa', 'hidra': 'Hidra de Lerna',
-    'ciclope': 'Ciclope', 'pedra': 'Pedra do Ciclope'}
+    'ciclope': 'Ciclope', 'pedra': 'Pedra do Ciclope',
+    'furia': 'Fúria', 'alma_penada': 'Alma Penada', 'guerreiro_tartaro': 'Guerreiro do Tártaro', 'salamandra': 'Salamandra de Lava',
+    'satiro': 'Sátiro do Submundo', 'satiro_bruto': 'Sátiro Bruto', 'satiro_morto': 'Sátiro Amaldiçoado',
+    'javali': 'Javali de Erimanto', 'javali_morto': 'Javali Amaldiçoado'}
 
 # Sons próprios (feitos do zero por gen/sons.py e guardados em olimpo/sons/).
 # Eventos normais do jogo -> nosso som; os outros (ataque, grito...) são tocados pelos scripts.
 SONS_DIR = os.path.join(ROOT, 'sons')
 EVENTOS = {'ambient': 'ambient', 'ambient.in.water': 'ambient', 'hurt': 'hurt', 'death': 'death', 'step': 'step',
            'fuse': 'fuse', 'teleport': 'teleporte'}
+# eventos que só alguns monstros têm (os do Nether copiam o original: atirar fogo, trocar ouro...)
+EXTRA = {
+    'furia': {'shoot': 'fogo'},
+    'alma_penada': {'shoot': 'fogo', 'warn': 'grito'},
+    'satiro': {'admire': 'flauta', 'celebrate': 'flauta', 'angry': 'grito', 'retreat': 'hurt'},
+    'satiro_bruto': {'angry': 'grito'},
+    'satiro_morto': {'mad': 'grito', 'angry': 'grito'},
+    'javali': {'angry': 'grito', 'retreat': 'hurt'},
+    'javali_morto': {'angry': 'grito'},
+}
 VOL_EVENTO = {'step': .35, 'ambient': .8, 'ambient.in.water': .8}
 
 def sons(rp):
@@ -120,7 +133,7 @@ def sons(rp):
     mobs = sorted({n.split('.')[2] for n in man})
     for mob in mobs:
         ev = {}
-        for evento, nosso in EVENTOS.items():
+        for evento, nosso in {**EVENTOS, **EXTRA.get(mob, {})}.items():
             if f'mob.olimpo.{mob}.{nosso}' in man:
                 ev[evento] = {'sound': f'mob.olimpo.{mob}.{nosso}', 'pitch': [0.92, 1.08], 'volume': VOL_EVENTO.get(evento, 1.0)}
         ents[f'olimpo:{mob}'] = {'volume': 1.0, 'pitch': 1.0, 'events': ev}
@@ -167,6 +180,7 @@ def build():
     U = uuids()
     manifests(U)
     build_bp.build(BP)
+    build_bp_nether.build(BP)
     spawn_rules()
     build_rp_entities.build(RP)
     ids = icons.icons(f'{RP}/textures/items')

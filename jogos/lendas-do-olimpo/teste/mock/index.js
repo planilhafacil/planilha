@@ -36,7 +36,7 @@ export class Entity {
   addTag(t) { this.tags.add(t); return true; } hasTag(t) { return this.tags.has(t); }
   getDynamicProperty(k) { return this.dyn[k]; } setDynamicProperty(k, v) { this.dyn[k] = v; }
   getProperty(k) { return this.props[k] ?? (k === 'olimpo:cabecas' ? 3 : undefined); } setProperty(k, v) { this.props[k] = v; LOG.push(['prop', this.typeId, k, v]); }
-  getComponent(c) { if (c === 'minecraft:scale') return this.scale; if (c === 'minecraft:health') return this.hp; if (c === 'minecraft:projectile') return this.proj; if (c === 'minecraft:onfire') return this.onfire; if (c === 'minecraft:inventory') return this.inv; if (c === 'minecraft:equippable') return this.eq; }
+  getComponent(c) { if (c === 'minecraft:scale') return this.scale; if (c === 'minecraft:health') return this.hp; if (c === 'minecraft:projectile') return this.proj; if (c === 'minecraft:onfire') return this.onfire; if (c === 'minecraft:inventory') return this.inv; if (c === 'minecraft:equippable') return this.eq; if (c === 'minecraft:is_baby') return this.baby; if (c === 'minecraft:variant') return this.variant; }
   hasComponent(c) { return c === 'minecraft:health'; }
   getEffect(id) { const e = this.effects.filter((x) => x[0] === id).pop(); return e ? { duration: e[1], amplifier: e[2] } : undefined; }
   removeEffect(id) { this.effects = this.effects.filter((x) => x[0] !== id); LOG.push(['tira', this.typeId, id]); return true; }

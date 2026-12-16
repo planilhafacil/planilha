@@ -186,33 +186,38 @@ O usuário pediu para não gerar versão de teste no meio: "testo tudo junto".
 - Os scripts não usam mais vozes do Minecraft nos monstros. Ficaram só os sons das graças do jogador.
 - Ouvir tudo: `previa/Sons-dos-monstros.mp3` (1:47 min, na ordem dos monstros da lista acima).
 
-### Etapa 3: monstros do Nether (EM ANDAMENTO — pausado a pedido do usuário, volta às 13h)
-Pronto até agora:
-- Modelos em `gen/models_nether.py` (prévia em `previa/Nether-rascunho.png`):
-  - Fúria (blaze), Alma Penada (ghast, refeita como fantasma de capuz), Guerreiro do Tártaro (esqueleto wither);
-  - Salamandra de Lava (cubo de magma), Sátiro / Sátiro Bruto / Sátiro Amaldiçoado (piglin / piglin bruto / piglin zumbi);
-  - Javali de Erimanto / Javali Amaldiçoado (hoglin / zoglin).
-- Física (`CFG` em `gen/fisica.py`), golpes novos 'chifrada' e 'cuspe', animações 'fantasma' e 'asas' em `gen/anims.py`.
-- `gen/vjson.py` lê os JSON do Minecraft (com comentários).
-Falta:
-- Comportamento (BP): copiar os arquivos originais do Mojang/bedrock-samples (behavior_pack/entities/<nome>.json):
-  - trocar o identifier para `olimpo:...` e pôr `runtime_identifier` com o original;
-  - trocar os ids "minecraft:piglin/zombie_pigman/hoglin/zoglin" pelos nossos;
-  - manter as loot tables originais (os drops ficam iguais).
-  - Salamandra: entidade própria que anda. Tem 3 tamanhos (grande/média/pequena pelo `minecraft:variant` 4/2/1 do cubo de magma).
-    Ao morrer se divide pelo script e põe fogo no jogador quando bate.
-- Sons em `gen/sons.py`:
-  - eventos extras no `sounds.json`: shoot/warn (fogo/grito), admire/celebrate (flauta), angry/jealous (grito), retreat (hurt).
-  - Variantes "bruto" e "amaldiçoado" com o som mais grave.
-- Script:
-  - TROCA para os 9 monstros, mantendo filhote/adulto (spawn_adult/spawn_baby) e o tamanho da salamandra;
-  - `golpe()` quando atiram bola de fogo (pelo dono do projétil), sem som duplicado.
-- Nomes em `build_addon.py` (NAMES), validar, testar, commit e mostrar a prévia ao usuário.
+### Etapa 3: monstros do Nether (pronta, falta o usuário aprovar)
+| Original | Grego | Como é |
+|---|---|---|
+| Blaze | Fúria | voa, cabelo de cobras, chicote de fogo e tocha, asas de morcego |
+| Ghast | Alma Penada | fantasma gigante de capuz, a boca abre quando vai atirar |
+| Esqueleto Wither | Guerreiro do Tártaro | esqueleto preto com elmo, espada com brilho vermelho e escudo |
+| Cubo de Magma | Salamandra de Lava | lagarto preto com manchas de lava, 3 tamanhos, se divide e põe fogo |
+| Piglin | Sátiro do Submundo | bode com chifres de carneiro, troca ouro e toca flauta |
+| Piglin Bruto | Sátiro Bruto | armadura de bronze e machado duplo |
+| Piglin Zumbi | Sátiro Amaldiçoado | pele verde-cinza, costelas, chifre quebrado |
+| Hoglin | Javali de Erimanto | javali grande com presas e crina |
+| Zoglin | Javali Amaldiçoado | podre, com ossos à mostra |
+
+- Comportamento (`gen/build_bp_nether.py`):
+  - cópia dos arquivos do Mojang/bedrock-samples, baixados para `../vanilla_nether`;
+  - `runtime_identifier` do original e os mesmos drops;
+  - transformações e filhotes apontam para os gregos.
+- Salamandra:
+  - entidade própria com os grupos `olimpo:grande/media/pequena`, iguais ao `minecraft:variant` 4/2/1 do cubo de magma;
+  - divide-se em `mobs.js` e põe fogo no jogador por 3 s.
+- Troca em `main.js` (TROCA):
+  - mantém filhote e adulto (`IDADE`) e o tamanho da salamandra;
+  - limite maior para bandos (`LIMITE`).
+- Sons (`gen/sons.py`):
+  - eventos do jogo: shoot e warn (fogo/grito), admire e celebrate (flauta), angry e mad (grito);
+  - as variantes "bruto" e "amaldiçoado" usam os sons do original, mais graves.
+- Bola de fogo: `golpe(dono, false)` toca só a animação, sem repetir o som.
+- O validador avisa "runtime_identifier override" (normal para add-on pessoal), sem erros.
+- Teste: `teste/test_nether.mjs` (25 ok).
+- Prévias: `previa/Monstros-do-Nether.png` e `previa/Sons-do-Nether.mp3`.
 
 ### Próximas etapas
-3. Monstros do Nether:
-   - Blaze → Fúria; Ghast → Alma Penada; Esqueleto Wither → Guerreiro do Tártaro;
-   - Cubo de Magma → Salamandra de Lava; Piglins → Sátiros (mantêm a troca por ouro); Hoglin → Javali de Erimanto.
 4. Templo do Submundo no Nether: altar pago com barras de ouro, Cérbero e Hades (cada um dropa seu item 100%).
 5. Titã Cronos: oferenda feita com os itens dos chefões.
 6. Asas de Pégaso e as montarias Pégaso, Grifo e Hipocampo.
