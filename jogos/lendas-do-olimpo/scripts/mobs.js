@@ -1,6 +1,7 @@
 // Lendas do Olimpo — poderes dos monstros comuns.
 // Força média: cada poder tem tempo de recarga e dá um sinal antes (som e partículas).
 import { world, system, EntityDamageCause, EquipmentSlot, GameMode, ItemStack } from '@minecraft/server';
+import { aplicarPoderEspada, PODERES_ESPADA } from './equipamentos.js';
 
 const PLAYER = 'minecraft:player';
 const sub = (a, b) => ({ x: a.x - b.x, y: a.y - b.y, z: a.z - b.z });
@@ -263,9 +264,20 @@ function tritao(m, s) {
   sound(dim, 'item.trident.throw', m.location, 1, 1);
 }
 
-// ------------------------------------------------------------------ Hoplita: escudo
+// ------------------------------------------------------------------ Hoplita: escudo (e alguns com espada de poder)
+const AURA = { fogo: 'minecraft:basic_flame_particle', gelo: 'minecraft:snowflake_particle', raio: 'minecraft:electric_spark_particle', veneno: 'minecraft:villager_happy' };
+function espadaDoHoplita(m) { const v = safe(() => m.getDynamicProperty('olimpo:espada')); return typeof v === 'string' && AURA[v] ? v : undefined; }
+
+world.afterEvents.entitySpawn.subscribe((ev) => {
+  const m = ev.entity;
+  if (ev.cause === 'Loaded' || safe(() => m.typeId) !== 'olimpo:hoplita') return;
+  if (Math.random() < 0.1) safe(() => m.setDynamicProperty('olimpo:espada', PODERES_ESPADA[sorte(PODERES_ESPADA.length)]));
+});
+
 function hoplita(m, s) {
   const t = agora();
+  const poder = espadaDoHoplita(m);
+  if (poder) particle(m.dimension, AURA[poder], add(m.location, { x: (Math.random() - 0.5) * 0.8, y: 0.4 + Math.random() * 1.5, z: (Math.random() - 0.5) * 0.8 }));
   if (t < s.escudo || t < s.tontoAte) return;
   const a = alvo(m, 6);
   if (!a) return;
@@ -308,6 +320,9 @@ world.afterEvents.entityHurt.subscribe((ev) => {
     s.teia = t + 200;
     eff(p, 'poison', 60, 0);
     if (prenderNaTeia(p)) avisar(p, 'teia', '§7Você ficou preso na teia da Aracne!', 40);
+  } else if (mid === 'olimpo:hoplita' && corpo) {
+    const poder = espadaDoHoplita(m);
+    if (poder) aplicarPoderEspada(poder, p, m);
   } else if (mid === 'olimpo:sombra' && corpo) {
     eff(p, 'darkness', 80, 0);
     eff(p, 'weakness', 80, 0);
@@ -397,7 +412,12 @@ world.afterEvents.entityDie.subscribe((ev) => {
   const dim = safe(() => m.dimension);
   ESTADO.delete(m.id);
   if (!loc || !dim) return;
-  if (id === 'olimpo:harpia') {
+  if (id === 'olimpo:hoplita') {
+    // Hoplita armado: 8% de chance de deixar a espada (só se um jogador matou)
+    const poder = espadaDoHoplita(m);
+    const matador = ev.damageSource.damagingEntity;
+    if (poder && safe(() => matador && matador.typeId) === PLAYER && Math.random() < 0.08) safe(() => dim.spawnItem(new ItemStack('olimpo:espada_' + poder, 1), loc));
+  } else if (id === 'olimpo:harpia') {
     const roubo = safe(() => m.getDynamicProperty('olimpo:roubo'));
     if (typeof roubo === 'string') safe(() => dim.spawnItem(new ItemStack(roubo, 1), loc));
   } else if (id === 'olimpo:filhote_hidra') {

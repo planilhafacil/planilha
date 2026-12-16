@@ -136,7 +136,7 @@ def rp_extras(item_ids):
     # armaduras vestidas
     parts = {'capacete': ('helmet', 'helmet_layer_visible', 1), 'peitoral': ('chestplate', 'chest_layer_visible', 1),
              'calcas': ('leggings', 'leg_layer_visible', 2), 'botas': ('boots', 'boot_layer_visible', 1)}
-    for mat in ('bronze', 'escamas'):
+    for mat in ('bronze', 'escamas', 'ouro', 'adamante'):
         for p, (geo, var, layer) in parts.items():
             iid = f'olimpo:{p}_{mat}'
             write(f'{RP}/attachables/{p}_{mat}.json', {'format_version': '1.10.0', 'minecraft:attachable': {'description': {

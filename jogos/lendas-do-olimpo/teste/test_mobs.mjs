@@ -19,8 +19,10 @@ let l = pega(tipos('tiro', 'som'));
 const tiros = l.filter((x) => x[0] === 'tiro');
 confere('atira 3 flechas em leque', tiros.length >= 3 && tiros.slice(0, 3).every((t) => t[1] === 'minecraft:arrow' && t[2] === 'olimpo:centauro'), JSON.stringify(tiros));
 confere('avisa antes (som do cavalo)', l.some((x) => x[1] === 'mob.horse.angry'));
+p.location = { x: 0.5, y: 65, z: 100.5 }; // sai de perto para não vir outra rajada
 advance(110);
 confere('flechas somem depois', !ENTS.some((e) => e.typeId === 'minecraft:arrow' && e.isValid));
+p.location = { x: 0.5, y: 65, z: 0.5 };
 LOG.length = 0;
 c.location = { x: 0.5, y: 65, z: 2.3 };
 advance(40);

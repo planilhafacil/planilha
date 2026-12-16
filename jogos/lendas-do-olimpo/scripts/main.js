@@ -6,6 +6,7 @@ import {
 } from '@minecraft/server';
 import { planejarMonte, colunasNecessarias } from './templo.js';
 import './mobs.js'; // poderes dos monstros comuns
+import './equipamentos.js'; // espadas de poder, anéis e bônus das armaduras
 
 // ------------------------------------------------------------------ utilidades
 const KEY_GRACA = 'olimpo:graca';
@@ -367,6 +368,7 @@ world.beforeEvents.entityHurt.subscribe((ev) => {
     if (h && h.currentValue <= h.effectiveMax * 0.4) ev.damage *= 1.5;
   }
   if (eid === 'olimpo:minotauro' && (BOSS.get(e.id)?.tontoAte ?? 0) > tick) ev.damage *= 1.5;
+  if ((SEM_FOGO.get(e.id) ?? 0) > system.currentTick && (FOGO.has(cause) || cause === EntityDamageCause.lightning)) ev.cancel = true;
 });
 
 world.beforeEvents.effectAdd.subscribe((ev) => {
@@ -937,15 +939,40 @@ function tocarAltar(block, p) {
   const id = system.runInterval(() => {
     n++;
     for (let i = 0; i < 4; i++) particle(dim, 'minecraft:villager_angry', add(spot, { x: Math.random() * 2 - 1, y: Math.random() * 2, z: Math.random() * 2 - 1 }));
+    if (n === 2 || n === 11) apagarFogoEmVolta(dim, spot); // o raio deixa fogo no chão
     if (n >= 12) {
       system.clearRun(id);
       const b = safe(() => dim.spawnEntity(of.boss, spot));
       if (b) {
         particle(dim, 'minecraft:huge_explosion_emitter', spot);
         sound(dim, 'mob.ravager.roar', spot, 1.5, 0.7);
+        protegerDoFogo(b, 100);
       }
     }
   }, 5);
+}
+
+// o raio da invocação não pode queimar o chefão (na Hidra o fogo ainda atrapalharia as cabeças)
+/** @type {Map<string, number>} */
+const SEM_FOGO = new Map();
+/** @param {import('@minecraft/server').Entity} b */
+function protegerDoFogo(b, ticks) {
+  const ate = system.currentTick + ticks;
+  SEM_FOGO.set(b.id, ate);
+  const id = system.runInterval(() => {
+    if (!valid(b) || system.currentTick >= ate) { system.clearRun(id); SEM_FOGO.delete(b.id); return; }
+    safe(() => b.extinguishFire(false));
+    apagarFogoEmVolta(b.dimension, b.location);
+  }, 5);
+}
+/** @param {import('@minecraft/server').Dimension} dim */
+function apagarFogoEmVolta(dim, loc) {
+  const x0 = Math.floor(loc.x), y0 = Math.floor(loc.y), z0 = Math.floor(loc.z);
+  for (let x = x0 - 3; x <= x0 + 3; x++) for (let z = z0 - 3; z <= z0 + 3; z++) for (let y = y0 - 1; y <= y0 + 2; y++) {
+    const bl = safe(() => dim.getBlock({ x, y, z }));
+    const t = bl && safe(() => bl.typeId);
+    if (t === 'minecraft:fire' || t === 'minecraft:soul_fire') safe(() => bl.setType('minecraft:air'));
+  }
 }
 
 // ------------------------------------------------------------------ falas dos chefões (texto na tela)

@@ -252,6 +252,11 @@ GODS = [('zeus', '§eRelíquia de Zeus', 15), ('poseidon', '§bRelíquia de Pose
         ('atena', '§7Relíquia de Atena', 35), ('hermes', '§aRelíquia de Hermes', 6), ('artemis', '§dRelíquia de Ártemis', 25),
         ('apolo', '§6Relíquia de Apolo', 25)]
 
+ESPADAS = [('fogo', '§6Espada de Fogo'), ('gelo', '§bEspada de Gelo'), ('raio', '§eEspada do Raio'), ('veneno', '§2Espada de Veneno')]
+MAT_ESPADA = {'fogo': 'minecraft:blaze_rod', 'gelo': 'minecraft:blue_ice', 'raio': 'minecraft:lightning_rod', 'veneno': 'olimpo:escama_hidra'}
+ANEIS = [('mar', '§3Anel do Mar', 'minecraft:pufferfish'), ('chama', '§cAnel da Chama', 'minecraft:magma_cream'),
+         ('coruja', '§9Anel da Coruja', 'minecraft:golden_carrot'), ('vento', '§fAnel do Vento', 'minecraft:phantom_membrane')]
+
 def items():
     I = {}
     I['bronze'] = itm('bronze', 'Lingote de Bronze')
@@ -277,8 +282,20 @@ def items():
     I['egide'] = itm('egide', '§6Escudo Égide', 'equipment', 1, {
         'minecraft:allow_off_hand': True, 'minecraft:wearable': {'slot': 'slot.weapon.offhand'}, 'minecraft:rarity': 'epic',
         'minecraft:durability': {'max_durability': 1500}})
+    # espadas de poder
+    for k, n in ESPADAS:
+        I['espada_' + k] = weapon('espada_' + k, n, 7, 600, 'olimpo:bronze', custom='olimpo:espada_poder', rarity='rare')
+    # lingotes das armaduras novas
+    I['ouro_celestial'] = itm('ouro_celestial', '§eLingote de Ouro Celestial', extra={'minecraft:rarity': 'uncommon'})
+    I['adamante'] = itm('adamante', '§5Lingote de Adamante', extra={'minecraft:rarity': 'rare', 'minecraft:glint': True})
+    # anéis (mão esquerda, no lugar do escudo; não quebram)
+    for k, n, _ in ANEIS:
+        I['anel_' + k] = itm('anel_' + k, n, 'equipment', 1, {
+            'minecraft:allow_off_hand': True, 'minecraft:wearable': {'slot': 'slot.weapon.offhand'}, 'minecraft:rarity': 'rare', 'minecraft:glint': True})
     for mat, prefix, nm, prots, dur, rep in (('bronze', 'Bronze', 'olimpo:bronze', (2, 6, 5, 2), 15, 'olimpo:bronze'),
-                                              ('escamas', 'Escamas da Hidra', 'olimpo:escama_hidra', (3, 8, 6, 3), 35, 'olimpo:escama_hidra')):
+                                              ('escamas', 'Escamas da Hidra', 'olimpo:escama_hidra', (3, 8, 6, 3), 35, 'olimpo:escama_hidra'),
+                                              ('ouro', '§eOuro Celestial', 'olimpo:ouro_celestial', (3, 7, 5, 2), 25, 'olimpo:ouro_celestial'),
+                                              ('adamante', '§5Adamante', 'olimpo:adamante', (3, 8, 6, 3), 40, 'olimpo:adamante')):
         I['capacete_' + mat] = armor('capacete_' + mat, 'Capacete de ' + prefix, 'slot.armor.head', prots[0], dur * 11, rep, 'armor_head')
         I['peitoral_' + mat] = armor('peitoral_' + mat, 'Peitoral de ' + prefix, 'slot.armor.chest', prots[1], dur * 16, rep, 'armor_torso')
         I['calcas_' + mat] = armor('calcas_' + mat, 'Calças de ' + prefix, 'slot.armor.legs', prots[2], dur * 15, rep, 'armor_legs')
@@ -300,7 +317,15 @@ def recipes():
     R['bronze'] = shapeless('bronze', ['minecraft:copper_ingot'] * 3 + ['minecraft:iron_ingot'], 'olimpo:bronze', 2)
     R['espada_bronze'] = shaped('espada_bronze', ['B', 'B', 'S'], {'B': 'olimpo:bronze', 'S': 'minecraft:stick'}, 'olimpo:espada_bronze')
     R['lanca_bronze'] = shaped('lanca_bronze', ['  B', ' S ', 'S  '], {'B': 'olimpo:bronze', 'S': 'minecraft:stick'}, 'olimpo:lanca_bronze')
-    for mat, ing in (('bronze', 'olimpo:bronze'), ('escamas', 'olimpo:escama_hidra')):
+    for k, _ in ESPADAS:
+        R['espada_' + k] = shapeless('espada_' + k, ['olimpo:espada_bronze', MAT_ESPADA[k]], 'olimpo:espada_' + k)
+    R['ouro_celestial'] = shaped('ouro_celestial', ['GBG', 'BCB', 'GBG'], {'G': 'minecraft:gold_ingot', 'B': 'olimpo:bronze', 'C': 'olimpo:chifre_minotauro'}, 'olimpo:ouro_celestial', 8)
+    R['adamante'] = shaped('adamante', ['DOD', 'OCO', 'DOD'], {'D': 'minecraft:diamond', 'O': 'olimpo:ouro_celestial', 'C': 'olimpo:olho_ciclope'}, 'olimpo:adamante', 4)
+    for peca in ('capacete', 'peitoral', 'calcas', 'botas'):
+        R[peca + '_adamante'] = shapeless(peca + '_adamante', [f'olimpo:{peca}_ouro', 'olimpo:adamante'], f'olimpo:{peca}_adamante')
+    for k, _, ing in ANEIS:
+        R['anel_' + k] = shaped('anel_' + k, [' G ', 'GXG', ' G '], {'G': 'minecraft:gold_ingot', 'X': ing}, 'olimpo:anel_' + k)
+    for mat, ing in (('bronze', 'olimpo:bronze'), ('escamas', 'olimpo:escama_hidra'), ('ouro', 'olimpo:ouro_celestial')):
         R['capacete_' + mat] = shaped('capacete_' + mat, ['XXX', 'X X'], {'X': ing}, f'olimpo:capacete_{mat}')
         R['peitoral_' + mat] = shaped('peitoral_' + mat, ['X X', 'XXX', 'XXX'], {'X': ing}, f'olimpo:peitoral_{mat}')
         R['calcas_' + mat] = shaped('calcas_' + mat, ['XXX', 'X X', 'X X'], {'X': ing}, f'olimpo:calcas_{mat}')
