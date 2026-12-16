@@ -275,6 +275,8 @@ def items():
     I['lanca_bronze'] = weapon('lanca_bronze', '§bLança de Bronze', 7, 350, 'olimpo:bronze', 'spear', rarity='rare')
     I['machado_duplo'] = weapon('machado_duplo', '§6Machado Duplo do Minotauro', 11, 1200, 'olimpo:chifre_minotauro', 'axe', 'olimpo:machado_duplo', 'epic')
     I['martelo_ciclope'] = weapon('martelo_ciclope', '§6Martelo do Ciclope', 12, 1200, 'olimpo:olho_ciclope', 'axe', 'olimpo:martelo', 'epic')
+    I['machado_duplo']['minecraft:item']['components']['minecraft:cooldown'] = {'category': 'olimpo_onda', 'duration': 12}
+    I['martelo_ciclope']['minecraft:item']['components']['minecraft:cooldown'] = {'category': 'olimpo_terremoto', 'duration': 15}
     I['semente_olimpo'] = itm('semente_olimpo', '§6Semente do Olimpo', 'items', 16, {
         'minecraft:glint': True, 'minecraft:rarity': 'epic', 'olimpo:semente': {}})
     I['cabeca_medusa'] = itm('cabeca_medusa', '§eCabeça da Medusa', 'equipment', 1, {

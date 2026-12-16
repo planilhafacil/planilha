@@ -128,3 +128,17 @@ Tudo foi aprovado pelo usuário antes de fazer. Está em `pacotes/LendasDoOlimpo
    - O script amostra o terreno em volta, a cada ~1 s.
 4. Ainda perguntar sobre "armadura de cada deus".
 - O push para o GitHub continua dando 403 (a conta não tem permissão de escrita). Os commits estão salvos só localmente.
+
+## Em andamento: 1.0.4 (ainda não empacotada)
+Aprovado pelo usuário; está em `scripts/armas.js` e o teste `teste/test_armas.mjs` passa (18 ok).
+- Machado do Minotauro, ao usar: **Onda de Terra**.
+  - Vai 8 blocos para a frente e os blocos sobem e voltam (só visual).
+  - Dá 8 de dano e joga os monstros para a frente e para cima.
+  - Recarga de 12 s.
+- Martelo do Ciclope, ao usar: **Terremoto**.
+  - Atinge num raio de 6: 6 de dano, lentidão e empurrão, e a tela treme.
+  - Recarga de 15 s.
+- Arco da Hidra: **nuvem de veneno** onde a flecha cai, por uns 5 s. Só envenena monstros.
+- Égide: **Reflexo de Atena**. 30% do dano que o jogador toma volta para o atacante (causa thorns).
+- Na primeira vez que o jogador segura o machado ou o martelo, aparece uma mensagem explicando o poder.
+- **Falta:** esperar o retorno do teste da 1.0.3, juntar as correções, mudar VERSION para 1.0.4, empacotar e mandar.

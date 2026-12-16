@@ -7,6 +7,7 @@ import {
 import { planejarMonte, colunasNecessarias } from './templo.js';
 import './mobs.js'; // poderes dos monstros comuns
 import './equipamentos.js'; // espadas de poder, anéis e bônus das armaduras
+import { ondaDeTerra, terremoto } from './armas.js'; // poderes especiais das armas dos chefões
 
 // ------------------------------------------------------------------ utilidades
 const KEY_GRACA = 'olimpo:graca';
@@ -1357,9 +1358,11 @@ system.beforeEvents.startup.subscribe((ev) => {
   });
   ev.itemComponentRegistry.registerCustomComponent('olimpo:machado_duplo', {
     onHitEntity(e) { if (e.hadEffect) system.run(() => safe(() => golpeMachado(e.attackingEntity, e.hitEntity))); },
+    onUse(e) { const p = e.source; system.run(() => safe(() => ondaDeTerra(p))); },
   });
   ev.itemComponentRegistry.registerCustomComponent('olimpo:martelo', {
     onHitEntity(e) { if (e.hadEffect) system.run(() => safe(() => golpeMartelo(e.attackingEntity, e.hitEntity))); },
+    onUse(e) { const p = e.source; system.run(() => safe(() => terremoto(p))); },
   });
   ev.itemComponentRegistry.registerCustomComponent('olimpo:cabeca_medusa', {
     onUse(e) { system.run(() => safe(() => usarCabecaMedusa(e.source))); },

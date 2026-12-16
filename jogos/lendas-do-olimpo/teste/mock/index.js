@@ -28,7 +28,7 @@ export function advance(n) { for (let i = 0; i < n; i++) { cur++; const due = ti
 export const BLOCKS = new Map();
 const bkey = (l) => `${Math.floor(l.x)},${Math.floor(l.y)},${Math.floor(l.z)}`;
 function block(dim, l) { const x = Math.floor(l.x), y = Math.floor(l.y), z = Math.floor(l.z); const id = BLOCKS.get(`${x},${y},${z}`) ?? (y <= 64 ? 'minecraft:grass_block' : 'minecraft:air');
-  return { x, y, z, location: { x, y, z }, typeId: id, isAir: id === 'minecraft:air', isLiquid: false, dimension: dim, below: () => block(dim, { x, y: y - 1, z }), setType: (t) => { BLOCKS.set(`${x},${y},${z}`, t); LOG.push(['bloco', t, x, y, z]); }, center: () => ({ x: x + 0.5, y: y + 0.5, z: z + 0.5 }) }; }
+  return { x, y, z, location: { x, y, z }, typeId: id, isAir: id === 'minecraft:air', isLiquid: false, dimension: dim, below: () => block(dim, { x, y: y - 1, z }), above: () => block(dim, { x, y: y + 1, z }), permutation: { id }, setPermutation: (pp) => { BLOCKS.set(`${x},${y},${z}`, pp.id); LOG.push(['bloco', pp.id, x, y, z]); }, setType: (t) => { BLOCKS.set(`${x},${y},${z}`, t); LOG.push(['bloco', t, x, y, z]); }, center: () => ({ x: x + 0.5, y: y + 0.5, z: z + 0.5 }) }; }
 export const ENTS = [];
 let nid = 1;
 export class Entity {
