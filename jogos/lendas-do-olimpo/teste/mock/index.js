@@ -36,7 +36,7 @@ export class Entity {
   addTag(t) { this.tags.add(t); return true; } hasTag(t) { return this.tags.has(t); }
   getDynamicProperty(k) { return this.dyn[k]; } setDynamicProperty(k, v) { this.dyn[k] = v; }
   getProperty(k) { return this.props[k] ?? (k === 'olimpo:cabecas' ? 3 : undefined); } setProperty(k, v) { this.props[k] = v; LOG.push(['prop', this.typeId, k, v]); }
-  getComponent(c) { if (c === 'minecraft:health') return this.hp; if (c === 'minecraft:projectile') return this.proj; if (c === 'minecraft:onfire') return this.onfire; if (c === 'minecraft:inventory') return this.inv; if (c === 'minecraft:equippable') return this.eq; }
+  getComponent(c) { if (c === 'minecraft:scale') return this.scale; if (c === 'minecraft:health') return this.hp; if (c === 'minecraft:projectile') return this.proj; if (c === 'minecraft:onfire') return this.onfire; if (c === 'minecraft:inventory') return this.inv; if (c === 'minecraft:equippable') return this.eq; }
   hasComponent(c) { return c === 'minecraft:health'; }
   getEffect(id) { const e = this.effects.filter((x) => x[0] === id).pop(); return e ? { duration: e[1], amplifier: e[2] } : undefined; }
   removeEffect(id) { this.effects = this.effects.filter((x) => x[0] !== id); LOG.push(['tira', this.typeId, id]); return true; }
@@ -45,6 +45,9 @@ export class Entity {
   applyKnockback(h, v) { LOG.push(['knock', this.typeId, +h.x.toFixed(2), +h.z.toFixed(2), v]); }
   applyImpulse(v) { if (this instanceof Player) throw new Error('no impulse on players'); LOG.push(['impulso', this.typeId, +v.x.toFixed(2), +v.y.toFixed(2), +v.z.toFixed(2)]); }
   clearVelocity() {}
+  playAnimation(n, o) { LOG.push(['anim', this.typeId, n]); }
+  setRotation(r) { this.rot = { ...r }; }
+  getRotation() { return this.rot ?? { x: 0, y: 0 }; }
   setOnFire(s) { LOG.push(['fogo', this.typeId, s]); return true; }
   remove() { this.isValid = false; const i = ENTS.indexOf(this); if (i >= 0) ENTS.splice(i, 1); LOG.push(['remove', this.typeId]); world.afterEvents.entityRemove.fire({ removedEntityId: this.id, typeId: this.typeId }); }
   getHeadLocation() { return { x: this.location.x, y: this.location.y + 1.6, z: this.location.z }; }

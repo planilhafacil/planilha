@@ -8,6 +8,7 @@ import { planejarMonte, colunasNecessarias } from './templo.js';
 import './mobs.js'; // poderes dos monstros comuns
 import './equipamentos.js'; // espadas de poder, anéis e bônus das armaduras
 import { ondaDeTerra, terremoto } from './armas.js'; // poderes especiais das armas dos chefões
+import { golpe } from './fisica.js'; // física: golpes, empurrões e pedaços ao morrer
 
 // ------------------------------------------------------------------ utilidades
 const KEY_GRACA = 'olimpo:graca';
@@ -1138,6 +1139,7 @@ function passoInvestida(b, s) {
     particle(dim, 'minecraft:villager_angry', loc);
     if (!inv.acertou) {
       for (const p of nearbyPlayers(dim, prox, 2.3)) {
+        golpe(b);
         hurt(p, 10, b);
         knock(p, dir, 2.4, 0.6);
         inv.acertou = true;
@@ -1197,6 +1199,7 @@ function petrificar(p, b) {
   eff(p, 'slowness', 60, 9);
   eff(p, 'mining_fatigue', 60, 4);
   eff(p, 'weakness', 60, 9);
+  golpe(b);
   hurt(p, 4, b, EntityDamageCause.magic);
   title(p, '§7§lPETRIFICADO!', '§fNão olhe nos olhos da Medusa', 40);
   falar(b, 'petrificar', { espera: 200, exceto: p, forcar: true });
@@ -1251,6 +1254,7 @@ function hidra(h) {
   const n = norm(v);
   for (let i = 1; i < d; i += 0.7) particle(dim, 'minecraft:villager_happy', add(de, mul(n, i)));
   sound(dim, 'mob.llama.spit', de, 1, 0.6);
+  golpe(h);
   if (aVista(dim, de, para)) {
     eff(alvo.p, 'poison', 80, 1, true);
     hurt(alvo.p, 2, h, EntityDamageCause.magic);
@@ -1264,6 +1268,7 @@ function ciclope(b) {
   const dim = b.dimension;
   if (s.pisarEm && tick >= s.pisarEm) {
     s.pisarEm = 0;
+    golpe(b);
     particle(dim, 'minecraft:huge_explosion_emitter', b.location);
     sound(dim, 'random.explode', b.location, 1, 0.6);
     safe(() => b.runCommand('camerashake add @a[r=14] 0.6 0.8 positional'));

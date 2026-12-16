@@ -3,6 +3,7 @@ import json, os, sys
 sys.path.insert(0, os.path.dirname(__file__))
 from models import ALL
 from anims import anims_for
+import fisica
 
 EGG = {
     'hoplita': ('#b5813f', '#e3dcc8'), 'centauro': ('#7a4e2c', '#d39b6a'), 'aracne': ('#2b1d35', '#7d4aa8'),
@@ -19,6 +20,7 @@ def write(path, obj):
 
 def build(rp, only=None):
     rc = {}
+    pecas_geo, pecas_dados, pecas_tex = [], {}, []
     for mid, fn in ALL.items():
         if only and mid not in only: continue
         m, spec = fn()
@@ -28,13 +30,20 @@ def build(rp, only=None):
         img.save(f'{rp}/textures/entity/olimpo_{mid}.png')
         names = {b.name for b in m.bones}
         an = anims_for(mid, spec, names)
+        extra, sempre = fisica.anims(mid, names)
+        an['animations'].update(extra)
+        geos, dados = fisica.pedacos(mid, geo, len(pecas_geo))
+        if geos:
+            pecas_geo += geos
+            pecas_dados['olimpo:' + mid] = {'tex': len(pecas_tex), 'pecas': dados}
+            pecas_tex.append(f'textures/entity/olimpo_{mid}')
         write(f'{rp}/animations/olimpo_{mid}.animation.json', an)
         desc = {
             'identifier': f'olimpo:{mid}',
             'materials': {'default': 'entity_alphatest'},
             'textures': {'default': f'textures/entity/olimpo_{mid}'},
             'geometry': {'default': m.ident},
-            'render_controllers': ['controller.render.default'],
+            'render_controllers': ['controller.render.olimpo.corpo' if mid in fisica.CFG else 'controller.render.default'],
         }
         anim_map, animate = {}, []
         for full in an['animations']:
@@ -42,6 +51,7 @@ def build(rp, only=None):
             anim_map[short] = full
             if short == 'walk': animate.append({'walk': 'query.modified_move_speed'})
             elif short == 'swell': animate.append('swell')
+            elif short == 'golpe': pass  # tocado pelo script na hora do ataque
             else: animate.append(short)
         if 'head' in names and mid not in ('pedra',):
             anim_map['look_at_target'] = 'animation.common.look_at_target'
@@ -49,24 +59,51 @@ def build(rp, only=None):
         if anim_map:
             desc['animations'] = anim_map
             desc['scripts'] = {'animate': animate}
+            if sempre: desc['scripts']['pre_animation'] = fisica.PRE
         if mid in EGG:
             desc['spawn_egg'] = {'base_color': EGG[mid][0], 'overlay_color': EGG[mid][1]}
         if mid == 'hidra':
             desc['render_controllers'] = ['controller.render.olimpo.hidra']
             rc['controller.render.olimpo.hidra'] = {
                 'geometry': 'Geometry.default', 'materials': [{'*': 'Material.default'}], 'textures': ['Texture.default'],
-                'part_visibility': [{'*': True},
-                                    {'pescoco4': "query.property('olimpo:cabecas') >= 4"}, {'cabeca4': "query.property('olimpo:cabecas') >= 4"},
-                                    {'pescoco5': "query.property('olimpo:cabecas') >= 5"}, {'cabeca5': "query.property('olimpo:cabecas') >= 5"}]}
+                'part_visibility': [{'*': 'query.is_alive'},
+                                    {'pescoco4': "query.is_alive && query.property('olimpo:cabecas') >= 4"}, {'cabeca4': "query.is_alive && query.property('olimpo:cabecas') >= 4"},
+                                    {'pescoco5': "query.is_alive && query.property('olimpo:cabecas') >= 5"}, {'cabeca5': "query.is_alive && query.property('olimpo:cabecas') >= 5"}]}
         if mid == 'automato':
             desc['render_controllers'] = ['controller.render.olimpo.automato']
             rc['controller.render.olimpo.automato'] = {
                 'geometry': 'Geometry.default', 'materials': [{'*': 'Material.default'}], 'textures': ['Texture.default'],
+                'part_visibility': [{'*': 'query.is_alive'}],
                 'overlay_color': {'r': '1.0', 'g': '1.0', 'b': '1.0', 'a': 'query.swell_amount > 0 ? (math.mod(query.life_time * 8, 2) < 1 ? 0.45 : 0.0) * query.swell_amount : 0.0'}}
         write(f'{rp}/entity/olimpo_{mid}.entity.json', {'format_version': '1.10.0', 'minecraft:client_entity': {'description': desc}})
         print(mid, geo['minecraft:geometry'][0]['description']['texture_width'], 'x', geo['minecraft:geometry'][0]['description']['texture_height'])
-    if rc and not only:
-        write(f'{rp}/render_controllers/olimpo.render_controllers.json', {'format_version': '1.10.0', 'render_controllers': rc})
+    if only: return
+    # corpo some ao morrer (os pedaços voam no lugar dele)
+    rc['controller.render.olimpo.corpo'] = {
+        'geometry': 'Geometry.default', 'materials': [{'*': 'Material.default'}], 'textures': ['Texture.default'],
+        'part_visibility': [{'*': 'query.is_alive'}]}
+    # pedaços
+    write(f'{rp}/models/entity/olimpo_pedacos.geo.json', {'format_version': '1.12.0', 'minecraft:geometry': pecas_geo})
+    rc['controller.render.olimpo.pedaco'] = {
+        'arrays': {'geometries': {'Array.g': ['Geometry.p%d' % i for i in range(len(pecas_geo))]},
+                   'textures': {'Array.t': ['Texture.t%d' % i for i in range(len(pecas_tex))]}},
+        'geometry': "Array.g[query.property('olimpo:peca')]", 'materials': [{'*': 'Material.default'}],
+        'textures': ["Array.t[query.property('olimpo:tex')]"]}
+    write(f'{rp}/animations/olimpo_pedaco.animation.json', {'format_version': '1.10.0', 'animations': fisica.ANIM_PEDACO})
+    write(f'{rp}/entity/olimpo_pedaco.entity.json', {'format_version': '1.10.0', 'minecraft:client_entity': {'description': {
+        'identifier': 'olimpo:pedaco', 'materials': {'default': 'entity_alphatest'},
+        'textures': {'t%d' % i: t for i, t in enumerate(pecas_tex)},
+        'geometry': {'p%d' % i: g['description']['identifier'] for i, g in enumerate(pecas_geo)},
+        'render_controllers': ['controller.render.olimpo.pedaco'],
+        'animations': {'giro': 'animation.olimpo.pedaco.giro'},
+        'scripts': {'pre_animation': fisica.PRE_PEDACO, 'animate': ['giro']}}}})
+    write(f'{rp}/render_controllers/olimpo.render_controllers.json', {'format_version': '1.10.0', 'render_controllers': rc})
+    # dados para o script saber onde nasce cada pedaço
+    js = os.path.join(os.path.dirname(__file__), '..', 'scripts', 'pedacos_dados.js')
+    with open(js, 'w', encoding='utf-8') as f:
+        f.write('// Gerado por gen/build_rp_entities.py: pedaços de cada monstro (posição em blocos, em relação aos pés).\n')
+        f.write('export const PEDACOS = ' + json.dumps(pecas_dados, ensure_ascii=False) + ';\n')
+    print('pedaços:', len(pecas_geo))
 
 if __name__ == '__main__':
     build(sys.argv[1], sys.argv[2:] or None)

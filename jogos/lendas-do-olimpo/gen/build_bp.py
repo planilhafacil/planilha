@@ -165,6 +165,24 @@ def entities():
     c = boss(nome='Ciclope', c=ranged(walker(base(240, 0.22, 2.0, 4.0, ['ciclope', 'olimpo_chefe', 'monster'], '150')), 'olimpo:pedra', (2.5, 4.0), 22))
     c['minecraft:behavior.nearest_attackable_target'] = {'priority': 2, 'must_see': False, 'reselect_targets': True, 'within_radius': 40, 'entity_types': [{'filters': {'test': 'is_family', 'subject': 'other', 'value': 'player'}, 'max_dist': 48}]}
     E['ciclope'] = entity('ciclope', loot_for('ciclope', c))
+    # pedaço de monstro que voa quando ele morre (física): não apanha, não ataca, some sozinho
+    E['pedaco'] = {'format_version': FV_ENT, 'minecraft:entity': {
+        'description': {'identifier': 'olimpo:pedaco', 'is_spawnable': False, 'is_summonable': True, 'is_experimental': False,
+                        'properties': {'olimpo:peca': {'type': 'int', 'range': [0, 255], 'default': 0, 'client_sync': True},
+                                       'olimpo:tex': {'type': 'int', 'range': [0, 63], 'default': 0, 'client_sync': True},
+                                       'olimpo:escala': {'type': 'float', 'range': [0.1, 4.0], 'default': 1.0, 'client_sync': True}}},
+        'components': {
+            'minecraft:type_family': {'family': ['olimpo_pedaco', 'inanimate']},
+            'minecraft:collision_box': {'width': 0.35, 'height': 0.35},
+            'minecraft:physics': {'has_gravity': True, 'has_collision': True},
+            'minecraft:pushable': {'is_pushable': False, 'is_pushable_by_piston': True},
+            'minecraft:health': {'value': 1, 'max': 1},
+            'minecraft:damage_sensor': {'triggers': [{'cause': 'all', 'deals_damage': 'no'}]},
+            'minecraft:fire_immune': {},
+            'minecraft:breathable': {'breathes_water': True, 'breathes_air': True, 'suffocate_time': -1, 'total_supply': 15},
+            'minecraft:knockback_resistance': {'value': 1.0},
+            'minecraft:conditional_bandwidth_optimization': {},
+        }}}
     # projétil do Ciclope
     E['pedra'] = {'format_version': FV_ENT, 'minecraft:entity': {
         'description': {'identifier': 'olimpo:pedra', 'is_spawnable': False, 'is_summonable': True, 'is_experimental': False},

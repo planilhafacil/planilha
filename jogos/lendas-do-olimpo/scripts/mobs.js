@@ -2,6 +2,7 @@
 // Força média: cada poder tem tempo de recarga e dá um sinal antes (som e partículas).
 import { world, system, EntityDamageCause, EquipmentSlot, GameMode, ItemStack } from '@minecraft/server';
 import { aplicarPoderEspada, PODERES_ESPADA } from './equipamentos.js';
+import { golpe } from './fisica.js';
 
 const PLAYER = 'minecraft:player';
 const sub = (a, b) => ({ x: a.x - b.x, y: a.y - b.y, z: a.z - b.z });
@@ -100,6 +101,7 @@ function centauro(m, s) {
   }
   if (s.coiceEm && t >= s.coiceEm) {
     s.coiceEm = 0; s.coice = t + 100;
+    golpe(m);
     const b = alvo(m, 3.3);
     if (b) {
       hurt(b.p, 3, m);
@@ -188,6 +190,7 @@ function harpia(m, s) {
     if (valid(p)) {
       const d = norm(sub(meio(p), m.location));
       safe(() => { m.clearVelocity(); m.applyImpulse({ x: d.x * 1.1, y: d.y * 1.1, z: d.z * 1.1 }); });
+      golpe(m);
     }
   }
 }
@@ -228,6 +231,7 @@ function feiticeira(m, s) {
   particle(dim, 'minecraft:witchspell_emitter', add(m.location, { x: 0, y: 2.1, z: 0 }));
   if (t < s.feiticoEm) return;
   s.feiticoEm = 0; s.feitico = t + 240 + sorte(80);
+  golpe(m);
   const p = s.feiticoAlvo;
   if (!valid(p)) return;
   const d = len(sub(p.location, m.location));
@@ -260,6 +264,7 @@ function tritao(m, s) {
   s.tridenteEm = 0; s.tridente = t + 120 + sorte(60);
   const p = s.tridenteAlvo;
   if (!valid(p) || len(sub(p.location, m.location)) > 20) return;
+  golpe(m);
   atirar(m, 'minecraft:thrown_trident', meio(p), 1.8, 0, 'olimpo_tridente');
   sound(dim, 'item.trident.throw', m.location, 1, 1);
 }

@@ -134,7 +134,7 @@ confere('nascem 2 pequenos', novos.length === 2 && novos.every((e) => e.hasTag('
 Math.random = () => 0.1;
 world.afterEvents.entityDie.fire({ deadEntity: novos[0], damageSource: { cause: 'entityAttack', damagingEntity: p } });
 Math.random = rnd;
-confere('os pequenos não se dividem', !pega(tipos('spawn')).length);
+confere('os pequenos não se dividem', !pega(tipos('spawn')).filter((x) => x[1] === 'olimpo:filhote_hidra').length);
 limpar();
 
 console.log('Hoplita');

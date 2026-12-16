@@ -190,6 +190,7 @@ PRE_PEDACO = [
     "variable.ax = variable.ax + variable.vx * variable.dt;",
     "variable.az = variable.az + variable.vz * variable.dt;",
 ]
+ESC = "query.property('olimpo:escala') * math.clamp((3.0 - query.life_time) / 0.6, 0, 1)"
 ANIM_PEDACO = {'animation.olimpo.pedaco.giro': {'loop': True, 'bones': {
     'giro': {'rotation': ['variable.ax', 0, 'variable.az']},
-    'root': {'scale': "query.property('olimpo:escala') * math.clamp((3.0 - query.life_time) / 0.6, 0, 1)"}}}}
+    'root': {'scale': [ESC, ESC, ESC]}}}}
