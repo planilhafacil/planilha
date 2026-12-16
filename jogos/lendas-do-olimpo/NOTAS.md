@@ -283,7 +283,14 @@ Detalhes:
 - Só desperta no Altar do Monte do Olimpo e aparece no meio do pátio.
   - Em outro altar, avisa onde fica o do Monte e não gasta a oferenda.
 - Cronos: 600 de vida, uns 5,4 blocos de altura (3 vezes o jogador), golpe de 16.
-  - Visual: barba branca, coroa de raios, túnica com estrelas, foice gigante, ampulheta na mão e um anel de relógio dourado que gira nas costas.
+  - Visual (versão 2, pela imagem que o usuário mandou, só como inspiração, sem copiar o desenho):
+    - cabelo e barba loiros e compridos, com o cabelo caindo por cima da capa;
+    - corpo musculoso, com braceletes de metal com pedras roxas e uma ombreira grande;
+    - capa e saia escuras, pés descalços;
+    - foice com a lâmina comprida e uma pedra roxa na cabeça;
+    - ampulheta presa numa corrente no braço, que balança;
+    - continuam a coroa de raios e o anel de relógio dourado girando nas costas.
+  - O usuário escolheu manter o Cérbero Guardião do tamanho do chefão.
 - Poderes (`scripts/main.js`):
 
   | Poder | Como funciona |

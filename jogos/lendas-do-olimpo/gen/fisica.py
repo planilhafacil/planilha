@@ -83,8 +83,8 @@ CFG['cerbero_amigo'] = dict(CFG['cerbero'], pedacos=[])
 CFG['cerberinho'] = dict(k=0.6, t=1.0, bal={'tail': -0.6}, golpe=('mordida', ['head', 'cabeca_d', 'cabeca_e']), pedacos=[])
 CFG['hades'] = dict(k=0.5, t=0.4, bal={'manto': 0.6, 'barba': 0.5, 'dress': 0.25}, golpe=('braco', 'right_arm'),
                     pedacos=[['head'], ['body'], ['dress'], ['manto'], ['right_arm'], ['left_arm']])
-# Titã Cronos: gigante, inclina pouco; a barba, a capa e a saia balançam; golpe de foice
-CFG['cronos'] = dict(k=0.3, t=0.3, bal={'manto': 0.5, 'barba': 0.45, 'dress': 0.2}, golpe=('foice',),
+# Titã Cronos: gigante, inclina pouco; o cabelo, a barba, a capa, a saia e a ampulheta na corrente balançam; golpe de foice
+CFG['cronos'] = dict(k=0.3, t=0.3, bal={'manto': 0.5, 'barba': 0.45, 'dress': 0.2, 'cabelo': 0.55, 'ampulheta': 0.8}, golpe=('foice',),
                      pedacos=[['head'], ['body'], ['dress'], ['manto'], ['right_arm'], ['left_arm'], ['right_leg'], ['left_leg'], ['anel']])
 for _v in ('satiro', 'satiro_bruto', 'satiro_morto'):
     CFG[_v] = dict(k=1.0, t=1.0, bal={'barba': 0.8, 'cauda': 0.9}, golpe=('braco', 'right_arm'), pedacos=B6)

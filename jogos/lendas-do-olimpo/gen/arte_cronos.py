@@ -76,8 +76,11 @@ T3['chama'] = """
 def icones(outdir):
     os.makedirs(outdir, exist_ok=True)
     I = {}
-    I['foice_cronos'] = draw(T3['foice'], {'3': '#f4f8ff', '4': '#b8c0cc', '5': '#6e4a2a', '6': '#e2b23a', 'o': '#1e1a22'})
-    I['ampulheta_tempo'] = draw(T3['ampulheta'], {'2': '#e2b23a', '3': '#ffd27a', '6': '#bfe4ff', '7': '#e8f6ff', 'o': '#5a3a10'})
+    # mesmas cores do Cronos: metal prateado e pedra roxa
+    I['foice_cronos'] = draw(T3['foice'], {'3': '#f4f8ff', '4': '#b8c0cc', '5': '#4a4458', '6': '#a646ff', 'o': '#1e1a22'})
+    I['foice_cronos'].putpixel((12, 3), (166, 70, 255, 255))
+    I['ampulheta_tempo'] = draw(T3['ampulheta'], {'2': '#a7adbb', '3': '#ffd27a', '6': '#bfe4ff', '7': '#e8f6ff', 'o': '#3a3a48'})
+    for x in (7, 8): I['ampulheta_tempo'].putpixel((x, 2), (166, 70, 255, 255)); I['ampulheta_tempo'].putpixel((x, 13), (166, 70, 255, 255))
     I['dente_cerbero'] = draw(T3['dente'], {'1': '#efe6cc', '3': '#ffffff', '4': '#a8201a', '5': '#6a1010', 'o': '#2a1a12'})
     I['chama_hades'] = draw(T3['chama'], {'1': '#e8fdff', '2': '#4fd6ff', '3': '#1a6ad8', 'o': '#0a1a3a'})
     I['oferenda_tita'] = draw(T['amphora'], {'1': '#2a3a6a', '2': '#1b2546', '3': '#5a6aaa', '4': '#ffcc33'})
