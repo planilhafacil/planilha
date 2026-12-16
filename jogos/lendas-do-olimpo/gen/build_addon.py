@@ -2,7 +2,7 @@
 import json, os, re, sys, uuid, shutil
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-import build_bp, build_bp_nether, build_bp_submundo, build_bp_cronos, build_bp_montarias, build_rp_entities, icons, luz_grega, arte_submundo, arte_cronos, arte_asas
+import build_bp, build_bp_nether, build_bp_submundo, build_bp_cronos, build_bp_montarias, build_rp_entities, icons, luz_grega, arte_submundo, arte_cronos, arte_asas, blocos_gregos
 
 ROOT = os.path.dirname(HERE)
 OUT = os.path.join(ROOT, 'addon')
@@ -217,6 +217,8 @@ def build():
     arte_submundo.blocos(f'{RP}/textures/blocks')
     icons.armor_textures(f'{RP}/textures/models/armor')
     icons.block_textures(f'{RP}/textures/blocks')
+    nb = blocos_gregos.gerar(f'{RP}/textures/blocks')  # Etapa 7: blocos do Minecraft com cara grega
+    print('blocos gregos:', nb, 'texturas')
     icons.pack_icon(f'{RP}/pack_icon.png')
     icons.pack_icon(f'{BP}/pack_icon.png')
     rp_extras(ids)

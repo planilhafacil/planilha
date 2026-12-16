@@ -357,8 +357,26 @@ Como funciona:
 - Não dá para testar aqui o voo de verdade no celular: velocidades em `build_bp_montarias.py` (`flying_speed`)
   e em `scripts/montarias.js` (`MONTARIAS`) podem precisar de ajuste depois do teste do usuário.
 
-### Próximas etapas
-7. Texturas gregas para uns 50 blocos principais.
+### Etapa 7: texturas gregas dos blocos (amostra e estilo aprovados; falta a última olhada)
+O usuário aprovou o estilo da amostra e escolheu "dobro de detalhe" (32x32 em vez de 16x16).
+- `gen/blocos_gregos.py` desenha do zero 71 texturas (56 blocos) com o mesmo nome dos arquivos do Minecraft,
+  em `textures/blocks/`, então elas ficam por cima das normais só enquanto o pacote estiver ligado.
+  - Pedras: calcário, mármore (diorito; o polido tem veios dourados), pórfiro (granito), cipolino (andesito).
+  - Pedra entalhada com a chave grega; arenito com faixa de chave grega; arenito entalhado com ânfora.
+  - Quartzo entalhado: capitel jônico (volutas) e rosácea no topo; pilar de quartzo = coluna com caneluras.
+  - Madeiras: oliveira (carvalho), cipreste (pinheiro), plátano (bétula), cedro (selva), acácia, nogueira (carvalho escuro).
+  - Estante com rolos de pergaminho; vidro com moldura dourada; minérios como pedrinhas de mosaico.
+  - Nether (Tártaro): rachaduras em brasa, areia das almas com máscaras da tragédia, glowstone de âmbar.
+- Todo desenho repete sem costura. `dirt`, `sand` e outros são girados ao acaso pelo jogo (`isotropic`).
+- `grass_side` sai como `.tga`, igual ao do jogo: o alfa 255 marca a parte que o jogo pinta de verde,
+  e a terra fica com alfa 0. `grass_top` é cinza (o bioma pinta). `grass_carried` (inventário) já vem verde.
+- Cada textura tem um `.texture_set.json` próprio (o do jogo aponta para `_mers` de 16x16).
+  O normal é uma cor só (`#0000e1`); o mármore é mais liso (`#000096`).
+  Minérios, glowstone, rachaduras do netherrack, vidro e a rosácea têm um `_mer.png` (metal/brilho/aspereza).
+- Validador: 0 erros e nenhum aviso novo (`val/blocos`).
+- Prévias: `previa/Blocos-Gregos-Amostra.png`, `previa/Blocos-Gregos-Todos.png`.
 
-**Pausa (16/12, tarde):** o usuário pediu para pausar e guardar tudo. Retomar às 18h (Brasília)
-perguntando se pode começar a Etapa 7 (opções: começar, mudar algo antes, ou pular para a 2.0.0).
+### Próximas etapas
+- Versão 2.0.0: mudar `VERSION` para [2, 0, 0] em `gen/build_addon.py`, validar, rodar todos os testes,
+  montar o `.mcaddon` em `pacotes/` e mandar com as instruções (Parte 2 inteira, testada junto).
+- Depois: mini mapa; perguntar sobre "armadura de cada deus".
