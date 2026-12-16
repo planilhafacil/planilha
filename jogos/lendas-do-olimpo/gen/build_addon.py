@@ -2,7 +2,7 @@
 import json, os, re, sys, uuid, shutil
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-import build_bp, build_rp_entities, icons
+import build_bp, build_rp_entities, icons, luz_grega
 
 ROOT = os.path.dirname(HERE)
 OUT = os.path.join(ROOT, 'addon')
@@ -39,7 +39,8 @@ def manifests(U):
         'header': {'name': 'Lendas do Olimpo §7(visual)', 'description': 'Modelos, texturas e sons do Lendas do Olimpo.',
                    'uuid': U['rp_header'], 'version': VERSION, 'min_engine_version': MIN_ENGINE},
         'modules': [{'type': 'resources', 'uuid': U['rp_res'], 'version': VERSION}],
-        'dependencies': [{'uuid': U['bp_header'], 'version': VERSION}]})
+        'dependencies': [{'uuid': U['bp_header'], 'version': VERSION}],
+        'capabilities': ['pbr']})  # avisa que o pacote funciona com os Visuais Vibrantes
 
 # ---------- regras de nascimento: os gregos usam as regras dos vanilla, e os vanilla deixam de nascer ----------
 def load_jsonc(path):
@@ -176,6 +177,7 @@ def build():
     icons.pack_icon(f'{RP}/pack_icon.png')
     icons.pack_icon(f'{BP}/pack_icon.png')
     rp_extras(ids)
+    luz_grega.build(RP)
     os.makedirs(f'{BP}/scripts', exist_ok=True)
     for nome in sorted(os.listdir(os.path.join(ROOT, 'scripts'))):
         if nome.endswith('.js'): shutil.copy(os.path.join(ROOT, 'scripts', nome), f'{BP}/scripts/{nome}')
