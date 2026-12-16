@@ -46,18 +46,18 @@ def centauro():
         l.add([x, 2, z], [3, 11, 3], COAT, 'fur')
         l.add([x, 0, z], [3, 2, 3], '#2a2018', 'flat', inflate=.2)
     to = m.bone('torso', [0, 22, -7.5], 'body')
-    to.add([-4, 21, -10], [8, 11, 5], SKIN, 'flat', decor={'north': [(0, 1, 2, 1, LEATHER), (2, 2, 2, 1, LEATHER), (4, 3, 2, 1, LEATHER), (6, 4, 2, 1, LEATHER), (0, 9, 8, 2, '#3d6b45')]})
+    to.add([-4, 21, -10], [8, 11, 5], SKIN, 'tronco', decor={'north': [(0, 1, 2, 1, LEATHER), (2, 2, 2, 1, LEATHER), (4, 3, 2, 1, LEATHER), (6, 4, 2, 1, LEATHER), (0, 9, 8, 2, '#3d6b45')]})
     to.add([1, 24, -5.2], [3, 9, 3], LEATHER, 'cloth')
     to.add([1.5, 33, -4.7], [2, 2, 2], '#f0ece0', 'feather')
     h = m.bone('head', [0, 32, -7.5], 'torso')
-    h.add([-3.5, 32, -11], [7, 7, 7], SKIN, 'flat', decor={'north': [(1, 3, 2, 1, '#f0f0f0'), (2, 3, 1, 1, '#2b2b55'), (4, 3, 2, 1, '#f0f0f0'), (4, 3, 1, 1, '#2b2b55'), (3, 4, 1, 1, '#b07a50')]})
+    h.add([-3.5, 32, -11], [7, 7, 7], SKIN, 'pele', decor={'north': [(1, 3, 2, 1, '#f0f0f0'), (2, 3, 1, 1, '#2b2b55'), (4, 3, 2, 1, '#f0f0f0'), (4, 3, 1, 1, '#2b2b55'), (3, 4, 1, 1, '#b07a50')]})
     h.add([-3.5, 37, -11], [7, 2, 7], HAIR, 'fur', inflate=.3)
     h.add([-3.5, 33, -4.6], [7, 5, 1], HAIR, 'fur', inflate=.3)
     h.add([-2.5, 31, -11.5], [5, 3, 1], HAIR, 'fur', inflate=.2)
     h.add([-3.5, 36.5, -11], [7, 1, 7], '#4d7a2b', 'feather', inflate=.45)
     for name, x, piv in (('right_arm', -7, -5.5), ('left_arm', 4, 5.5)):
         a = m.bone(name, [piv, 31, -7.5], 'torso')
-        a.add([x, 21, -9], [3, 11, 3], SKIN, 'flat')
+        a.add([x, 21, -9], [3, 11, 3], SKIN, 'pele')
         a.add([x, 21, -9], [3, 3, 3], LEATHER, 'cloth', inflate=.25)
     m.bones[-1].add([5, 13, -12], [1, 17, 1], '#5a3a1e', 'wood')
     m.bones[-1].add([5, 12, -11], [1, 2, 1], '#5a3a1e', 'wood')
@@ -73,15 +73,15 @@ def aracne():
     th = m.bone('thorax', [0, 8, 0], 'root')
     th.add([-4, 5, -5], [8, 6, 9], CH, 'chitin')
     to = m.bone('torso', [0, 11, -3], 'thorax')
-    to.add([-3, 11, -5], [6, 9, 4], SK, 'flat')
+    to.add([-3, 11, -5], [6, 9, 4], SK, 'tronco')
     to.add([-3, 11, -5], [6, 4, 4], '#4a2c5e', 'cloth', inflate=.3)
     h = m.bone('head', [0, 20, -3], 'torso')
-    h.add([-3, 20, -6], [6, 6, 6], SK, 'flat', decor={'north': [(1, 3, 1, 1, '#ff2a2a'), (4, 3, 1, 1, '#ff2a2a'), (2, 2, 1, 1, '#ff2a2a'), (3, 2, 1, 1, '#ff2a2a'), (2, 5, 2, 1, '#3a1d2e')]})
+    h.add([-3, 20, -6], [6, 6, 6], SK, 'pele', decor={'north': [(1, 3, 1, 1, '#ff2a2a'), (4, 3, 1, 1, '#ff2a2a'), (2, 2, 1, 1, '#ff2a2a'), (3, 2, 1, 1, '#ff2a2a'), (2, 5, 2, 1, '#3a1d2e')]})
     h.add([-3, 24, -6], [6, 2, 6], '#16101c', 'fur', inflate=.35)
     h.add([-3, 15, -0.6], [6, 9, 1], '#16101c', 'fur', inflate=.3)
     for name, x in (('right_arm', -5), ('left_arm', 3)):
         a = m.bone(name, [x + 1, 19, -3], 'torso')
-        a.add([x, 12, -4], [2, 8, 2], SK, 'flat')
+        a.add([x, 12, -4], [2, 8, 2], SK, 'pele')
     zs = [-4, -1.5, 1, 3.5]; yaw = [-35, -12, 12, 35]
     for i, z in enumerate(zs):
         for side, sgn in (('r', -1), ('l', 1)):
@@ -139,7 +139,7 @@ def harpia():
     b.add([-3, 8, -2], [6, 8, 4], FE, 'feather', decor={'north': [(1, 1, 4, 4, '#a08870')]})
     b.add([-2, 6, 2], [4, 1, 7], '#5a4636', 'feather')
     h = m.bone('head', [0, 16, 0], 'body')
-    h.add([-3, 16, -3], [6, 6, 6], SK, 'flat', decor={'north': [(1, 2, 1, 1, '#ffd21a'), (4, 2, 1, 1, '#ffd21a'), (2, 4, 2, 1, '#5a1f1f'), (1, 1, 1, 1, '#2b1d14'), (4, 1, 1, 1, '#2b1d14')]})
+    h.add([-3, 16, -3], [6, 6, 6], SK, 'pele', decor={'north': [(1, 2, 1, 1, '#ffd21a'), (4, 2, 1, 1, '#ffd21a'), (2, 4, 2, 1, '#5a1f1f'), (1, 1, 1, 1, '#2b1d14'), (4, 1, 1, 1, '#2b1d14')]})
     h.add([-3, 20, -3], [6, 3, 6], '#2b1d14', 'fur', inflate=.45)
     h.add([-3, 14, 2.6], [6, 7, 1], '#2b1d14', 'fur', inflate=.3)
     rw = m.bone('right_wing', [-3, 15, 1], 'body')
@@ -166,14 +166,14 @@ def feiticeira():
     d = m.bone('dress', [0, 12, 0], 'body')
     d.add([-4.5, 0, -2.5], [9, 12, 5], '#4a2270', 'cloth', decor={'all': [(0, -1, 10, 1, GOLD), (0, -2, 10, 1, '#8a5ab5')]})
     h = m.bone('head', [0, 24, 0], 'body')
-    h.add([-4, 24, -4], [8, 8, 8], SK, 'flat', decor={'north': [(2, 4, 1, 1, '#2f9e44'), (5, 4, 1, 1, '#2f9e44'), (3, 6, 2, 1, '#a8423f'), (0, 0, 8, 2, '#1a1410'), (0, 2, 1, 4, '#1a1410'), (7, 2, 1, 4, '#1a1410')]})
+    h.add([-4, 24, -4], [8, 8, 8], SK, 'pele', decor={'north': [(2, 4, 1, 1, '#2f9e44'), (5, 4, 1, 1, '#2f9e44'), (3, 6, 2, 1, '#a8423f'), (0, 0, 8, 2, '#1a1410'), (0, 2, 1, 4, '#1a1410'), (7, 2, 1, 4, '#1a1410')]})
     h.add([-4, 30, -4], [8, 2, 8], '#1a1410', 'fur', inflate=.3)
     h.add([-4, 14, 3.6], [8, 16, 1], '#1a1410', 'fur', inflate=.3)
     h.add([-4, 29, -4], [8, 1, 8], GOLD, 'metal', inflate=.55, decor={'north': [(3, 0, 2, 1, '#2ad06a')]})
     for name, x, piv in (('right_arm', -7, -5), ('left_arm', 4, 5)):
         a = m.bone(name, [piv, 22, 0], 'body')
         a.add([x, 14, -1.5], [3, 9, 3], PU, 'cloth')
-        a.add([x, 11, -1.5], [3, 3, 3], SK, 'flat')
+        a.add([x, 11, -1.5], [3, 3, 3], SK, 'pele')
     st = m.bones[-2]
     st.add([-6, 0, -4.5], [1, 25, 1], '#5a3d22', 'wood')
     st.add([-7, 25, -5.5], [3, 3, 3], '#3dff8a', 'glow')
@@ -273,10 +273,10 @@ def medusa():
     t4.add([-1, 0, 37], [2, 2, 4], '#2e5226', 'scales')
     b = m.bone('body', [0, 8, 2], 'root')
     b.add([-5, 8, -1], [10, 6, 7], SC, 'scales')
-    b.add([-4.5, 14, -0.5], [9, 12, 6], SK, 'flat')
+    b.add([-4.5, 14, -0.5], [9, 12, 6], SK, 'tronco')
     b.add([-4.5, 18, -0.5], [9, 8, 6], '#c08a3e', 'metal', inflate=.3, decor={'north': [(3, 2, 3, 3, '#7a2a2a')]})
     h = m.bone('head', [0, 26, 2.5], 'body')
-    h.add([-4, 26, -1.5], [8, 8, 8], SK, 'flat', decor={'north': [(1, 3, 2, 2, '#fff23a'), (5, 3, 2, 2, '#fff23a'), (2, 3, 1, 2, '#1a1a00'), (5, 3, 1, 2, '#1a1a00'), (3, 6, 2, 1, '#3d1a1a'), (3, 7, 1, 1, '#f0f0f0'), (4, 7, 1, 1, '#f0f0f0')]})
+    h.add([-4, 26, -1.5], [8, 8, 8], SK, 'pele', decor={'north': [(1, 3, 2, 2, '#fff23a'), (5, 3, 2, 2, '#fff23a'), (2, 3, 1, 2, '#1a1a00'), (5, 3, 1, 2, '#1a1a00'), (3, 6, 2, 1, '#3d1a1a'), (3, 7, 1, 1, '#f0f0f0'), (4, 7, 1, 1, '#f0f0f0')]})
     cobras = [(-3, 34, 0, [-20, 0, -25]), (0, 34, 1, [-35, 0, 0]), (3, 34, 0, [-20, 0, 25]), (-4, 30, 4, [-30, 0, -50]), (4, 30, 4, [-30, 0, 50]),
               (-2, 33, 5, [-50, 0, -15]), (2, 33, 5, [-50, 0, 15]), (0, 31, 6.5, [-75, 0, 0])]
     for i, (x, y, z, rot) in enumerate(cobras):
@@ -285,7 +285,7 @@ def medusa():
         c.add([x - 1, y + 5, z - 2], [2, 2, 3], '#2f5f22', 'scales', decor={'north': [(0, 0, 1, 1, '#ff2020'), (1, 0, 1, 1, '#ff2020')]})
     for name, x, piv in (('right_arm', -7.5, -5.5), ('left_arm', 4.5, 5.5)):
         a = m.bone(name, [piv, 25, 2.5], 'body')
-        a.add([x, 14, 1], [3, 11, 3], SK, 'flat')
+        a.add([x, 14, 1], [3, 11, 3], SK, 'pele')
         a.add([x, 16, 1], [3, 1, 3], GOLD, 'metal', inflate=.25)
     return m, {'walk': 'medusa'}
 
@@ -325,22 +325,22 @@ def ciclope():
     SK = '#b39a7c'
     m.bone('root', [0, 0, 0])
     b = m.bone('body', [0, 30, 0], 'root')
-    b.add([-10, 30, -6], [20, 20, 12], SK, 'flat', decor={'north': [(5, 6, 10, 10, '#a68b6c')]})
+    b.add([-10, 30, -6], [20, 20, 12], SK, 'tronco')
     b.add([-10, 24, -6], [20, 8, 12], '#6e4b2c', 'fur', inflate=.4)
     b.add([-10, 30, -6], [20, 2, 12], '#3e2a18', 'cloth', inflate=.6)
     h = m.bone('head', [0, 50, 0], 'body')
-    h.add([-7, 50, -7], [14, 14, 14], SK, 'flat', decor={'north': [(2, 3, 10, 1, '#3a2a1a'), (3, 4, 8, 5, '#f4f0e6'), (5, 5, 4, 3, '#2f6fd0'), (6, 6, 2, 1, '#101010'), (6, 9, 2, 2, '#9e8468'), (4, 11, 6, 1, '#4a2a20'), (5, 12, 1, 1, '#efe6cc'), (8, 12, 1, 1, '#efe6cc')]})
+    h.add([-7, 50, -7], [14, 14, 14], SK, 'pele', decor={'north': [(2, 3, 10, 1, '#3a2a1a'), (3, 4, 8, 5, '#f4f0e6'), (5, 5, 4, 3, '#2f6fd0'), (6, 6, 2, 1, '#101010'), (6, 9, 2, 2, '#9e8468'), (4, 11, 6, 1, '#4a2a20'), (5, 12, 1, 1, '#efe6cc'), (8, 12, 1, 1, '#efe6cc')]})
     h.add([-2, 64, -2], [4, 2, 4], '#3a2a1a', 'fur')
-    h.add([-8, 55, -1], [1, 4, 3], SK, 'flat')
-    h.add([7, 55, -1], [1, 4, 3], SK, 'flat')
+    h.add([-8, 55, -1], [1, 4, 3], SK, 'pele')
+    h.add([7, 55, -1], [1, 4, 3], SK, 'pele')
     for name, x, piv in (('right_arm', -17, -12), ('left_arm', 10, 12)):
         a = m.bone(name, [piv, 48, 0], 'body')
-        a.add([x, 25, -4], [7, 23, 8], SK, 'flat')
+        a.add([x, 25, -4], [7, 23, 8], SK, 'pele')
         a.add([x, 20, -4], [7, 5, 8], '#9e8468', 'flat')
         a.add([x, 40, -4], [7, 3, 8], '#6e4b2c', 'fur', inflate=.3)
     for name, x in (('right_leg', -10), ('left_leg', 1)):
         l = m.bone(name, [x + 4.5, 26, 0], 'body')
-        l.add([x, 3, -5], [9, 23, 10], SK, 'flat')
+        l.add([x, 3, -5], [9, 23, 10], SK, 'pele')
         l.add([x, 0, -5], [9, 3, 10], LEATHER, 'cloth', inflate=.3)
     return m, {'walk': 'biped'}
 
