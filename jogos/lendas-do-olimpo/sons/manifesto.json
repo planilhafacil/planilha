@@ -1134,5 +1134,76 @@
    "cerbero_amigo/fogo1"
   ],
   "chefe": false
+ },
+ "mob.olimpo.cronos.ambient": {
+  "arquivos": [
+   "cronos/ambient1",
+   "cronos/ambient2",
+   "cronos/ambient3"
+  ],
+  "chefe": true
+ },
+ "mob.olimpo.cronos.hurt": {
+  "arquivos": [
+   "cronos/hurt1",
+   "cronos/hurt2"
+  ],
+  "chefe": true
+ },
+ "mob.olimpo.cronos.death": {
+  "arquivos": [
+   "cronos/death1"
+  ],
+  "chefe": true
+ },
+ "mob.olimpo.cronos.step": {
+  "arquivos": [
+   "cronos/step1",
+   "cronos/step2"
+  ],
+  "chefe": true
+ },
+ "mob.olimpo.cronos.grito": {
+  "arquivos": [
+   "cronos/grito1"
+  ],
+  "chefe": true
+ },
+ "mob.olimpo.cronos.ataque": {
+  "arquivos": [
+   "cronos/ataque1",
+   "cronos/ataque2"
+  ],
+  "chefe": true
+ },
+ "mob.olimpo.cronos.tique": {
+  "arquivos": [
+   "cronos/tique1"
+  ],
+  "chefe": true
+ },
+ "mob.olimpo.cronos.parar": {
+  "arquivos": [
+   "cronos/parar1"
+  ],
+  "chefe": true
+ },
+ "mob.olimpo.cronos.volta": {
+  "arquivos": [
+   "cronos/volta1"
+  ],
+  "chefe": true
+ },
+ "mob.olimpo.cronos.giro": {
+  "arquivos": [
+   "cronos/giro1"
+  ],
+  "chefe": true
+ },
+ "mob.olimpo.cronos.areia": {
+  "arquivos": [
+   "cronos/areia1"
+  ],
+  "chefe": true
  }
 }

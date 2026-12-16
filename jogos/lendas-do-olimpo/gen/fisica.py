@@ -83,6 +83,9 @@ CFG['cerbero_amigo'] = dict(CFG['cerbero'], pedacos=[])
 CFG['cerberinho'] = dict(k=0.6, t=1.0, bal={'tail': -0.6}, golpe=('mordida', ['head', 'cabeca_d', 'cabeca_e']), pedacos=[])
 CFG['hades'] = dict(k=0.5, t=0.4, bal={'manto': 0.6, 'barba': 0.5, 'dress': 0.25}, golpe=('braco', 'right_arm'),
                     pedacos=[['head'], ['body'], ['dress'], ['manto'], ['right_arm'], ['left_arm']])
+# Titã Cronos: gigante, inclina pouco; a barba, a capa e a saia balançam; golpe de foice
+CFG['cronos'] = dict(k=0.3, t=0.3, bal={'manto': 0.5, 'barba': 0.45, 'dress': 0.2}, golpe=('foice',),
+                     pedacos=[['head'], ['body'], ['dress'], ['manto'], ['right_arm'], ['left_arm'], ['right_leg'], ['left_leg'], ['anel']])
 for _v in ('satiro', 'satiro_bruto', 'satiro_morto'):
     CFG[_v] = dict(k=1.0, t=1.0, bal={'barba': 0.8, 'cauda': 0.9}, golpe=('braco', 'right_arm'), pedacos=B6)
 CFG['javali_morto'] = dict(CFG['javali'])
@@ -116,6 +119,11 @@ def anim_golpe(mid, cfg, names):
         b['right_arm'] = {'rotation': _kf((0, (0, 0, 0)), (0.12, (-135, 0, -10)), (0.4, (-110, 0, -10)), (0.65, (0, 0, 0)))}
         b['left_arm'] = {'rotation': _kf((0, (0, 0, 0)), (0.12, (-135, 0, 10)), (0.4, (-110, 0, 10)), (0.65, (0, 0, 0)))}
         dur = 0.65
+    elif tipo == 'foice':
+        # levanta a foice por cima do ombro e corta na diagonal, girando o corpo
+        b['right_arm'] = {'rotation': _kf((0, (0, 0, 0)), (0.18, (-150, 0, 25)), (0.36, (-20, 0, -25)), (0.8, (0, 0, 0)))}
+        b['body'] = {'rotation': _kf((0, (0, 0, 0)), (0.18, (-4, 18, 0)), (0.36, (6, -16, 0)), (0.8, (0, 0, 0)))}
+        dur = 0.8
     elif tipo == 'chifrada':
         b['head'] = {'rotation': _kf((0, (0, 0, 0)), (0.12, (22, 0, 0)), (0.26, (-38, 0, 0)), (0.5, (0, 0, 0)))}
         b['body'] = {'rotation': _kf((0, (0, 0, 0)), (0.12, (4, 0, 0)), (0.26, (-6, 0, 0)), (0.5, (0, 0, 0)))}

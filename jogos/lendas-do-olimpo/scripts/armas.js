@@ -1,6 +1,7 @@
 // Lendas do Olimpo — poderes especiais das armas dos chefões.
 // Machado do Minotauro: Onda de Terra. Martelo do Ciclope: Terremoto.
 // Arco da Hidra: nuvem de veneno onde a flecha cai. Égide: Reflexo de Atena.
+// Foice de Cronos: deixa lento e, agachado, congela os monstros em volta. Ampulheta do Tempo: troca dia e noite.
 import { world, system, EntityDamageCause, EquipmentSlot } from '@minecraft/server';
 
 const add = (a, b) => ({ x: a.x + b.x, y: a.y + b.y, z: a.z + b.z });
@@ -104,6 +105,61 @@ export function terremoto(p) {
   safe(() => p.onScreenDisplay.setActionBar(n ? `§eTerremoto! ${n} monstro(s) jogados longe.` : '§eTerremoto!'));
 }
 
+// ------------------------------------------------------------------ Foice de Cronos: o tempo para
+/** cada golpe deixa o inimigo bem lento; agachado, congela os monstros em volta por 3 s (recarga 20 s) */
+export function golpeFoice(p, alvo) {
+  if (!valid(alvo)) return;
+  eff(alvo, 'slowness', 60, chefe(alvo) ? 1 : 3);
+  particle(alvo.dimension, 'minecraft:falling_dust_sand_particle', add(alvo.location, { x: 0, y: 1, z: 0 }));
+  if (!safe(() => p.isSneaking)) return;
+  if (!pronto(p, 'tempo', 400, 'olimpo_tempo')) return;
+  congelarEmVolta(p);
+}
+
+function congelarEmVolta(p) {
+  const dim = p.dimension;
+  const c = { ...p.location };
+  sound(dim, 'block.bell.hit', c, 1, 0.5);
+  for (const r of [2, 4, 6]) {
+    for (let a = 0; a < 360; a += 360 / (r * 4)) {
+      const t = (a * Math.PI) / 180;
+      particle(dim, 'minecraft:totem_particle', add(c, { x: Math.cos(t) * r, y: 0.3, z: Math.sin(t) * r }));
+    }
+  }
+  let n = 0;
+  for (const m of monstros(dim, c, 6)) {
+    n++;
+    if (chefe(m)) { eff(m, 'slowness', 60, 2); continue; } // os chefões só ficam lentos
+    eff(m, 'slowness', 60, 10, false);
+    eff(m, 'weakness', 60, 10, false);
+    const onde = { ...m.location };
+    let k = 0;
+    const id = system.runInterval(() => {
+      k++;
+      if (!valid(m) || k > 30) { system.clearRun(id); return; }
+      safe(() => m.teleport(onde));
+      if (k % 5 === 0) particle(dim, 'minecraft:falling_dust_sand_particle', add(onde, { x: 0, y: 1.5, z: 0 }));
+    }, 2);
+  }
+  safe(() => p.onScreenDisplay.setActionBar(n ? `§6O tempo parou! ${n} monstro(s) congelado(s) por 3s.` : '§6O tempo parou!'));
+}
+
+// ------------------------------------------------------------------ Ampulheta do Tempo: troca o dia pela noite (e a noite pelo dia)
+export function usarAmpulheta(p) {
+  if (!pronto(p, 'ampulheta', 6000, 'olimpo_ampulheta')) return;
+  const t = world.getTimeOfDay();
+  const eraDia = t < 12500 || t >= 23000;
+  world.setTimeOfDay(eraDia ? 13000 : 1000);
+  const dim = p.dimension;
+  sound(dim, 'block.bell.hit', p.location, 1, eraDia ? 0.6 : 1.2);
+  for (let i = 0; i < 20; i++) {
+    const a = i * 0.6;
+    particle(dim, 'minecraft:totem_particle', add(p.location, { x: Math.cos(a) * 1.2, y: i * 0.12, z: Math.sin(a) * 1.2 }));
+  }
+  const msg = eraDia ? '§9A Ampulheta do Tempo trouxe a noite.' : '§eA Ampulheta do Tempo trouxe o dia.';
+  for (const q of world.getAllPlayers()) safe(() => q.onScreenDisplay.setActionBar(msg));
+}
+
 // ------------------------------------------------------------------ Arco da Hidra: nuvem de veneno
 function nuvemDeVeneno(dim, loc, dono) {
   sound(dim, 'random.fizz', loc, 0.6, 0.7);
@@ -146,6 +202,8 @@ world.afterEvents.entityHurt.subscribe((ev) => {
 const DICAS = {
   'olimpo:machado_duplo': '§6Machado Duplo do Minotauro: §fuse (como uma relíquia) para soltar a §6Onda de Terra§f, que joga os monstros para a frente. Recarga 12s.',
   'olimpo:martelo_ciclope': '§6Martelo do Ciclope: §fuse para dar um §6Terremoto§f que joga longe os monstros em volta. Recarga 15s.',
+  'olimpo:foice_cronos': '§6Foice de Cronos: §fcada golpe deixa o inimigo bem lento. §6Agache e golpeie§f para parar o tempo: os monstros em volta ficam congelados por 3s. Recarga 20s.',
+  'olimpo:ampulheta_tempo': '§6Ampulheta do Tempo: §fuse para trocar o dia pela noite (ou a noite pelo dia). Recarga 5 minutos.',
 };
 system.runInterval(() => {
   for (const p of world.getAllPlayers()) {

@@ -72,7 +72,7 @@ export class Player extends Entity {
 const within = (e, o) => { if (o.location && o.maxDistance !== undefined) { const d = Math.hypot(e.location.x - o.location.x, e.location.y - o.location.y, e.location.z - o.location.z); if (d > o.maxDistance) return false; }
   if (o.type && e.typeId !== o.type) return false; if (o.tags && !o.tags.every((t) => e.tags && e.tags.has(t))) return false; if (o.families && !o.families.every((f) => (e.families || []).includes(f))) return false;
   if (o.excludeTypes && o.excludeTypes.includes(e.typeId)) return false; if (o.excludeGameModes && e.mode && o.excludeGameModes.includes(e.mode)) return false; return true; };
-const FAM = { 'olimpo:cerbero': ['cerbero', 'olimpo_chefe', 'monster', 'mob'], 'olimpo:hades': ['hades', 'olimpo_chefe', 'monster', 'mob'], 'olimpo:guerreiro_tartaro': ['guerreiro_tartaro', 'undead', 'monster', 'mob'], 'olimpo:cerberinho': ['cerberinho', 'olimpo_bicho', 'mob'], 'olimpo:cerbero_amigo': ['cerbero_amigo', 'olimpo_bicho', 'mob'], 'olimpo:minotauro': ['minotauro', 'olimpo_chefe', 'monster', 'mob'], 'olimpo:medusa': ['medusa', 'olimpo_chefe', 'monster', 'mob'], 'olimpo:hidra': ['hidra', 'olimpo_chefe', 'monster', 'mob'], 'olimpo:ciclope': ['ciclope', 'olimpo_chefe', 'monster', 'mob'] };
+const FAM = { 'olimpo:cronos': ['cronos', 'olimpo_chefe', 'monster', 'mob'], 'olimpo:cerbero': ['cerbero', 'olimpo_chefe', 'monster', 'mob'], 'olimpo:hades': ['hades', 'olimpo_chefe', 'monster', 'mob'], 'olimpo:guerreiro_tartaro': ['guerreiro_tartaro', 'undead', 'monster', 'mob'], 'olimpo:cerberinho': ['cerberinho', 'olimpo_bicho', 'mob'], 'olimpo:cerbero_amigo': ['cerbero_amigo', 'olimpo_bicho', 'mob'], 'olimpo:minotauro': ['minotauro', 'olimpo_chefe', 'monster', 'mob'], 'olimpo:medusa': ['medusa', 'olimpo_chefe', 'monster', 'mob'], 'olimpo:hidra': ['hidra', 'olimpo_chefe', 'monster', 'mob'], 'olimpo:ciclope': ['ciclope', 'olimpo_chefe', 'monster', 'mob'] };
 export const dim = {
   id: 'minecraft:overworld',
   getBlock: (l) => block(dim, l), getTopmostBlock: (l) => { for (let y = 200; y > 40; y--) { const b = block(dim, { x: l.x, y, z: l.z }); if (!b.isAir) return b; } },
@@ -89,6 +89,7 @@ export const wdyn = {};
 export const TA = { criadas: 0, max: 0 };
 const areas = new Map();
 export const world = {
+  hora: 6000, getTimeOfDay() { return this.hora; }, setTimeOfDay(h) { this.hora = h; LOG.push(['hora', h]); },
   beforeEvents: evs(['entityHurt', 'effectAdd', 'explosion', 'playerInteractWithEntity']),
   afterEvents: evs(['playerSpawn', 'worldLoad', 'playerLeave', 'entitySpawn', 'entityHurt', 'entityDie', 'projectileHitEntity', 'playerButtonInput', 'entityRemove', 'projectileHitBlock', 'playerDimensionChange']),
   getAllPlayers: () => ENTS.filter((e) => e instanceof Player), getDimension: (id) => (id === 'overworld' ? dim : { getEntities: () => [] }),

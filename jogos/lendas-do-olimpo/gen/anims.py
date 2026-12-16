@@ -92,6 +92,17 @@ def anims_for(mid, spec, bone_names):
             idle[cb] = {'rotation': ['math.sin(query.life_time * 130 + %d) * 7' % (i * 120), 'math.sin(query.life_time * 45 + %d) * 12 * %d' % (i * 90, sg), 0]}
     if spec.get('chama'):
         idle[spec['chama']] = {'scale': ['1 + math.sin(query.life_time * 900) * 0.08', '1 + math.sin(query.life_time * 700 + 40) * 0.15', '1 + math.sin(query.life_time * 900) * 0.08']}
+    if spec.get('gira'):
+        # partes que giram sem parar (o anel de relógio do Cronos): eixo e graus por segundo
+        for osso, (eixo, vel) in spec['gira'].items():
+            rot = [0, 0, 0]
+            rot['xyz'.index(eixo)] = 'query.life_time * %g' % vel
+            idle[osso] = {'rotation': rot}
+    if spec.get('ritmo'):
+        # gigantes: passos mais lentos (a perna demora mais para ir e voltar a cada bloco andado)
+        for v in walk.values():
+            v['rotation'] = [r.replace(W, 'query.anim_time * %g' % round(38.17 * spec['ritmo'], 2)).replace(') * 40', ') * 26').replace(') * -40', ') * -26')
+                             if isinstance(r, str) else r for r in v['rotation']]
     out = {}
     if spec.get('senta'):
         # sentado (bichinho): patas de trás dobradas e o corpo inclinado para trás

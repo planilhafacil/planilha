@@ -7,14 +7,14 @@ NAMES = {'hoplita': 'Hoplita Amaldiçoado', 'centauro': 'Centauro', 'aracne': 'A
          'furia': 'Fúria', 'alma_penada': 'Alma Penada', 'guerreiro_tartaro': 'Guerreiro do Tártaro', 'salamandra': 'Salamandra de Lava',
          'satiro': 'Sátiro do Submundo', 'satiro_bruto': 'Sátiro Bruto', 'satiro_morto': 'Sátiro Amaldiçoado',
          'javali': 'Javali de Erimanto', 'javali_morto': 'Javali Amaldiçoado',
-         'cerbero': 'Cérbero', 'hades': 'Hades', 'cerberinho': 'Filhote de Cérbero', 'cerbero_amigo': 'Cérbero Guardião'}
+         'cerbero': 'Cérbero', 'hades': 'Hades', 'cerberinho': 'Filhote de Cérbero', 'cerbero_amigo': 'Cérbero Guardião', 'cronos': 'Titã Cronos'}
 SUBS = {'hoplita': 'no lugar do zumbi', 'centauro': 'no lugar do esqueleto', 'aracne': 'no lugar da aranha', 'automato': 'no lugar do creeper',
         'sombra': 'no lugar do enderman', 'harpia': 'no lugar do phantom', 'feiticeira': 'no lugar da bruxa', 'tritao': 'no lugar do afogado',
         'filhote_hidra': 'no lugar do slime', 'minotauro': 'chefão', 'medusa': 'chefão', 'hidra': 'chefão', 'ciclope': 'chefão',
         'furia': 'no lugar do blaze', 'alma_penada': 'no lugar do ghast', 'guerreiro_tartaro': 'no lugar do esqueleto wither',
         'salamandra': 'no lugar do cubo de magma', 'satiro': 'no lugar do piglin', 'satiro_bruto': 'no lugar do piglin bruto',
         'satiro_morto': 'no lugar do piglin zumbi', 'javali': 'no lugar do hoglin', 'javali_morto': 'no lugar do zoglin',
-        'cerbero': 'chefão do Submundo', 'hades': 'chefão do Submundo', 'cerberinho': 'seu bichinho', 'cerbero_amigo': 'o filhote crescido'}
+        'cerbero': 'chefão do Submundo', 'hades': 'chefão do Submundo', 'cerberinho': 'seu bichinho', 'cerbero_amigo': 'o filhote crescido', 'cronos': 'chefão final'}
 D = {}
 for mid in NAMES:
     g = f'{rp}/models/entity/olimpo_{mid}.geo.json'

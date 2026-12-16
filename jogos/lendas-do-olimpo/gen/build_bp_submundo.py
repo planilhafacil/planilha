@@ -50,8 +50,11 @@ def entidades():
 def loots():
     return {
         # os dois prêmios sempre caem (100%), mais um pouco de ouro de volta
-        'cerbero': {'pools': [pool([item('olimpo:coleira_cerbero')]), pool([item('olimpo:filhote_cerbero')]), pool([item('minecraft:gold_ingot', 3, 6)])]},
-        'hades': {'pools': [pool([item('olimpo:elmo_hades')]), pool([item('olimpo:coroa_submundo')]), pool([item('minecraft:gold_ingot', 6, 12)]),
+        # o Dente e a Chama são para a Oferenda do Titã (Cronos)
+        'cerbero': {'pools': [pool([item('olimpo:coleira_cerbero')]), pool([item('olimpo:filhote_cerbero')]), pool([item('olimpo:dente_cerbero')]),
+                              pool([item('minecraft:gold_ingot', 3, 6)])]},
+        'hades': {'pools': [pool([item('olimpo:elmo_hades')]), pool([item('olimpo:coroa_submundo')]), pool([item('olimpo:chama_hades')]),
+                            pool([item('minecraft:gold_ingot', 6, 12)]),
                             pool([item('minecraft:netherite_scrap', 1, 2)])]},
     }
 

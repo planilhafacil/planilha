@@ -4,7 +4,8 @@ sys.path.insert(0, os.path.dirname(__file__))
 from models import ALL as _BASE
 from models_nether import ALL_NETHER
 from models_submundo import ALL_SUBMUNDO
-ALL = {**_BASE, **ALL_NETHER, **ALL_SUBMUNDO}
+from models_cronos import ALL_CRONOS
+ALL = {**_BASE, **ALL_NETHER, **ALL_SUBMUNDO, **ALL_CRONOS}
 from anims import anims_for
 import fisica
 
@@ -18,6 +19,7 @@ EGG = {
     'salamandra': ('#2a1a14', '#ffb020'), 'satiro': ('#b0644a', '#4a2a1a'), 'satiro_bruto': ('#8a4a36', '#b5813f'),
     'satiro_morto': ('#7d8a6a', '#4a4a3a'), 'javali': ('#4a2e1e', '#efe6cf'), 'javali_morto': ('#6a6e52', '#c8c0a8'),
     'cerbero': ('#1e1a18', '#ff3020'), 'hades': ('#1a1424', '#4fd6ff'), 'cerberinho': ('#3a2018', '#ff7a1a'), 'cerbero_amigo': ('#2c2422', '#a8201a'),
+    'cronos': ('#1b2546', '#ffcc33'),
 }
 
 def write(path, obj):

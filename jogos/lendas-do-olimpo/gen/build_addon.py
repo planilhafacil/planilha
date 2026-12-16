@@ -2,7 +2,7 @@
 import json, os, re, sys, uuid, shutil
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-import build_bp, build_bp_nether, build_bp_submundo, build_rp_entities, icons, luz_grega, arte_submundo
+import build_bp, build_bp_nether, build_bp_submundo, build_bp_cronos, build_rp_entities, icons, luz_grega, arte_submundo, arte_cronos
 
 ROOT = os.path.dirname(HERE)
 OUT = os.path.join(ROOT, 'addon')
@@ -99,7 +99,8 @@ NAMES = {
     'furia': 'Fúria', 'alma_penada': 'Alma Penada', 'guerreiro_tartaro': 'Guerreiro do Tártaro', 'salamandra': 'Salamandra de Lava',
     'satiro': 'Sátiro do Submundo', 'satiro_bruto': 'Sátiro Bruto', 'satiro_morto': 'Sátiro Amaldiçoado',
     'javali': 'Javali de Erimanto', 'javali_morto': 'Javali Amaldiçoado',
-    'cerbero': 'Cérbero', 'hades': 'Hades', 'cerberinho': 'Filhote de Cérbero', 'cerbero_amigo': 'Cérbero Guardião'}
+    'cerbero': 'Cérbero', 'hades': 'Hades', 'cerberinho': 'Filhote de Cérbero', 'cerbero_amigo': 'Cérbero Guardião',
+    'cronos': 'Titã Cronos'}
 
 # Sons próprios (feitos do zero por gen/sons.py e guardados em olimpo/sons/).
 # Eventos normais do jogo -> nosso som; os outros (ataque, grito...) são tocados pelos scripts.
@@ -197,10 +198,12 @@ def build():
     build_bp.build(BP)
     build_bp_nether.build(BP)
     build_bp_submundo.build(BP)
+    build_bp_cronos.build(BP)
     spawn_rules()
     build_rp_entities.build(RP)
     ids = icons.icons(f'{RP}/textures/items')
     ids += arte_submundo.icones(f'{RP}/textures/items')
+    ids += arte_cronos.icones(f'{RP}/textures/items')
     arte_submundo.armaduras(f'{RP}/textures/models/armor')
     arte_submundo.blocos(f'{RP}/textures/blocks')
     icons.armor_textures(f'{RP}/textures/models/armor')

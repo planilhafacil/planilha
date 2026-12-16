@@ -217,7 +217,7 @@ O usuário pediu para não gerar versão de teste no meio: "testo tudo junto".
 - Teste: `teste/test_nether.mjs` (25 ok).
 - Prévias: `previa/Monstros-do-Nether.png` e `previa/Sons-do-Nether.mp3`.
 
-### Etapa 4: Templo do Submundo, Cérbero e Hades (pronta, falta o usuário aprovar)
+### Etapa 4: Templo do Submundo, Cérbero e Hades (aprovada)
 - Templo (`scripts/submundo.js`):
   - nasce sozinho perto do jogador na primeira vez que ele entra no Nether, a uns 22–26 blocos;
   - aparece uma mensagem com as coordenadas;
@@ -269,7 +269,45 @@ O usuário pediu para não gerar versão de teste no meio: "testo tudo junto".
 - Ver o templo: `teste/preview_submundo.mjs` gera os dados para `viewer/templo_sub.html`.
 - Prévias: `previa/Submundo.png` e `previa/Sons-do-Submundo.mp3`.
 
+### Etapa 5: Titã Cronos (pronta, falta o usuário aprovar)
+O usuário escolheu (todas as recomendadas):
+- oferenda com 1 item de cada chefão;
+- chamar no Altar do Monte do Olimpo;
+- titã gigante do tempo;
+- drops: Foice de Cronos e Ampulheta do Tempo.
+
+Detalhes:
+- Oferenda do Titã (mesa de trabalho, sem forma), com 1 item de cada chefão:
+  - Chifre do Minotauro, Cabeça da Medusa, Escama da Hidra, Olho do Ciclope;
+  - Dente do Cérbero e Chama de Hades: drops novos, 100%, que vêm além dos prêmios deles.
+- Só desperta no Altar do Monte do Olimpo e aparece no meio do pátio.
+  - Em outro altar, avisa onde fica o do Monte e não gasta a oferenda.
+- Cronos: 600 de vida, uns 5,4 blocos de altura (3 vezes o jogador), golpe de 16.
+  - Visual: barba branca, coroa de raios, túnica com estrelas, foice gigante, ampulheta na mão e um anel de relógio dourado que gira nas costas.
+- Poderes (`scripts/main.js`):
+
+  | Poder | Como funciona |
+  |---|---|
+  | Parar o tempo | avisa com tique-taque; quem estiver a até 20 blocos fica parado 2 s (2,5 s na fúria), usando o mesmo travamento da Medusa |
+  | Giro da foice | de perto: 10 de dano e empurrão em volta, e ele gira o corpo |
+  | Areia do tempo | de longe: marcas douradas em volta do jogador; depois de ~1,5 s caem e dão 7 de dano e lentidão |
+  | Volta no tempo | uma vez, com 30% de vida: volta para onde estava uns 8 s antes e recupera a vida (60–75%) |
+
+- Prêmios (`scripts/armas.js`):
+  - Foice de Cronos: 13 de dano, conserta com Adamante, e cada golpe deixa o inimigo bem lento;
+    - agachado e golpeando, congela os monstros em volta por 3 s (os chefões só ficam lentos);
+    - recarga de 20 s.
+  - Ampulheta do Tempo: usar troca o dia pela noite (ou a noite pelo dia); recarga de 5 minutos.
+- Arquivos novos:
+  - `gen/models_cronos.py`, `gen/build_bp_cronos.py`, `gen/arte_cronos.py`.
+- Sons novos: tique-taque, sino do tempo, volta no tempo (som tocado ao contrário), giro e areia.
+- Animações novas em `gen/anims.py`:
+  - `gira`: partes que giram sem parar;
+  - `ritmo`: passos mais lentos para gigantes.
+  - O golpe novo `foice` fica em `gen/fisica.py`.
+- Teste: `teste/test_cronos.mjs` (43 ok).
+- Prévias: `previa/Cronos.png` e `previa/Sons-do-Cronos.mp3`.
+
 ### Próximas etapas
-5. Titã Cronos: oferenda feita com os itens dos chefões.
 6. Asas de Pégaso e as montarias Pégaso, Grifo e Hipocampo.
 7. Texturas gregas para uns 50 blocos principais.

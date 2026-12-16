@@ -7,7 +7,7 @@ import {
 import { planejarMonte, colunasNecessarias } from './templo.js';
 import './mobs.js'; // poderes dos monstros comuns
 import './equipamentos.js'; // espadas de poder, anéis e bônus das armaduras
-import { ondaDeTerra, terremoto } from './armas.js'; // poderes especiais das armas dos chefões
+import { ondaDeTerra, terremoto, golpeFoice, usarAmpulheta } from './armas.js'; // poderes especiais das armas dos chefões
 import { golpe, somMob } from './fisica.js'; // física: golpes, empurrões e pedaços ao morrer
 import { ganchos } from './submundo.js'; // Templo do Submundo, Cérbero, Hades e os prêmios deles
 
@@ -919,9 +919,10 @@ const OFERENDAS = {
   'olimpo:oferenda_pedra': { boss: 'olimpo:medusa', msg: 'A Medusa foi chamada!' },
   'olimpo:oferenda_pantano': { boss: 'olimpo:hidra', msg: 'A Hidra de Lerna foi chamada!' },
   'olimpo:oferenda_forja': { boss: 'olimpo:ciclope', msg: 'O Ciclope foi chamado!' },
+  'olimpo:oferenda_tita': { boss: 'olimpo:cronos', msg: 'O Titã Cronos despertou!', soNoMonte: true },
 };
 const NOMES_CHEFE = { 'olimpo:minotauro': 'O Minotauro', 'olimpo:medusa': 'A Medusa', 'olimpo:hidra': 'A Hidra', 'olimpo:ciclope': 'O Ciclope',
-  'olimpo:cerbero': 'O Cérbero', 'olimpo:hades': 'Hades' };
+  'olimpo:cerbero': 'O Cérbero', 'olimpo:hades': 'Hades', 'olimpo:cronos': 'O Titã Cronos' };
 
 /** @param {import('@minecraft/server').Player} p */
 function gastarItemNaMao(p) {
@@ -941,7 +942,16 @@ function tocarAltar(block, p) {
   const of = item ? OFERENDAS[item.typeId] : undefined;
   if (!of) {
     actionbar(p, '§6Segure uma oferenda e toque no altar.');
-    p.sendMessage('§6Oferendas: §fTouro §7(Minotauro)§f, Pedra §7(Medusa)§f, Pântano §7(Hidra)§f, Forja §7(Ciclope)§f. Faça na mesa de trabalho.');
+    p.sendMessage('§6Oferendas: §fTouro §7(Minotauro)§f, Pedra §7(Medusa)§f, Pântano §7(Hidra)§f, Forja §7(Ciclope)§f, Titã §7(Cronos)§f. Faça na mesa de trabalho.');
+    return;
+  }
+  // o Titã Cronos só desperta no Altar do Monte do Olimpo (é gigante e precisa do pátio)
+  const altarMonte = ondeEsta(KEY_ALTAR);
+  const ehMonte = !!altarMonte && Math.hypot(altarMonte.x - block.x, altarMonte.y - block.y, altarMonte.z - block.z) < 2;
+  if (of.soNoMonte && !ehMonte) {
+    actionbar(p, '§6O Titã Cronos só desperta no Altar do Monte do Olimpo.');
+    if (altarMonte) p.sendMessage(`§6Leve a Oferenda do Titã ao Altar do Monte do Olimpo: §fX ${altarMonte.x}, Y ${altarMonte.y}, Z ${altarMonte.z}§6.`);
+    else p.sendMessage('§6Leve a Oferenda do Titã ao Altar do Monte do Olimpo. Ainda não tem Monte? Plante a §fSemente do Olimpo§6.');
     return;
   }
   const c = block.center();
@@ -1051,6 +1061,15 @@ const FALAS = {
     furia: ['Eu sou o senhor dos mortos!'],
     vitoria: ['Mais uma alma para o meu reino.'],
     derrota: ['Impossível... o Submundo... se curva a você...'] },
+  'olimpo:cronos': { nome: 'Cronos', cor: '§6',
+    chegada: ['Quem me acordou do meu sono de mil anos?', 'Eu sou Cronos, o senhor do tempo!'],
+    parar: ['O tempo obedece a mim!', 'Pare... para sempre!'],
+    volta: ['O tempo volta para mim!', 'Nenhuma ferida dura para quem manda no tempo!'],
+    giro: ['Sinta o corte da minha foice!'],
+    areia: ['A areia do tempo vai te enterrar!', 'Seu tempo está acabando!'],
+    furia: ['Eu governei o mundo antes dos deuses!'],
+    vitoria: ['Até os heróis viram pó com o tempo.'],
+    derrota: ['Meu tempo... chegou ao fim...'] },
 };
 /** @type {Map<string, number>} */
 const FALOU = new Map();
@@ -1124,6 +1143,7 @@ function chefoes() {
       else if (tid === 'olimpo:ciclope') safe(() => ciclope(b));
       else if (tid === 'olimpo:cerbero') safe(() => cerbero(b));
       else if (tid === 'olimpo:hades') safe(() => hades(b));
+      else if (tid === 'olimpo:cronos') safe(() => cronos(b));
     }
   }
 }
@@ -1534,6 +1554,161 @@ function sumirEAparecer(b, p) {
   }
 }
 
+// ------------------------------------------------------------------ Titã Cronos (chefão final, no Monte do Olimpo)
+// Para o tempo (congela quem está perto), volta no tempo (uma vez, se cura), giro da foice e chuva de areia do tempo.
+/** @param {import('@minecraft/server').Entity} b */
+function cronos(b) {
+  const s = BS(b);
+  const dim = b.dimension;
+  const furia = !!b.getDynamicProperty('olimpo:furia');
+  // guarda onde ele estava e quanta vida tinha, a cada segundo (para voltar no tempo)
+  if (tick % 20 === 0) {
+    const h = hp(b);
+    s.hist ??= [];
+    s.hist.push({ loc: { ...b.location }, vida: h ? h.currentValue : 0 });
+    if (s.hist.length > 8) s.hist.shift();
+  }
+  if (!b.getDynamicProperty('olimpo:voltou')) {
+    const h = hp(b);
+    if (h && h.currentValue <= h.effectiveMax * 0.3) { voltaNoTempo(b, s); return; }
+  }
+  if (s.giroEm) {
+    if (tick >= s.giroEm) { s.giroEm = 0; giroDaFoice(b); }
+    else particle(dim, 'minecraft:electric_spark_particle', add(b.location, { x: Math.random() * 4 - 2, y: 3 + Math.random() * 3, z: Math.random() * 4 - 2 }));
+    return;
+  }
+  if (s.pararEm) {
+    if (tick >= s.pararEm) { s.pararEm = 0; pararOTempo(b, furia); }
+    else relogioNoChao(dim, b.location, 4 + (s.pararEm - tick) / 6, 'minecraft:villager_happy');
+    return;
+  }
+  s.parar ??= tick + 160; s.giro ??= tick + 60; s.areia ??= tick + 120;
+  const alvo = maisPerto(b, 48);
+  if (!alvo) return;
+  if (tick >= s.parar && alvo.d <= 22) {
+    s.parar = tick + (furia ? 300 : 420);
+    s.pararEm = tick + 30;
+    falar(b, 'parar', { espera: 300, forcar: true });
+    somMob(b, 'tique', 1.6);
+    eff(b, 'slowness', 30, 10);
+    for (const q of nearbyPlayers(dim, b.location, 24)) actionbar(q, '§6Cronos vai parar o tempo! Corra para longe dele!');
+    return;
+  }
+  if (alvo.d <= 6 && tick >= s.giro) {
+    s.giro = tick + (furia ? 80 : 120);
+    s.giroEm = tick + 16;
+    eff(b, 'slowness', 16, 10);
+    falar(b, 'giro', { espera: 400 });
+    for (const q of nearbyPlayers(dim, b.location, 12)) actionbar(q, '§eCronos ergueu a foice! Saia de perto!');
+    return;
+  }
+  if (alvo.d > 7 && tick >= s.areia) {
+    s.areia = tick + (furia ? 160 : 240);
+    areiaDoTempo(b, alvo.p, furia ? 7 : 5);
+  }
+}
+
+/** círculo de partículas no chão, como o mostrador de um relógio @param {import('@minecraft/server').Dimension} dim */
+function relogioNoChao(dim, c, r, id) {
+  const n = Math.max(12, Math.round(r * 4));
+  for (let i = 0; i < n; i++) {
+    const a = (i / n) * Math.PI * 2;
+    particle(dim, id, add(c, { x: Math.cos(a) * r, y: 0.3, z: Math.sin(a) * r }));
+  }
+}
+
+/** congela todo mundo perto por 2 s (2,5 s na fúria), e ele fica mais rápido enquanto isso */
+function pararOTempo(b, furia) {
+  const dim = b.dimension;
+  const ticks = furia ? 50 : 40;
+  somMob(b, 'parar', 2.0);
+  golpe(b, false);
+  for (const r of [3, 7, 11, 15]) relogioNoChao(dim, b.location, r, 'minecraft:totem_particle');
+  safe(() => b.runCommand('camerashake add @a[r=20] 0.25 0.6 positional'));
+  for (const p of nearbyPlayers(dim, b.location, 20)) {
+    const s = S(p);
+    s.pedraAte = Math.max(s.pedraAte, tick + ticks);
+    s.congelado = true;
+    safe(() => p.inputPermissions.setPermissionCategory(InputPermissionCategory.Movement, false));
+    eff(p, 'slowness', ticks, 9);
+    eff(p, 'mining_fatigue', ticks, 4);
+    title(p, '§6§lO TEMPO PAROU!', '§fVocê não consegue se mexer...', ticks);
+  }
+  eff(b, 'speed', ticks, 2);
+}
+
+/** gira com a foice: acerta e joga longe todo mundo em volta */
+function giroDaFoice(b) {
+  const dim = b.dimension;
+  somMob(b, 'giro', 1.8);
+  golpe(b, false);
+  const rot = safe(() => b.getRotation()) ?? { x: 0, y: 0 };
+  for (let i = 1; i <= 8; i++) system.runTimeout(() => { if (valid(b)) safe(() => b.setRotation({ x: rot.x, y: rot.y + i * 45 })); }, i);
+  for (const r of [2.5, 4.5, 6]) relogioNoChao(dim, b.location, r, 'minecraft:critical_hit_emitter');
+  safe(() => b.runCommand('camerashake add @a[r=10] 0.3 0.4 positional'));
+  for (const p of nearbyPlayers(dim, b.location, 6.5)) {
+    hurt(p, 10, b);
+    knock(p, flat(sub(p.location, b.location)), 1.6, 0.45);
+  }
+}
+
+/** marca uns pontos em volta do jogador; a areia do tempo cai neles e machuca quem ficar em cima */
+function areiaDoTempo(b, p, n) {
+  const dim = b.dimension;
+  falar(b, 'areia', { espera: 300 });
+  somMob(b, 'areia', 1.6);
+  golpe(b, false);
+  const base = { ...p.location };
+  const pontos = [base];
+  for (let i = 1; i < n; i++) {
+    const a = Math.random() * Math.PI * 2;
+    const r = 1.5 + Math.random() * 3;
+    pontos.push({ x: base.x + Math.cos(a) * r, y: base.y, z: base.z + Math.sin(a) * r });
+  }
+  actionbar(p, '§eA areia do tempo vai cair! Saia das marcas douradas!');
+  let k = 0;
+  const id = system.runInterval(() => {
+    k++;
+    for (const pt of pontos) {
+      relogioNoChao(dim, pt, 1.3, 'minecraft:villager_happy');
+      particle(dim, 'minecraft:falling_dust_sand_particle', add(pt, { x: Math.random() - 0.5, y: 4 + Math.random() * 2, z: Math.random() - 0.5 }));
+    }
+    if (k < 8) return;
+    system.clearRun(id);
+    const atingidos = new Set();
+    for (const pt of pontos) {
+      for (let j = 0; j < 6; j++) particle(dim, 'minecraft:falling_dust_sand_particle', add(pt, { x: Math.random() * 2 - 1, y: Math.random() * 1.5, z: Math.random() * 2 - 1 }));
+      particle(dim, 'minecraft:critical_hit_emitter', pt);
+      for (const q of nearbyPlayers(dim, pt, 1.8)) {
+        if (atingidos.has(q.id)) continue;
+        atingidos.add(q.id);
+        hurt(q, 7, valid(b) ? b : undefined, EntityDamageCause.magic);
+        eff(q, 'slowness', 60, 2, true);
+      }
+    }
+    sound(dim, 'dig.sand', base, 1.5, 0.6);
+  }, 4);
+}
+
+/** uma vez por luta: com pouca vida, volta para onde estava uns segundos antes e recupera a vida */
+function voltaNoTempo(b, s) {
+  safe(() => b.setDynamicProperty('olimpo:voltou', true));
+  const dim = b.dimension;
+  const h = hp(b);
+  const antes = s.hist && s.hist.length ? s.hist[0] : undefined;
+  somMob(b, 'volta', 2.0);
+  for (let i = 0; i < 30; i++) {
+    const a = i * 0.55;
+    particle(dim, 'minecraft:totem_particle', add(b.location, { x: Math.cos(a) * 2.2, y: i * 0.2, z: Math.sin(a) * 2.2 }));
+  }
+  if (antes && len(sub(antes.loc, b.location)) < 24) safe(() => b.teleport(antes.loc));
+  if (h) {
+    const max = h.effectiveMax;
+    safe(() => h.setCurrentValue(Math.min(max * 0.75, Math.max(antes ? antes.vida : 0, max * 0.6))));
+  }
+  falar(b, 'volta', { forcar: true, titulo: '§6Cronos voltou no tempo!' });
+}
+
 world.afterEvents.entityDie.subscribe((ev) => {
   const e = ev.deadEntity;
   const id = safe(() => e.typeId);
@@ -1621,6 +1796,12 @@ system.beforeEvents.startup.subscribe((ev) => {
   ev.itemComponentRegistry.registerCustomComponent('olimpo:martelo', {
     onHitEntity(e) { if (e.hadEffect) system.run(() => safe(() => golpeMartelo(e.attackingEntity, e.hitEntity))); },
     onUse(e) { const p = e.source; system.run(() => safe(() => terremoto(p))); },
+  });
+  ev.itemComponentRegistry.registerCustomComponent('olimpo:foice', {
+    onHitEntity(e) { if (e.hadEffect) system.run(() => safe(() => golpeFoice(e.attackingEntity, e.hitEntity))); },
+  });
+  ev.itemComponentRegistry.registerCustomComponent('olimpo:ampulheta', {
+    onUse(e) { const p = e.source; system.run(() => safe(() => usarAmpulheta(p))); },
   });
   ev.itemComponentRegistry.registerCustomComponent('olimpo:cabeca_medusa', {
     onUse(e) { system.run(() => safe(() => usarCabecaMedusa(e.source))); },

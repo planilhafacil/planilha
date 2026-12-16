@@ -428,10 +428,54 @@ def hades():
     reg(m, 'teleporte', junta((0, 0.8 * sopro(0.6, 3000, 200, seed=100)), (0.1, 0.5 * zumbido(0.5, 90, 101))))
 
 
+def relogio(dur, passo_ini, passo_fim, seed=1, f=3200):
+    """tique-taque: os tiques vão do passo_ini ao passo_fim (acelerando ou freando)"""
+    partes, tt, i = [], 0.0, 0
+    while tt < dur:
+        partes.append((tt, (0.9 if i % 2 == 0 else 0.6) * tique(seed + i, f if i % 2 == 0 else f * 0.75)))
+        tt += passo_ini + (passo_fim - passo_ini) * (tt / dur)
+        i += 1
+    return junta(*partes)
+
+def cronos():
+    m = 'cronos'
+    tita = dict(escala=0.55, aspereza=0.55, sub=0.7)
+    # respiração de gigante com um relógio batendo devagar
+    reg(m, 'ambient', *[eco(junta((0, voz(2.0, [(0, 58 + 3 * s), (0.5, 66), (1, 52)], ('o', 'u'), sopro=0.3, seed=s, ataque=0.25, queda=0.7, **tita)),
+                                  (0.1, 0.35 * relogio(1.9, 0.5, 0.5, seed=10 * s))), 0.5, 1.8) for s in (1, 2, 3)])
+    reg(m, 'hurt', *[eco(voz(0.5, [(0, 105 + 8 * s), (1, 78)], ('a', 'o'), seed=20 + s, **tita), 0.35, 1.2) for s in (1, 2)])
+    # morte: gemido que cai, o relógio freando até parar e um sino final
+    reg(m, 'death', eco(junta((0, voz(3.0, [(0, 120), (0.2, 135), (1, 38)], ('a', 'u'), seed=30, queda=1.2, **tita)),
+                              (0.2, 0.5 * relogio(2.6, 0.18, 0.7, seed=31)), (2.6, 1.3 * baque(0.9, 36, 2.2, seed=32)),
+                              (2.8, 0.7 * metal(2.5, 98, queda=1.6, seed=33))), 0.6, 2.6))
+    # passos de gigante: pancada funda e o chão tremendo
+    reg(m, 'step', *[junta((0, 1.1 * baque(0.45, 42, 1.8, seed=40 + s)), (0.02, 0.45 * chiado(0.35, seed=42 + s, lo=200, hi=1200))) for s in (1, 2)])
+    # despertar: rugido longo e um sino grave
+    reg(m, 'grito', eco(junta((0, voz(2.2, [(0, 70), (0.3, 110), (0.8, 95), (1, 60)], ('o', 'a'), seed=50, queda=0.6, **tita)),
+                              (0.3, 0.6 * metal(2.4, 110, queda=1.5, seed=51))), 0.6, 2.4))
+    # golpe da foice: grunhido, o ar cortado e a lâmina tinindo
+    reg(m, 'ataque', *[junta((0, 0.8 * voz(0.4, [(0, 100), (1, 80)], ('a', 'o'), seed=60 + s, **tita)), (0.05, sopro(0.6, 250, 2400, seed=62 + s)),
+                             (0.2, 0.45 * metal(0.7, 880, seed=64 + s))) for s in (1, 2)])
+    # aviso de "parar o tempo": tiques cada vez mais rápidos e um zumbido subindo
+    reg(m, 'tique', junta((0, relogio(1.5, 0.3, 0.05, seed=70)), (0, 0.4 * varredura(zumbido(1.5, 80, 71), 80, 400))))
+    # o tempo para: um sino enorme e o som sendo sugado
+    reg(m, 'parar', eco(junta((0, 1.2 * metal(3.0, 82, queda=1.2, seed=80)), (0, 0.6 * metal(2.0, 164, queda=2.0, seed=81)),
+                              (0, 0.6 * sopro(0.8, 3000, 150, seed=82))), 0.65, 2.8))
+    # volta no tempo: o mesmo som tocado de trás para frente
+    ida = eco(junta((0, 0.9 * metal(1.6, 220, queda=2.5, seed=90)), (0, 0.6 * sopro(1.4, 200, 2600, seed=91)),
+                    (0.1, 0.5 * relogio(1.4, 0.12, 0.12, seed=92))), 0.5, 1.4)
+    reg(m, 'volta', junta((0, ida[::-1].copy()), (len(ida) / SR - 0.05, 0.8 * voz(1.2, [(0, 80), (1, 110)], ('a', 'o'), seed=93, **tita))))
+    # giro da foice: dois cortes no ar, rodando
+    reg(m, 'giro', junta((0, sopro(0.55, 300, 2600, seed=100)), (0.3, sopro(0.6, 400, 3000, seed=101)), (0.1, 0.5 * metal(0.9, 740, seed=102))))
+    # areia do tempo: areia escorrendo e caindo
+    reg(m, 'areia', junta((0, 0.8 * chiado(1.6, seed=110, lo=1500, hi=7000, forma=((0, 0), (0.2, 1), (0.8, 0.8), (1, 0)))),
+                          (0, 0.6 * chocalho(1.6, 60, seed=111, lo=1500, hi=6000)), (0.1, 0.4 * sopro(1.2, 1800, 400, seed=112))))
+
+
 TODOS = [hoplita, centauro, aracne, automato, sombra, harpia, feiticeira, tritao, filhote_hidra, minotauro, medusa, hidra, ciclope,
          furia, alma_penada, guerreiro_tartaro, salamandra, satiro, satiro_bruto, satiro_morto, javali, javali_morto,
-         cerbero, cerberinho, cerbero_amigo, hades]
-CHEFES = {'minotauro', 'medusa', 'hidra', 'ciclope', 'alma_penada', 'cerbero', 'hades'}
+         cerbero, cerberinho, cerbero_amigo, hades, cronos]
+CHEFES = {'minotauro', 'medusa', 'hidra', 'ciclope', 'alma_penada', 'cerbero', 'hades', 'cronos'}
 
 if __name__ == '__main__':
     out = sys.argv[1]
