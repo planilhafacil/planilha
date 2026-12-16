@@ -290,7 +290,15 @@ Detalhes:
     - foice com a lâmina comprida e uma pedra roxa na cabeça;
     - ampulheta presa numa corrente no braço, que balança;
     - continuam a coroa de raios e o anel de relógio dourado girando nas costas.
-  - O usuário escolheu manter o Cérbero Guardião do tamanho do chefão.
+- Cérbero Guardião 1,5 vez maior que o Cérbero chefão (o usuário pediu "bem grande, não um cachorrinho"):
+  - `minecraft:scale` 1,5 com a caixa 1,8 x 2,2, que fica 2,7 x 3,3 no jogo;
+  - as mordidas dos lados alcançam 3,5 blocos.
+- Correção: o `minecraft:scale` também aumenta a caixa de colisão.
+  - Antes, os tamanhos do filhote mudavam a caixa E o scale, e a caixa crescia duas vezes.
+  - Agora os grupos `olimpo:tam_N` só mudam o scale.
+  - Prova: no Mojang, o piglin bebê tem scale 0,5 com a caixa 0,98 x 1,96.
+- Imagem do filhote crescendo, na mesma escala: `previa/Filhote-crescendo.png`.
+  - Na imagem antiga cada bicho era aumentado para caber no quadro, e o Guardião parecia um cachorrinho.
 - Poderes (`scripts/main.js`):
 
   | Poder | Como funciona |

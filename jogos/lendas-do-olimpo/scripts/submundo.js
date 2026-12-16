@@ -398,7 +398,7 @@ world.afterEvents.entityHurt.subscribe((ev) => {
   if (id === GUARDIAO) {
     golpe(quem, false);
     // as outras duas cabeças mordem quem estiver do lado
-    for (const m of safe(() => alvo.dimension.getEntities({ families: ['monster'], location: alvo.location, maxDistance: 2.5 })) ?? []) {
+    for (const m of safe(() => alvo.dimension.getEntities({ families: ['monster'], location: alvo.location, maxDistance: 3.5 })) ?? []) {
       if (m.id === alvo.id) continue;
       safe(() => m.applyDamage(4, { cause: EntityDamageCause.entityAttack, damagingEntity: quem }));
     }

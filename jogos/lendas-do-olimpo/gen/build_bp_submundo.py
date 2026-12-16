@@ -6,7 +6,7 @@ import build_bp_nether
 # o filhote cresce a cada 2 refeições (o script dispara olimpo:tam_N)
 TAMANHOS_FILHOTE = {1: 1.25, 2: 1.5, 3: 1.75, 4: 2.0}
 
-def bicho(nome, vida, dano, caixa, velocidade=None, tamanhos=None):
+def bicho(nome, vida, dano, caixa, velocidade=None, tamanhos=None, escala=None):
     d = build_bp_nether.original('wolf')
     d = json.loads(json.dumps(d).replace('"minecraft:wolf"', '"olimpo:%s"' % nome))
     e = d['minecraft:entity']
@@ -16,6 +16,8 @@ def bicho(nome, vida, dano, caixa, velocidade=None, tamanhos=None):
     c['minecraft:fire_immune'] = {}
     c['minecraft:collision_box'] = {'width': caixa[0], 'height': caixa[1]}
     if velocidade: c['minecraft:movement'] = {'value': velocidade}
+    # o minecraft:scale também aumenta a caixa de colisão (a caixa acima é a do tamanho 1)
+    if escala: c['minecraft:scale'] = {'value': escala}
     c['minecraft:type_family']['family'] = list(dict.fromkeys(c['minecraft:type_family']['family'] + [nome, 'olimpo_bicho']))
     grupos = e['component_groups']
     tame = grupos['minecraft:wolf_tame']
@@ -24,8 +26,7 @@ def bicho(nome, vida, dano, caixa, velocidade=None, tamanhos=None):
     if 'minecraft:health' in grupos.get('minecraft:wolf_increased_max_health', {}):
         grupos['minecraft:wolf_increased_max_health']['minecraft:health'] = {'value': vida, 'max': vida}
     for n, v in (tamanhos or {}).items():
-        grupos['olimpo:tam_%d' % n] = {'minecraft:scale': {'value': v},
-                                       'minecraft:collision_box': {'width': round(caixa[0] * v, 2), 'height': round(caixa[1] * v, 2)}}
+        grupos['olimpo:tam_%d' % n] = {'minecraft:scale': {'value': v}}  # a caixa de colisão cresce junto com o scale
         e['events']['olimpo:tam_%d' % n] = {'remove': {'component_groups': ['olimpo:tam_%d' % k for k in tamanhos if k != n]},
                                             'add': {'component_groups': ['olimpo:tam_%d' % n]}}
     return d
@@ -44,7 +45,8 @@ def entidades():
     # Filhote de Cérbero e Cérbero Guardião (o filhote crescido): cópias do lobo do Minecraft (seguem, sentam,
     # defendem o dono), que não pegam fogo. O filhote cresce com comida (o script troca o tamanho e, no fim, vira o Guardião).
     E['cerberinho'] = bicho('cerberinho', vida=50, dano=6, caixa=(0.6, 0.8), tamanhos=TAMANHOS_FILHOTE)
-    E['cerbero_amigo'] = bicho('cerbero_amigo', vida=120, dano=12, caixa=(1.8, 2.2), velocidade=0.34)
+    # Guardião 1,5 vez maior que o Cérbero chefão (pedido do usuário): caixa final 2,7 x 3,3
+    E['cerbero_amigo'] = bicho('cerbero_amigo', vida=120, dano=12, caixa=(1.8, 2.2), velocidade=0.34, escala=1.5)
     return E
 
 def loots():
