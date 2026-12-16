@@ -357,7 +357,7 @@ Como funciona:
 - Não dá para testar aqui o voo de verdade no celular: velocidades em `build_bp_montarias.py` (`flying_speed`)
   e em `scripts/montarias.js` (`MONTARIAS`) podem precisar de ajuste depois do teste do usuário.
 
-### Etapa 7: texturas gregas dos blocos (amostra e estilo aprovados; falta a última olhada)
+### Etapa 7: texturas gregas dos blocos (aprovado)
 O usuário aprovou o estilo da amostra e escolheu "dobro de detalhe" (32x32 em vez de 16x16).
 - `gen/blocos_gregos.py` desenha do zero 71 texturas (56 blocos) com o mesmo nome dos arquivos do Minecraft,
   em `textures/blocks/`, então elas ficam por cima das normais só enquanto o pacote estiver ligado.
@@ -376,7 +376,14 @@ O usuário aprovou o estilo da amostra e escolheu "dobro de detalhe" (32x32 em v
 - Validador: 0 erros e nenhum aviso novo (`val/blocos`).
 - Prévias: `previa/Blocos-Gregos-Amostra.png`, `previa/Blocos-Gregos-Todos.png`.
 
+### Versão 2.0.0 (Parte 2 inteira)
+O usuário aprovou os 56 blocos e pediu a 2.0.0. Arquivo: `pacotes/LendasDoOlimpo-2.0.0.mcaddon` (932 arquivos, 6 MB).
+Traz tudo da 1.0.4 e as Etapas 1 a 7. Mesmos UUIDs, então substitui a 1.0.4 e os mundos continuam.
+- Testes: montarias 60, cronos 43, submundo 58, nether 25, mobs 31, equip 30, armas 18, física 22 ok;
+  falas, semente e o teste geral (`test.mjs`, 0 FALHOU) terminam sem erro; `tsc` limpo.
+- Validador: 0 erros, nenhum aviso novo (`val/v200`).
+- Falta o usuário testar no celular (principalmente o voo das montarias e as texturas no Visual Vibrante).
+
 ### Próximas etapas
-- Versão 2.0.0: mudar `VERSION` para [2, 0, 0] em `gen/build_addon.py`, validar, rodar todos os testes,
-  montar o `.mcaddon` em `pacotes/` e mandar com as instruções (Parte 2 inteira, testada junto).
+- Corrigir o que o usuário achar no teste da 2.0.0.
 - Depois: mini mapa; perguntar sobre "armadura de cada deus".
