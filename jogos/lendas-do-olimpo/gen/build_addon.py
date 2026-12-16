@@ -9,7 +9,7 @@ OUT = os.path.join(ROOT, 'addon')
 BP = os.path.join(OUT, 'LendasDoOlimpo_BP')
 RP = os.path.join(OUT, 'LendasDoOlimpo_RP')
 VANILLA = os.path.join(os.path.dirname(ROOT), 'vanilla')
-VERSION = [1, 0, 3]
+VERSION = [1, 0, 4]
 SERVER_VER = '2.11.0'
 MIN_ENGINE = [1, 26, 60]
 

@@ -129,8 +129,8 @@ Tudo foi aprovado pelo usuário antes de fazer. Está em `pacotes/LendasDoOlimpo
 4. Ainda perguntar sobre "armadura de cada deus".
 - O push para o GitHub continua dando 403 (a conta não tem permissão de escrita). Os commits estão salvos só localmente.
 
-## Em andamento: 1.0.4 (ainda não empacotada)
-Aprovado pelo usuário; está em `scripts/armas.js` e o teste `teste/test_armas.mjs` passa (18 ok).
+## Versão 1.0.4 (entregue em 16/12)
+Arquivo: `pacotes/LendasDoOlimpo-1.0.4.mcaddon`. Poderes em `scripts/armas.js`; o teste `teste/test_armas.mjs` passa (18 ok).
 - Machado do Minotauro, ao usar: **Onda de Terra**.
   - Vai 8 blocos para a frente e os blocos sobem e voltam (só visual).
   - Dá 8 de dano e joga os monstros para a frente e para cima.
@@ -141,4 +141,10 @@ Aprovado pelo usuário; está em `scripts/armas.js` e o teste `teste/test_armas.
 - Arco da Hidra: **nuvem de veneno** onde a flecha cai, por uns 5 s. Só envenena monstros.
 - Égide: **Reflexo de Atena**. 30% do dano que o jogador toma volta para o atacante (causa thorns).
 - Na primeira vez que o jogador segura o machado ou o martelo, aparece uma mensagem explicando o poder.
-- **Falta:** esperar o retorno do teste da 1.0.3, juntar as correções, mudar VERSION para 1.0.4, empacotar e mandar.
+- Correções do teste da 1.0.3 (fotos do usuário):
+  - Armas "voando": lança, cajado, arco, tridente e machado ficavam na frente da mão. Agora o braço inclina e um osso na mão
+    (`segurar()` em `gen/models.py`) desfaz a inclinação, então a arma fica em pé passando pela mão. Escudo do Hoplita preso no braço.
+  - Machado do Minotauro parecia "de lado": as lâminas agora abrem para frente e para trás.
+  - Hidra: o usuário batia com a Espada de Fogo, e o fogo impede cabeças novas (é a fraqueza dela). Agora aparece um aviso
+    na tela; sem fogo a chance subiu de 40% para 70% por golpe, uma cabeça a cada 3 s (antes 5 s).
+  - O usuário não respondeu o que era "sem física"; assumimos que eram as armas flutuando.
