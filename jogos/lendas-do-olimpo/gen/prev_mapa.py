@@ -41,7 +41,7 @@ def desenha(txt, u):
 
 
 cenas = json.load(open(cenas_json))
-# 1) tela do celular (1600x720, interface com 3 pixels por unidade, texto do mapa em 0,5)
+# 1) tela do celular (1600x720, interface com 3 pixels por unidade, texto do mapa em 0,35)
 tela = Image.new('RGBA', (1600, 720))
 d = ImageDraw.Draw(tela)
 for y in range(720):
@@ -49,8 +49,8 @@ for y in range(720):
     d.line([(0, y), (1600, y)], fill=(int(120 + 60 * t), int(170 + 40 * t), int(235 - 20 * t)) if y < 400 else (int(90 - 20 * t), int(150 - 30 * t), int(60 - 20 * t)))
 for x in range(9):  # barra de itens
     d.rectangle((530 + x * 60, 650, 588 + x * 60, 708), outline=(30, 30, 30), width=4, fill=(120, 120, 120, 200))
-m = desenha(cenas['superficie'], 3 * 0.5)
-tela.alpha_composite(m, (1600 - m.size[0] - 6, 28 * 3))
+m = desenha(cenas['superficie'], 3 * 0.35)
+tela.alpha_composite(m, (1600 - m.size[0] - 6, 2 * 3))
 f = ImageFont.truetype(F, 26)
 d.text((30, 30), 'Na tela do celular (tamanho de verdade, mais ou menos)', fill=(255, 255, 255), font=f)
 # 2) as 3 cenas ampliadas

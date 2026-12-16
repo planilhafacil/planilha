@@ -14,6 +14,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 CHAVE = 'olimpomapa'
 LADO = 17          # 17 x 17 quadradinhos
 BLOCOS = 3         # cada quadradinho = 3 x 3 blocos (vê 25 blocos em volta)
+ESCALA = 0.35      # tamanho do mapa na tela (o usuário pediu menor que 0,5)
 
 # tipos de terreno: (nome, cor)
 TIPOS = [
@@ -142,7 +143,7 @@ def hud(uidir):
         'anchor_from': 'top_right', 'anchor_to': 'top_right',
         'size': ['default', 'default'],
         'text': '#text', 'color': [1.0, 1.0, 1.0],
-        'font_size': 'normal', 'font_scale_factor': 0.5,
+        'font_size': 'normal', 'font_scale_factor': ESCALA,
         'shadow': False, 'localize': False, 'enable_profanity_filter': False,
         'text_alignment': 'center',
         'controls': [{'dados@hud.olimpo_mapa_dados': {}}],
@@ -154,7 +155,7 @@ def hud(uidir):
         'olimpo_mapa_dados': dados,
         'olimpo_mini_mapa': {
             'type': 'panel', 'size': [130, 150],
-            'anchor_from': 'top_right', 'anchor_to': 'top_right', 'offset': [-2, 28],
+            'anchor_from': 'top_right', 'anchor_to': 'top_right', 'offset': [-2, 2],  # bem no canto de cima (pedido do usuário)
             'layer': 20,
             'controls': [{'mapa@hud.olimpo_mapa_texto': {}}],
         },

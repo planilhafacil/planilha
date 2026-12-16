@@ -384,7 +384,15 @@ Traz tudo da 1.0.4 e as Etapas 1 a 7. Mesmos UUIDs, então substitui a 1.0.4 e o
 - Validador: 0 erros, nenhum aviso novo (`val/v200`).
 - Falta o usuário testar no celular (principalmente o voo das montarias e as texturas no Visual Vibrante).
 
-## Mini mapa de quadradinhos (feito; falta o usuário aprovar e testar no celular)
+## Versão 2.1.0 = 2.0.0 + mini mapa
+Arquivo: `pacotes/LendasDoOlimpo-2.1.0.mcaddon`. O usuário aprovou o mapa e pediu:
+- menor: `ESCALA = 0.35` em `gen/mini_mapa.py` (era 0,5);
+- bem no canto de cima, à direita: `offset [-2, 2]` (era [-2, 28]).
+
+Testes: mapa 80, montarias 60, cronos 43, submundo 58, nether 25, mobs 31, equip 30, armas 18, física 22 ok;
+falas, semente e o geral sem falhas; `tsc` limpo. Validador: 0 erros, nenhum aviso novo (`val/v210`).
+
+## Mini mapa de quadradinhos (aprovado; falta testar no celular)
 O usuário escolheu (todas as recomendadas, e todos os ícones):
 - 17 x 17 quadradinhos no canto de cima à direita; cada um vale 3 x 3 blocos (vê 25 blocos em volta); norte para cima;
 - ícones: você (seta branca que gira), monstros (vermelho), chefões (caveira roxa), outros jogadores (azul),
@@ -415,7 +423,7 @@ Como funciona:
   `main.js`, `submundo.js` e `mobs.js` usam esse caminho.
 - Teste: `teste/test_mapa.mjs` (80 ok). Prévia: `previa/Mini-Mapa.png` (`teste/cena_mapa.mjs` + `gen/prev_mapa.py`).
 - Riscos: não dá para ver aqui o HUD de verdade.
-  - Tamanho em `font_scale_factor` (0,5) e posição em `offset` ([-2, 28]) no `olimpo_mini_mapa`; podem precisar de ajuste.
+  - Tamanho em `ESCALA` (0,35) e posição em `offset` ([-2, 2]) no `olimpo_mini_mapa`; podem precisar de ajuste.
   - Se o Minecraft trocar a tela do HUD, o mapa pode sumir, mas o resto do add-on continua.
 
 ### Próximas etapas
