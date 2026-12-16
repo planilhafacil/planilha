@@ -471,10 +471,70 @@ def cronos():
     reg(m, 'areia', junta((0, 0.8 * chiado(1.6, seed=110, lo=1500, hi=7000, forma=((0, 0), (0.2, 1), (0.8, 0.8), (1, 0)))),
                           (0, 0.6 * chocalho(1.6, 60, seed=111, lo=1500, hi=6000)), (0.1, 0.4 * sopro(1.2, 1800, 400, seed=112))))
 
+# ------------------------------------------------------------------ Montarias (Etapa 6)
+def relincho(dur, f0, seed, escala=1.12, asp=0.3, vib=0.08):
+    """Relincho de cavalo: sobe rápido, treme e desce."""
+    return voz(dur, [(0, f0 * 0.75), (0.1, f0 * 1.35), (0.45, f0 * 1.1), (1, f0 * 0.55)], ('i', 'a'), asp, 0.1,
+               vibrato=(11, vib), escala=escala, seed=seed, ataque=0.02, queda=dur * 0.45)
+
+def batida_asa(seed=1, dur=0.32, grave=1.0):
+    """Asa grande batendo: um 'vuuump' de vento grave."""
+    n = int(dur * SR)
+    s = passa(ruido(n, seed), 60 * grave, 700 * grave) * curva([(0, 0), (0.25, 1), (0.6, 0.5), (1, 0)], n)
+    return s + 0.35 * sopro(dur, 300 * grave, 900 * grave, seed=seed + 1)
+
+def grito_aguia(dur, f, seed, asp=0.5, escala=1.25):
+    n = int(dur * SR); t = t_(dur)[:n]
+    ff = curva(f, n) * (1 + 0.04 * np.sin(2 * np.pi * 23 * t))
+    s = garganta(ff, aspereza=asp, jitter=0.02, seed=seed) + 0.15 * passa(ruido(n, seed + 1), 2500, 8000)
+    return formantes(s, 'i', 'e', escala=escala, brilho=0.06, corte=9000) * env(n, 0.02, dur * 0.5)
+
+def pegaso():
+    m = 'pegaso'
+    reg(m, 'ambient',
+        junta((0, bufada(0.35, 1)), (0.5, 0.5 * batida_asa(2))),
+        junta((0, relincho(0.9, 560, 3)), (0.85, 0.6 * bufada(0.3, 4))),
+        junta((0, bufada(0.3, 5)), (0.35, 0.4 * sinos([1568, 2093], 0.08, 0.6, 6))))
+    reg(m, 'hurt', *[relincho(0.35, 640 + 40 * s, 10 + s, asp=0.4) for s in (1, 2)])
+    reg(m, 'death', eco(junta((0, relincho(1.4, 600, 20, vib=0.1)), (1.2, batida_asa(21)), (1.4, 0.6 * batida_asa(22)), (1.6, baque(0.4, 70))), 0.2, 0.8))
+    reg(m, 'step', *[junta((0, casco(30 + 2 * s)), (0.01, 0.12 * metal(0.25, 2600 + 120 * s, queda=25, seed=s))) for s in (1, 2, 3)])
+    reg(m, 'grito', junta((0, relincho(1.0, 700, 40, asp=0.45, vib=0.1)), (0.9, bufada(0.3, 41))))
+    # asas (pulo, voo e as Asas de Pégaso): duas batidas fortes
+    reg(m, 'asas', *[junta((0, batida_asa(50 + s)), (0.3, 0.8 * batida_asa(53 + s))) for s in (1, 2, 3)])
+
+def grifo():
+    m = 'grifo'
+    reg(m, 'ambient',
+        junta((0, grito_aguia(0.6, [(0, 1500), (0.3, 1800), (1, 1100)], 1)), (0.7, 0.5 * batida_asa(2, grave=0.8))),
+        junta((0, 0.8 * rosnado(1.0, 70, 3, ('rr', 'o'), 1.0, 0.75))),
+        junta((0, grito_aguia(0.35, [(0, 1700), (1, 1300)], 4)), (0.45, grito_aguia(0.5, [(0, 1600), (1, 1000)], 5))))
+    reg(m, 'hurt', *[grito_aguia(0.28, [(0, 1900 + 100 * s), (1, 1300)], 10 + s, asp=0.8) for s in (1, 2)])
+    reg(m, 'death', eco(junta((0, grito_aguia(1.2, [(0, 2000), (0.2, 2100), (1, 600)], 20)), (0.3, 0.6 * rosnado(1.0, 60, 21)),
+                              (1.1, batida_asa(22, grave=0.8)), (1.5, baque(0.5, 60, 1.3))), 0.25, 0.9))
+    reg(m, 'step', *[junta((0, 0.9 * baque(0.25, 90, 0.8, seed=30 + s)), (0.02, 0.4 * tique(33 + s, 1800))) for s in (1, 2)])
+    reg(m, 'grito', eco(junta((0, rosnado(0.8, 80, 40, ('rr', 'a'), 1.3, 0.72)), (0.3, grito_aguia(0.9, [(0, 1300), (0.4, 2100), (1, 1600)], 41))), 0.3, 0.9))
+    reg(m, 'asas', *[junta((0, batida_asa(50 + s, 0.4, 0.75)), (0.38, 0.8 * batida_asa(53 + s, 0.4, 0.75))) for s in (1, 2, 3)])
+    # golpe de garras nos monstros perto
+    reg(m, 'ataque', *[junta((0, grito_aguia(0.3, [(0, 1800), (1, 1400)], 60 + s, asp=0.7)), (0.05, 0.8 * sopro(0.3, 700, 3500, seed=62 + s)),
+                             (0.18, 0.5 * tique(64 + s, 1200))) for s in (1, 2)])
+
+def hipocampo():
+    m = 'hipocampo'
+    molhado = lambda x, sd: junta((0, x), (0.05, 0.35 * bolhas(len(x) / SR, 8, sd)))
+    reg(m, 'ambient',
+        molhado(relincho(0.8, 480, 1, escala=1.05, vib=0.12), 2),
+        junta((0, bufada(0.3, 3, 0.55)), (0.2, 0.6 * bolhas(0.6, 10, 4))),
+        molhado(voz(0.7, [(0, 380), (0.3, 460), (1, 320)], ('u', 'o'), 0.2, vibrato=(7, 0.06), escala=1.0, seed=5), 6))
+    reg(m, 'hurt', *[molhado(relincho(0.35, 560 + 30 * s, 10 + s, escala=1.05, asp=0.4), 12 + s) for s in (1, 2)])
+    reg(m, 'death', eco(junta((0, relincho(1.3, 520, 20, escala=1.05, vib=0.12)), (0.4, bolhas(1.5, 18, 21)), (1.2, splash(0.6, 22))), 0.25, 0.9))
+    reg(m, 'step', *[junta((0, 0.5 * splash(0.25, 30 + s)), (0, 0.5 * passo_leve(33 + s, 1800))) for s in (1, 2)])
+    reg(m, 'grito', junta((0, relincho(0.9, 620, 40, escala=1.05, asp=0.45, vib=0.12)), (0.2, splash(0.5, 41))))
+    reg(m, 'agua', *[junta((0, splash(0.5, 50 + s)), (0.1, 0.5 * sopro(0.4, 400, 1600, seed=52 + s))) for s in (1, 2)])
+
 
 TODOS = [hoplita, centauro, aracne, automato, sombra, harpia, feiticeira, tritao, filhote_hidra, minotauro, medusa, hidra, ciclope,
          furia, alma_penada, guerreiro_tartaro, salamandra, satiro, satiro_bruto, satiro_morto, javali, javali_morto,
-         cerbero, cerberinho, cerbero_amigo, hades, cronos]
+         cerbero, cerberinho, cerbero_amigo, hades, cronos, pegaso, grifo, hipocampo]
 CHEFES = {'minotauro', 'medusa', 'hidra', 'ciclope', 'alma_penada', 'cerbero', 'hades', 'cronos'}
 
 if __name__ == '__main__':

@@ -2,7 +2,7 @@
 import json, os, re, sys, uuid, shutil
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-import build_bp, build_bp_nether, build_bp_submundo, build_bp_cronos, build_rp_entities, icons, luz_grega, arte_submundo, arte_cronos
+import build_bp, build_bp_nether, build_bp_submundo, build_bp_cronos, build_bp_montarias, build_rp_entities, icons, luz_grega, arte_submundo, arte_cronos, arte_asas
 
 ROOT = os.path.dirname(HERE)
 OUT = os.path.join(ROOT, 'addon')
@@ -100,7 +100,8 @@ NAMES = {
     'satiro': 'Sátiro do Submundo', 'satiro_bruto': 'Sátiro Bruto', 'satiro_morto': 'Sátiro Amaldiçoado',
     'javali': 'Javali de Erimanto', 'javali_morto': 'Javali Amaldiçoado',
     'cerbero': 'Cérbero', 'hades': 'Hades', 'cerberinho': 'Filhote de Cérbero', 'cerbero_amigo': 'Cérbero Guardião',
-    'cronos': 'Titã Cronos'}
+    'cronos': 'Titã Cronos', 'pegaso': 'Pégaso', 'grifo': 'Grifo', 'hipocampo': 'Hipocampo'}
+MONTARIAS = ('pegaso', 'grifo', 'hipocampo')
 
 # Sons próprios (feitos do zero por gen/sons.py e guardados em olimpo/sons/).
 # Eventos normais do jogo -> nosso som; os outros (ataque, grito...) são tocados pelos scripts.
@@ -118,6 +119,10 @@ EXTRA = {
     'javali_morto': {'angry': 'grito'},
     'cerberinho': {'growl': 'ataque', 'whine': 'hurt'},
     'cerbero_amigo': {'growl': 'grito', 'whine': 'hurt'},
+    # montarias (copiam o cavalo): bravo ao domar, pulo e pouso
+    'pegaso': {'mad': 'grito', 'jump': 'asas', 'land': 'step'},
+    'grifo': {'mad': 'grito', 'jump': 'asas', 'land': 'step'},
+    'hipocampo': {'mad': 'grito', 'jump': 'agua', 'land': 'step'},
 }
 VOL_EVENTO = {'step': .35, 'ambient': .8, 'ambient.in.water': .8}
 
@@ -127,7 +132,8 @@ def sons(rp):
     for nome, info in man.items():
         chefe = info['chefe']
         passo = nome.endswith('.step')
-        defs[nome] = {'category': 'hostile', 'min_distance': 1.0 if passo else 2.0,
+        mob = nome.split('.')[2]
+        defs[nome] = {'category': 'neutral' if mob in MONTARIAS or mob == 'asas' else 'hostile', 'min_distance': 1.0 if passo else 2.0,
                       'max_distance': (24.0 if chefe else 12.0) if passo else (48.0 if chefe else 20.0),
                       'sounds': [{'name': f'sounds/olimpo/{a}', 'volume': 1.0, 'load_on_low_memory': True} for a in info['arquivos']]}
         for a in info['arquivos']:
@@ -184,6 +190,7 @@ def rp_extras(item_ids):
     lines.append('tile.olimpo:altar.name=Altar do Olimpo')
     lines.append('tile.olimpo:nuvem.name=Nuvem do Olimpo')
     lines.append('tile.olimpo:altar_submundo.name=Altar do Submundo')
+    lines.append('item.elytra.name=Asas de Pégaso')
     lines.append('pack.name=Lendas do Olimpo')
     os.makedirs(f'{RP}/texts', exist_ok=True)
     for lang in ('en_US', 'pt_BR', 'pt_PT'):
@@ -199,11 +206,13 @@ def build():
     build_bp_nether.build(BP)
     build_bp_submundo.build(BP)
     build_bp_cronos.build(BP)
+    build_bp_montarias.build(BP)
     spawn_rules()
     build_rp_entities.build(RP)
     ids = icons.icons(f'{RP}/textures/items')
     ids += arte_submundo.icones(f'{RP}/textures/items')
     ids += arte_cronos.icones(f'{RP}/textures/items')
+    arte_asas.icones(f'{RP}/textures')  # Asas de Pégaso: por cima da élitra
     arte_submundo.armaduras(f'{RP}/textures/models/armor')
     arte_submundo.blocos(f'{RP}/textures/blocks')
     icons.armor_textures(f'{RP}/textures/models/armor')

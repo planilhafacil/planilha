@@ -32,6 +32,7 @@
   "../olimpo/scripts/equipamentos.js",
   "../olimpo/scripts/armas.js",
   "../olimpo/scripts/submundo.js",
-  "../olimpo/scripts/sons_dados.js"
+  "../olimpo/scripts/sons_dados.js",
+  "../olimpo/scripts/montarias.js"
  ]
 }

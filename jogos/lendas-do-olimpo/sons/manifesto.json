@@ -1205,5 +1205,138 @@
    "cronos/areia1"
   ],
   "chefe": true
+ },
+ "mob.olimpo.pegaso.ambient": {
+  "arquivos": [
+   "pegaso/ambient1",
+   "pegaso/ambient2",
+   "pegaso/ambient3"
+  ],
+  "chefe": false
+ },
+ "mob.olimpo.pegaso.hurt": {
+  "arquivos": [
+   "pegaso/hurt1",
+   "pegaso/hurt2"
+  ],
+  "chefe": false
+ },
+ "mob.olimpo.pegaso.death": {
+  "arquivos": [
+   "pegaso/death1"
+  ],
+  "chefe": false
+ },
+ "mob.olimpo.pegaso.step": {
+  "arquivos": [
+   "pegaso/step1",
+   "pegaso/step2",
+   "pegaso/step3"
+  ],
+  "chefe": false
+ },
+ "mob.olimpo.pegaso.grito": {
+  "arquivos": [
+   "pegaso/grito1"
+  ],
+  "chefe": false
+ },
+ "mob.olimpo.pegaso.asas": {
+  "arquivos": [
+   "pegaso/asas1",
+   "pegaso/asas2",
+   "pegaso/asas3"
+  ],
+  "chefe": false
+ },
+ "mob.olimpo.grifo.ambient": {
+  "arquivos": [
+   "grifo/ambient1",
+   "grifo/ambient2",
+   "grifo/ambient3"
+  ],
+  "chefe": false
+ },
+ "mob.olimpo.grifo.hurt": {
+  "arquivos": [
+   "grifo/hurt1",
+   "grifo/hurt2"
+  ],
+  "chefe": false
+ },
+ "mob.olimpo.grifo.death": {
+  "arquivos": [
+   "grifo/death1"
+  ],
+  "chefe": false
+ },
+ "mob.olimpo.grifo.step": {
+  "arquivos": [
+   "grifo/step1",
+   "grifo/step2"
+  ],
+  "chefe": false
+ },
+ "mob.olimpo.grifo.grito": {
+  "arquivos": [
+   "grifo/grito1"
+  ],
+  "chefe": false
+ },
+ "mob.olimpo.grifo.asas": {
+  "arquivos": [
+   "grifo/asas1",
+   "grifo/asas2",
+   "grifo/asas3"
+  ],
+  "chefe": false
+ },
+ "mob.olimpo.grifo.ataque": {
+  "arquivos": [
+   "grifo/ataque1",
+   "grifo/ataque2"
+  ],
+  "chefe": false
+ },
+ "mob.olimpo.hipocampo.ambient": {
+  "arquivos": [
+   "hipocampo/ambient1",
+   "hipocampo/ambient2",
+   "hipocampo/ambient3"
+  ],
+  "chefe": false
+ },
+ "mob.olimpo.hipocampo.hurt": {
+  "arquivos": [
+   "hipocampo/hurt1",
+   "hipocampo/hurt2"
+  ],
+  "chefe": false
+ },
+ "mob.olimpo.hipocampo.death": {
+  "arquivos": [
+   "hipocampo/death1"
+  ],
+  "chefe": false
+ },
+ "mob.olimpo.hipocampo.step": {
+  "arquivos": [
+   "hipocampo/step1",
+   "hipocampo/step2"
+  ],
+  "chefe": false
+ },
+ "mob.olimpo.hipocampo.grito": {
+  "arquivos": [
+   "hipocampo/grito1"
+  ],
+  "chefe": false
+ },
+ "mob.olimpo.hipocampo.agua": {
+  "arquivos": [
+   "hipocampo/agua1",
+   "hipocampo/agua2"
+  ],
+  "chefe": false
  }
 }

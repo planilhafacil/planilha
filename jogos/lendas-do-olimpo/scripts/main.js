@@ -10,6 +10,7 @@ import './equipamentos.js'; // espadas de poder, anéis e bônus das armaduras
 import { ondaDeTerra, terremoto, golpeFoice, usarAmpulheta } from './armas.js'; // poderes especiais das armas dos chefões
 import { golpe, somMob } from './fisica.js'; // física: golpes, empurrões e pedaços ao morrer
 import { ganchos } from './submundo.js'; // Templo do Submundo, Cérbero, Hades e os prêmios deles
+import './montarias.js'; // Pégaso, Grifo, Hipocampo e as Asas de Pégaso
 
 // ------------------------------------------------------------------ utilidades
 const KEY_GRACA = 'olimpo:graca';

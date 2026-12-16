@@ -230,3 +230,8 @@ ESC = "query.property('olimpo:escala') * math.clamp((3.0 - query.life_time) / 0.
 ANIM_PEDACO = {'animation.olimpo.pedaco.giro': {'loop': True, 'bones': {
     'giro': {'rotation': ['variable.ax', 0, 'variable.az']},
     'root': {'scale': [ESC, ESC, ESC]}}}}
+
+# Montarias (Etapa 6): balançam crina e rabo; não fazem cambalhota (voam/nadam) e não se desmancham ao morrer
+CFG['pegaso'] = dict(k=0.4, t=0.6, voa=True, bal={'crina': -0.5, 'tail': 0.9}, pedacos=[])
+CFG['grifo'] = dict(k=0.35, t=0.5, voa=True, bal={'tail': 0.8}, golpe=('mordida', ['head']), pedacos=[])
+CFG['hipocampo'] = dict(k=0.4, t=0.6, voa=True, bal={'crina': -0.4}, pedacos=[])

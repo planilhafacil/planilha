@@ -5,8 +5,9 @@ from models import ALL as _BASE
 from models_nether import ALL_NETHER
 from models_submundo import ALL_SUBMUNDO
 from models_cronos import ALL_CRONOS
-ALL = {**_BASE, **ALL_NETHER, **ALL_SUBMUNDO, **ALL_CRONOS}
-from anims import anims_for
+from models_montarias import ALL_MONTARIAS
+ALL = {**_BASE, **ALL_NETHER, **ALL_SUBMUNDO, **ALL_CRONOS, **ALL_MONTARIAS}
+from anims import anims_for, PRE_MONTARIA
 import fisica
 
 EGG = {
@@ -20,6 +21,7 @@ EGG = {
     'satiro_morto': ('#7d8a6a', '#4a4a3a'), 'javali': ('#4a2e1e', '#efe6cf'), 'javali_morto': ('#6a6e52', '#c8c0a8'),
     'cerbero': ('#1e1a18', '#ff3020'), 'hades': ('#1a1424', '#4fd6ff'), 'cerberinho': ('#3a2018', '#ff7a1a'), 'cerbero_amigo': ('#2c2422', '#a8201a'),
     'cronos': ('#1b2546', '#ffcc33'),
+    'pegaso': ('#f4f2ec', '#d9b13a'), 'grifo': ('#c8964e', '#f7f2e6'), 'hipocampo': ('#2fa39a', '#6fe0ff'),
 }
 
 def write(path, obj):
@@ -58,7 +60,7 @@ def build(rp, only=None):
         for full in an['animations']:
             short = full.split('.')[-1]
             anim_map[short] = full
-            if short == 'walk': animate.append({'walk': 'query.modified_move_speed'})
+            if short == 'walk': animate.append({'walk': 'query.modified_move_speed' + (' * (1 - variable.asa)' if spec.get('montaria') else '')})
             elif short == 'swell': animate.append('swell')
             elif short == 'golpe': pass  # tocado pelo script na hora do ataque
             elif short == 'senta': animate.append({'senta': 'query.is_sitting'})
@@ -69,7 +71,9 @@ def build(rp, only=None):
         if anim_map:
             desc['animations'] = anim_map
             desc['scripts'] = {'animate': animate}
-            if sempre: desc['scripts']['pre_animation'] = fisica.PRE
+            if sempre: desc['scripts']['pre_animation'] = list(fisica.PRE)
+            if spec.get('montaria'):
+                desc['scripts'].setdefault('pre_animation', []).append(PRE_MONTARIA[spec['montaria']])
         if mid in EGG:
             desc['spawn_egg'] = {'base_color': EGG[mid][0], 'overlay_color': EGG[mid][1]}
         if mid == 'hidra':
@@ -79,6 +83,12 @@ def build(rp, only=None):
                 'part_visibility': [{'*': 'query.is_alive'},
                                     {'pescoco4': "query.is_alive && query.property('olimpo:cabecas') >= 4"}, {'cabeca4': "query.is_alive && query.property('olimpo:cabecas') >= 4"},
                                     {'pescoco5': "query.is_alive && query.property('olimpo:cabecas') >= 5"}, {'cabeca5': "query.is_alive && query.property('olimpo:cabecas') >= 5"}]}
+        if spec.get('montaria'):
+            # a sela só aparece com sela
+            desc['render_controllers'] = ['controller.render.olimpo.montaria']
+            rc['controller.render.olimpo.montaria'] = {
+                'geometry': 'Geometry.default', 'materials': [{'*': 'Material.default'}], 'textures': ['Texture.default'],
+                'part_visibility': [{'*': True}, {'sela': 'query.is_saddled'}]}
         if mid == 'automato':
             desc['render_controllers'] = ['controller.render.olimpo.automato']
             rc['controller.render.olimpo.automato'] = {

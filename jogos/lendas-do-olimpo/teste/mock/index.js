@@ -32,13 +32,13 @@ function block(dim, l) { const x = Math.floor(l.x), y = Math.floor(l.y), z = Mat
 export const ENTS = [];
 let nid = 1;
 export class Entity {
-  constructor(typeId, loc, dim) { this.typeId = typeId; this.location = { ...loc }; this.dimension = dim; this.id = String(nid++); this.tags = new Set(); this.props = {}; this.dyn = {}; this.isValid = true; this.effects = []; this.hp = { currentValue: 20, effectiveMax: 20, setCurrentValue(v) { this.currentValue = v; } }; this.isOnGround = true; this.isSneaking = false; this.isFalling = false; this.isInWater = false; this.isSwimming = false; this.nameTag = ''; }
+  constructor(typeId, loc, dim) { this.typeId = typeId; this.location = { ...loc }; this.dimension = dim; this.id = String(nid++); this.tags = new Set(); this.props = {}; this.dyn = {}; this.isValid = true; this.effects = []; this.hp = { currentValue: 20, effectiveMax: 20, setCurrentValue(v) { this.currentValue = v; } }; this.isOnGround = true; this.isSneaking = false; this.isFalling = false; this.isInWater = false; this.isSwimming = false; this.isGliding = false; this.nameTag = ''; }
   addTag(t) { this.tags.add(t); LOG.push(['tag+', this.typeId, t]); return true; } hasTag(t) { return this.tags.has(t); } removeTag(t) { LOG.push(['tag-', this.typeId, t]); return this.tags.delete(t); } getTags() { return [...this.tags]; }
-  triggerEvent(ev) { LOG.push(['evento', this.typeId, ev]); }
+  triggerEvent(ev) { LOG.push(['evento', this.typeId, ev]); if (this.comps) { if (ev === 'olimpo:voar') this.comps.add('minecraft:can_fly'); if (ev === 'olimpo:pousar') this.comps.delete('minecraft:can_fly'); } }
   getDynamicProperty(k) { return this.dyn[k]; } setDynamicProperty(k, v) { this.dyn[k] = v; }
   getProperty(k) { return this.props[k] ?? (k === 'olimpo:cabecas' ? 3 : undefined); } setProperty(k, v) { this.props[k] = v; LOG.push(['prop', this.typeId, k, v]); }
-  getComponent(c) { if (c === 'minecraft:scale') return this.scale; if (c === 'minecraft:health') return this.hp; if (c === 'minecraft:projectile') return this.proj; if (c === 'minecraft:onfire') return this.onfire; if (c === 'minecraft:inventory') return this.inv; if (c === 'minecraft:equippable') return this.eq; if (c === 'minecraft:is_baby') return this.baby; if (c === 'minecraft:variant') return this.variant; if (c === 'minecraft:tameable') return this.tameable; }
-  hasComponent(c) { return c === 'minecraft:health'; }
+  getComponent(c) { if (c === 'minecraft:scale') return this.scale; if (c === 'minecraft:health') return this.hp; if (c === 'minecraft:projectile') return this.proj; if (c === 'minecraft:onfire') return this.onfire; if (c === 'minecraft:inventory') return this.inv; if (c === 'minecraft:equippable') return this.eq; if (c === 'minecraft:is_baby') return this.baby; if (c === 'minecraft:variant') return this.variant; if (c === 'minecraft:tameable') return this.tameable; if (c === 'minecraft:riding') return this.riding; }
+  hasComponent(c) { return c === 'minecraft:health' || !!(this.comps && this.comps.has(c)); }
   getEffect(id) { const e = this.effects.filter((x) => x[0] === id).pop(); return e ? { duration: e[1], amplifier: e[2] } : undefined; }
   removeEffect(id) { this.effects = this.effects.filter((x) => x[0] !== id); LOG.push(['tira', this.typeId, id]); return true; }
   addEffect(id, d, o) { this.effects.push([id, d, o?.amplifier]); LOG.push(['effect', this.typeId, id, d, o?.amplifier]); }

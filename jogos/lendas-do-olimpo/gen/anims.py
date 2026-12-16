@@ -1,5 +1,10 @@
 # Animações geradas por tipo de corpo.
 W = 'query.anim_time * 38.17'
+# asa dobrada (graus): parte de dentro x, y, z e a ponta y, z (lado direito; o esquerdo é o espelho)
+ASA_DOBRA = (-80, 90, 0, -8, 0)
+# variável das montarias, calculada antes das animações (asa: 0 no chão, 1 voando ou nadando)
+PRE_MONTARIA = {'asas': 'variable.asa = math.lerp(variable.asa ?? 0, query.is_on_ground ? 0 : 1, 0.15);',
+                'nado': 'variable.asa = math.lerp(variable.asa ?? 0, query.is_in_water ? 1 : 0, 0.15);'}
 
 def cosw(amp, phase=0):
     return 'math.cos(%s%s) * %s' % (W, (' + %d' % phase) if phase else '', amp)
@@ -76,6 +81,25 @@ def anims_for(mid, spec, bone_names):
         r, l = spec['asas']
         idle[r] = {'rotation': [0, 'math.sin(query.life_time * 240) * 25 - 15', 0]}
         idle[l] = {'rotation': [0, '-math.sin(query.life_time * 240) * 25 + 15', 0]}
+    if spec.get('montaria') == 'asas':
+        # asas: dobradas no chão; abertas e batendo no ar (variable.asa vai de 0 a 1 aos poucos)
+        v = 'variable.asa'
+        bate = 'math.sin(query.life_time * 400)'
+        for lado, sg in (('right', 1), ('left', -1)):
+            idle[lado + '_wing'] = {'rotation': ['(1 - %s) * %g' % (v, ASA_DOBRA[0]), '(1 - %s) * %g' % (v, ASA_DOBRA[1] * sg),
+                                                 '(1 - %s) * %g + %s * (%s * %g + %g)' % (v, ASA_DOBRA[2] * sg, v, bate, 40 * sg, 5 * sg)]}
+            idle[lado + '_wing2'] = {'rotation': [0, '(1 - %s) * %g' % (v, ASA_DOBRA[3] * sg),
+                                                  '(1 - %s) * %g + %s * math.sin(query.life_time * 400 - 60) * %g' % (v, ASA_DOBRA[4] * sg, v, 30 * sg)]}
+        # no ar as patas se dobram (as da frente para a frente, as de trás para trás)
+        for perna, ang in (('leg_fl', -45), ('leg_fr', -40), ('leg_bl', 35), ('leg_br', 40)):
+            idle[perna] = {'rotation': ['%s * %g' % (v, ang), 0, 0]}
+    if spec.get('montaria') == 'nado':
+        # cauda de peixe: ondula sempre, bem mais forte dentro da água; na água as patas vão para trás
+        v = 'variable.asa'
+        for i, osso in enumerate(('tail1', 'tail2', 'tail3', 'cauda')):
+            idle[osso] = {'rotation': ['math.sin(query.life_time * 220 - %d) * (%g + %s * %g)' % (i * 55, 3 + i * 2, v, 7 + i * 4), 0, 0]}
+        for perna, fase in (('leg_fl', 0), ('leg_fr', 120)):
+            idle[perna] = {'rotation': ['%s * (45 + math.sin(query.life_time * 220 + %d) * 18)' % (v, fase), 0, 0]}
     if spec.get('tail'):
         idle[spec['tail']] = {'rotation': ['math.sin(query.life_time * 90) * 6', 'math.sin(query.life_time * 70) * 10', 0]}
     if spec.get('tailchain'):
@@ -103,6 +127,9 @@ def anims_for(mid, spec, bone_names):
         for v in walk.values():
             v['rotation'] = [r.replace(W, 'query.anim_time * %g' % round(38.17 * spec['ritmo'], 2)).replace(') * 40', ') * 26').replace(') * -40', ') * -26')
                              if isinstance(r, str) else r for r in v['rotation']]
+    if spec.get('montaria'):
+        walk = {k: v for k, v in walk.items() if has(k)}
+        idle = {k: v for k, v in idle.items() if has(k)}
     out = {}
     if spec.get('senta'):
         # sentado (bichinho): patas de trás dobradas e o corpo inclinado para trás

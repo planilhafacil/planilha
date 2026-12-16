@@ -269,7 +269,7 @@ O usuário pediu para não gerar versão de teste no meio: "testo tudo junto".
 - Ver o templo: `teste/preview_submundo.mjs` gera os dados para `viewer/templo_sub.html`.
 - Prévias: `previa/Submundo.png` e `previa/Sons-do-Submundo.mp3`.
 
-### Etapa 5: Titã Cronos (pronta, falta o usuário aprovar)
+### Etapa 5: Titã Cronos (aprovada)
 O usuário escolheu (todas as recomendadas):
 - oferenda com 1 item de cada chefão;
 - chamar no Altar do Monte do Olimpo;
@@ -323,6 +323,39 @@ Detalhes:
 - Teste: `teste/test_cronos.mjs` (43 ok).
 - Prévias: `previa/Cronos.png` e `previa/Sons-do-Cronos.mp3`.
 
+### Etapa 6: Asas de Pégaso e montarias (desenhos aprovados; falta o usuário testar no jogo)
+O usuário escolheu (todas as recomendadas):
+- as montarias nascem no mundo e você doma como cavalo, com sela;
+- Pégaso e Grifo voam para onde você olha (PULAR sobe, olhar para baixo andando desce) e andam como cavalo no chão;
+- cada uma com seu jeito: Pégaso o mais rápido no ar; Grifo mais lento, mas ataca monstros perto;
+  Hipocampo nada muito rápido e quem monta respira embaixo d'água;
+- Asas de Pégaso = a élitra com desenho novo (penas brancas e borda dourada); planando, toque PULAR para bater as asas.
+
+Como funciona:
+- `gen/build_bp_montarias.py`: cópia do cavalo do Mojang (`runtime_identifier` cavalo), então domar, sela e pulo são do jogo.
+  - Sem cores de cavalo e sem armadura de cavalo (só sela).
+  - Comida de domar: Pégaso maçã/cenoura/trigo; Grifo carne; Hipocampo peixe e alga.
+  - Grupo `olimpo:voando`: sem gravidade, `input_air_controlled`, `vertical_movement_action` (PULAR sobe) e `can_fly`.
+  - O controle do chão (`input_ground_controlled`, `can_power_jump`) foi para o grupo `olimpo:controle_chao`.
+  - Eventos `olimpo:voar` e `olimpo:pousar`; ao descer da montaria (`on_rider_exit_event`) ela pousa.
+  - Não tomam dano de queda.
+  - Hipocampo: respira na água, não boia, nada sozinho pelo fundo (`random_swim`).
+  - Nascem: Pégaso nas planícies, Grifo nas montanhas, Hipocampo nos oceanos (não gelados), todos raros.
+- `scripts/montarias.js` (a cada tique):
+  - decola segurando PULAR no chão, logo depois do pulo do cavalo, ou caindo de um lugar alto;
+  - pousa depois de ficar um pouquinho no chão;
+  - só dá um empurrão extra se a montaria estiver bem mais lenta do que deveria (o voo é do próprio jogo);
+  - Grifo: 6 de dano em até 3 monstros a 4,5 blocos, a cada 1 s, enquanto você monta;
+  - Hipocampo: Respiração Aquática para quem monta; modo nado ao entrar na água;
+  - descer de uma montaria no ar dá Queda Lenta;
+  - Asas de Pégaso: PULAR planando empurra para frente e para cima (limite de velocidade 2, recarga 0,75 s).
+- Visual (`gen/models_montarias.py`): asas em duas partes, dobradas na lateral no chão e batendo no ar
+  (`variable.asa` em `gen/anims.py`); cauda de peixe do Hipocampo ondula mais na água; sela só aparece com sela.
+- `gen/arte_asas.py`: textura da élitra e ícones (inteira e gasta), com `texture_set` próprio para o Vibrant Visuals.
+- Sons: relincho, asas, grito de águia, garras, água (`previa/Sons-das-Montarias.mp3`).
+- Teste: `teste/test_montarias.mjs` (60 ok). Prévia: `previa/Montarias-e-Asas.png`.
+- Não dá para testar aqui o voo de verdade no celular: velocidades em `build_bp_montarias.py` (`flying_speed`)
+  e em `scripts/montarias.js` (`MONTARIAS`) podem precisar de ajuste depois do teste do usuário.
+
 ### Próximas etapas
-6. Asas de Pégaso e as montarias Pégaso, Grifo e Hipocampo.
 7. Texturas gregas para uns 50 blocos principais.
