@@ -629,31 +629,40 @@ function soltarArea(nome) {
 
 /** escolhe onde o monte vai nascer: ~70 blocos do jogador, longe de água e em chão mais plano */
 async function escolherLugar(dim, base) {
-  const DIST = 70;
   let melhor;
   for (let rot = 0; rot < 4; rot++) {
-    const f = [[0, -1], [1, 0], [0, 1], [-1, 0]][rot];
-    const cx = Math.floor(base.x - f[0] * DIST);
-    const cz = Math.floor(base.z - f[1] * DIST);
-    const ok = await carregarArea(dim, cx - 16, cz - 16, cx + 16, cz + 16, 'olimpo_lugar');
-    const alturas = [];
-    let agua = 0;
-    if (ok) {
-      for (let dx = -16; dx <= 16; dx += 8) for (let dz = -16; dz <= 16; dz += 8) {
-        const c = medirChao(dim, cx + dx, cz + dz);
-        if (!c) continue;
-        if (/water|lava|ice/.test(c.id)) agua++;
-        alturas.push(c.y);
-      }
-    }
-    soltarArea('olimpo_lugar');
-    if (alturas.length < 5) continue;
-    alturas.sort((a, b) => a - b);
-    const nota = agua * 6 + (alturas[alturas.length - 1] - alturas[0]);
-    if (!melhor || nota < melhor.nota) melhor = { cx, cz, rot, y0: alturas[Math.floor(alturas.length / 2)], nota };
+    const [cx, cz] = centroDoMonte(base, rot);
+    const av = await avaliarLugar(dim, cx, cz);
+    if (av && (!melhor || av.nota < melhor.nota)) melhor = { cx, cz, rot, y0: av.y0, nota: av.nota };
   }
   if (melhor) melhor.y0 = Math.max(-40, Math.min(250, melhor.y0));
   return melhor;
+}
+
+/** centro do monte para que a frente (a escadaria) fique virada para o ponto base */
+function centroDoMonte(base, rot) {
+  const DIST = 70;
+  const f = [[0, -1], [1, 0], [0, 1], [-1, 0]][rot];
+  return [Math.floor(base.x - f[0] * DIST), Math.floor(base.z - f[1] * DIST)];
+}
+
+/** mede o chão em volta de um centro: altura do meio e uma nota (menor = melhor) */
+async function avaliarLugar(dim, cx, cz) {
+  const ok = await carregarArea(dim, cx - 16, cz - 16, cx + 16, cz + 16, 'olimpo_lugar');
+  const alturas = [];
+  let agua = 0;
+  if (ok) {
+    for (let dx = -16; dx <= 16; dx += 8) for (let dz = -16; dz <= 16; dz += 8) {
+      const c = medirChao(dim, cx + dx, cz + dz);
+      if (!c) continue;
+      if (/water|lava|ice/.test(c.id)) agua++;
+      alturas.push(c.y);
+    }
+  }
+  soltarArea('olimpo_lugar');
+  if (alturas.length < 5) return undefined;
+  alturas.sort((a, b) => a - b);
+  return { y0: alturas[Math.floor(alturas.length / 2)], nota: agua * 6 + (alturas[alturas.length - 1] - alturas[0]) };
 }
 
 // o chão medido fica salvo no mundo; assim, se o jogo fechar no meio, a construção continua igual
@@ -802,6 +811,33 @@ async function construirMonte(dim, cfg) {
   return { plano, faltou: pendentes.length };
 }
 
+/** Semente do Olimpo: o jogador escolhe onde o monte nasce (serve também para mundos antigos)
+ * @param {import('@minecraft/server').Player} p */
+function usarSemente(p) {
+  const cfg = lerJSON(KEY_MONTE);
+  if (cfg && cfg.estado === 'pronto') {
+    const e = cfg.entrada || {};
+    p.sendMessage(`§6O Monte do Olimpo já existe neste mundo! A escadaria começa em §fX ${Math.floor(e.x)}, Z ${Math.floor(e.z)}§6.`);
+    return;
+  }
+  if (construindoMonte || cfg) { actionbar(p, '§6O Monte do Olimpo já está surgindo...'); return; }
+  if (p.dimension.id !== 'minecraft:overworld') { actionbar(p, '§cA Semente só funciona no mundo normal.'); return; }
+  const s = S(p);
+  if (!s.semente || system.currentTick - s.semente > 200) {
+    s.semente = system.currentTick;
+    title(p, '§6Use de novo para confirmar', '§fO monte nasce para onde você está olhando', 60);
+    p.sendMessage('§6O Monte do Olimpo vai nascer na direção em que você está olhando: a escadaria começa uns 15 blocos à sua frente e a montanha ocupa uns 80 por 120 blocos. §cTudo o que estiver nesse lugar fica coberto.§6 Use a semente de novo em até 10 segundos para confirmar.');
+    return;
+  }
+  s.semente = 0;
+  const v = p.getViewDirection();
+  // olhando para +z, a frente do templo fica para -z (rot 0), e assim por diante
+  const rot = Math.abs(v.x) > Math.abs(v.z) ? (v.x > 0 ? 3 : 1) : (v.z > 0 ? 0 : 2);
+  gastarItemNaMao(p);
+  construindoMonte = true;
+  criarMonte(p, undefined, rot).catch(() => {}).finally(() => { construindoMonte = false; });
+}
+
 /** @param {import('@minecraft/server').Player} p */
 function tentarCriarMonte(p) {
   if (construindoMonte) return;
@@ -813,11 +849,17 @@ function tentarCriarMonte(p) {
   criarMonte(p, cfg).catch(() => { safe(() => criarRuina(p)); }).finally(() => { construindoMonte = false; });
 }
 
-async function criarMonte(p, cfg) {
+async function criarMonte(p, cfg, rotEscolhido) {
   const dim = world.getDimension('overworld');
   if (!cfg) {
     const base = { ...p.location };
-    const lugar = await escolherLugar(dim, base);
+    let lugar;
+    if (rotEscolhido === undefined) lugar = await escolherLugar(dim, base);
+    else {
+      const [cx, cz] = centroDoMonte(base, rotEscolhido);
+      const av = await avaliarLugar(dim, cx, cz);
+      lugar = { cx, cz, rot: rotEscolhido, y0: Math.max(-40, Math.min(250, av ? av.y0 : Math.floor(base.y) - 1)) };
+    }
     if (!lugar) { safe(() => criarRuina(p)); return; }
     cfg = { cx: lugar.cx, cz: lugar.cz, rot: lugar.rot, y0: lugar.y0, estado: 'construindo' };
     world.setDynamicProperty(KEY_MONTE, JSON.stringify(cfg));
@@ -1279,6 +1321,9 @@ system.beforeEvents.startup.subscribe((ev) => {
   ev.itemComponentRegistry.registerCustomComponent('olimpo:reliquia', {
     onUse(e) { const it = e.itemStack; system.run(() => usarReliquia(e.source, it)); },
   });
+  ev.itemComponentRegistry.registerCustomComponent('olimpo:semente', {
+    onUse(e) { const p = e.source; system.run(() => safe(() => usarSemente(p))); },
+  });
   ev.itemComponentRegistry.registerCustomComponent('olimpo:arma', {
     onBeforeDurabilityDamage(e) { e.durabilityDamage = 1; },
   });
@@ -1310,6 +1355,12 @@ function aoEntrar(p, primeiraVez) {
   if (!graca(p)) revelarGraca(p);
   else garantirReliquia(p);
   if (primeiraVez) system.runTimeout(() => { if (valid(p)) safe(() => tentarCriarMonte(p)); }, 100);
+  // mundo antigo (já tinha a ruína): conta que agora dá para fazer o Monte com a Semente
+  system.runTimeout(() => {
+    if (!valid(p) || lerJSON(KEY_MONTE) || !world.getDynamicProperty(KEY_ALTAR) || p.getDynamicProperty('olimpo:aviso_semente')) return;
+    p.setDynamicProperty('olimpo:aviso_semente', true);
+    p.sendMessage('§6Novidade: agora existe o §fMonte do Olimpo§6, com um templo enorme no alto! Faça a §fSemente do Olimpo§6 na bancada (4 lingotes de ouro, 4 lingotes de bronze e 1 semente de trigo) e use num lugar livre para ele nascer.');
+  }, 300);
 }
 
 world.afterEvents.playerSpawn.subscribe((ev) => {

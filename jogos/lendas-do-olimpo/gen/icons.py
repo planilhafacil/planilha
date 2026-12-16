@@ -326,6 +326,24 @@ def draw(template, pal, sym=None, sympal=None):
 BRZ = {'1': '#c08840', '2': '#8a5a26', '3': '#ecc27a', '4': '#a3262a', '5': '#6e4a2a'}
 SCL = {'1': '#3f8f6a', '2': '#24584a', '3': '#8fd0a0', '4': '#c9c27a', '5': '#6e4a2a'}
 
+def semente_icon():
+    im = Image.new('RGBA', (16, 16), (0, 0, 0, 0)); px = im.load()
+    for y in range(16):
+        for x in range(16):
+            dx = (x - 7.5) / 4.7; dy = (y - 10.0) / 5.2
+            d = dx * dx + dy * dy
+            if d > 1: continue
+            if d > 0.74: c = '#6a4610'
+            else:
+                t = (x - 7.5) * 0.11 + (y - 10) * 0.09
+                c = '#fff3a8' if t < -0.5 else '#f2c94a' if t < 0.05 else '#d39c22' if t < 0.45 else '#a8761a'
+            px[x, y] = hexc(c)
+    for x, y in ((7, 9), (8, 9), (6, 10), (7, 10), (8, 10), (9, 10), (5, 11), (6, 11), (7, 11), (8, 11), (9, 11), (10, 11)):
+        px[x, y] = hexc('#f4f8fb' if y < 11 else '#c9d2da')
+    for x, y in ((7, 2), (7, 3), (8, 3), (8, 4)): px[x, y] = hexc('#3f8f2a')
+    for x, y in ((5, 1), (6, 1), (5, 2), (6, 2), (9, 1), (10, 1), (9, 2), (10, 0)): px[x, y] = hexc('#6fcf4a')
+    return im
+
 def icons(outdir):
     os.makedirs(outdir, exist_ok=True)
     I = {}
@@ -334,6 +352,7 @@ def icons(outdir):
     I['chifre_minotauro'] = draw(T['horn'], {'1': '#e8dcc0', '2': '#b8a684', '3': '#fffaf0', '4': '#5a361e'})
     I['escama_hidra'] = draw(T['scale'], {'1': '#3f8f6a', '2': '#24584a', '3': '#8fd0a0'})
     I['olho_ciclope'] = draw(T['eye'], {'1': '#f4f0e6', '3': '#f4f0e6', '4': '#2f6fd0', '5': '#101010', 'o': '#5a3a2a'})
+    I['semente_olimpo'] = semente_icon()
     I['oferenda_touro'] = draw(T['amphora'], {'1': '#c86a3a', '2': '#8a4420', '3': '#f0a070', '4': '#5a361e'})
     I['oferenda_pedra'] = draw(T['amphora'], {'1': '#9a9a94', '2': '#6a6a66', '3': '#cfcfc8', '4': '#3f6b33'})
     I['oferenda_pantano'] = draw(T['amphora'], {'1': '#4c8a3a', '2': '#2e5a22', '3': '#8fcf70', '4': '#c9c27a'})

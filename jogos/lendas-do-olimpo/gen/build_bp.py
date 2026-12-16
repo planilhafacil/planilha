@@ -266,6 +266,8 @@ def items():
     I['lanca_bronze'] = weapon('lanca_bronze', '§bLança de Bronze', 7, 350, 'olimpo:bronze', 'spear', rarity='rare')
     I['machado_duplo'] = weapon('machado_duplo', '§6Machado Duplo do Minotauro', 11, 1200, 'olimpo:chifre_minotauro', 'axe', 'olimpo:machado_duplo', 'epic')
     I['martelo_ciclope'] = weapon('martelo_ciclope', '§6Martelo do Ciclope', 12, 1200, 'olimpo:olho_ciclope', 'axe', 'olimpo:martelo', 'epic')
+    I['semente_olimpo'] = itm('semente_olimpo', '§6Semente do Olimpo', 'items', 16, {
+        'minecraft:glint': True, 'minecraft:rarity': 'epic', 'olimpo:semente': {}})
     I['cabeca_medusa'] = itm('cabeca_medusa', '§eCabeça da Medusa', 'equipment', 1, {
         'minecraft:cooldown': {'category': 'olimpo_medusa', 'duration': 30}, 'minecraft:rarity': 'rare', 'olimpo:cabeca_medusa': {}})
     I['egide'] = itm('egide', '§6Escudo Égide', 'equipment', 1, {
@@ -290,6 +292,7 @@ def shapeless(rid, ingredients, result, count=1):
 
 def recipes():
     R = {}
+    R['semente_olimpo'] = shaped('semente_olimpo', ['GBG', 'BSB', 'GBG'], {'G': 'minecraft:gold_ingot', 'B': 'olimpo:bronze', 'S': 'minecraft:wheat_seeds'}, 'olimpo:semente_olimpo')
     R['bronze'] = shapeless('bronze', ['minecraft:copper_ingot'] * 3 + ['minecraft:iron_ingot'], 'olimpo:bronze', 2)
     R['espada_bronze'] = shaped('espada_bronze', ['B', 'B', 'S'], {'B': 'olimpo:bronze', 'S': 'minecraft:stick'}, 'olimpo:espada_bronze')
     R['lanca_bronze'] = shaped('lanca_bronze', ['  B', ' S ', 'S  '], {'B': 'olimpo:bronze', 'S': 'minecraft:stick'}, 'olimpo:lanca_bronze')
