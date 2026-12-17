@@ -669,3 +669,6 @@ relíquia + 5 Adamantes no Altar do Olimpo. Três Grandes: Raio Mestre, Tridente
 - Zeus: **Águia de Zeus** (Zeus mata o dragão e coloca a águia no lugar).
 - Cada guardião dá um **filhote** que cresce com comida e vira montaria amiga: Ceto (peixe; montaria rápida debaixo
   d'água), Águia (carne; montaria voadora que solta raios). Cérbero continua com Filhote/Coleira.
+- (17/12) Armas dos 5: aprovadas como na proposta. **Armas e armaduras só no altar principal** (o Altar do Olimpo que
+  aparece quando entra no mundo, posição em `olimpo:altar` / KEY_ALTAR, mesma checagem do Cronos `soNoMonte`); em outro
+  altar: mensagem com as coordenadas do principal.
