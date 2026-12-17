@@ -394,3 +394,62 @@ def gerar(tex_dir, geo_dir):
             json.dump(geometria(d, peca, ossos), open(f'{geo_dir}/olimpo_deus_{d}_{peca}.geo.json', 'w'), indent=1)
         out[d] = P
     return out
+
+
+# ------------------------------------------------------------------ itens, ícones e peças vestidas (usado pelo build_addon.py)
+COR_NOME = {'zeus': '§e', 'poseidon': '§b', 'ares': '§c', 'atena': '§7', 'hermes': '§a', 'artemis': '§d', 'apolo': '§6', 'hades': '§5'}
+NOME_PECA = {'capacete': 'Capacete', 'peitoral': 'Peitoral', 'calcas': 'Calças', 'botas': 'Botas'}
+SLOT = {'capacete': ('slot.armor.head', 'armor_head', 3, 11), 'peitoral': ('slot.armor.chest', 'armor_torso', 8, 16),
+        'calcas': ('slot.armor.legs', 'armor_legs', 6, 15), 'botas': ('slot.armor.feet', 'armor_feet', 3, 13)}
+VAR = {'capacete': 'helmet_layer_visible', 'peitoral': 'chest_layer_visible', 'calcas': 'leg_layer_visible', 'botas': 'boot_layer_visible'}
+
+
+def itens(armor):
+    """Itens das 32 peças (proteção e durabilidade iguais às do Adamante). armor = build_bp.armor."""
+    I = {}
+    for d in DEUSES:
+        for peca, (slot, ench, prot, mult) in SLOT.items():
+            iid = f'{peca}_{d}'
+            it = armor(iid, f'{COR_NOME[d]}{NOME_PECA[peca]} de {NOMES[d]}', slot, prot, 40 * mult, 'olimpo:adamante', ench)
+            it['minecraft:item']['components']['minecraft:rarity'] = 'epic'
+            I[iid] = it
+    return I
+
+
+def icones(outdir):
+    """Ícones 16x16 das 32 peças, com as cores de cada deus."""
+    import icons
+    os.makedirs(outdir, exist_ok=True)
+    ids = []
+    for d in DEUSES:
+        m, a = CORES[d]['m'], CORES[d]['a']
+        pal = {'1': m[0], '2': m[1], '3': m[2], '4': a, '5': CORES[d]['pano'][0], 'o': '#0e0a06' if d != 'hades' else '#000000'}
+        for peca, tpl in (('capacete', 'helmet'), ('peitoral', 'chest'), ('calcas', 'legs'), ('botas', 'boots')):
+            im = icons.draw(icons.T[tpl], pal)
+            if peca == 'peitoral':   # símbolo do deus no peito
+                for x, y in ((7, 6), (8, 6), (7, 7), (8, 7), (7, 8), (8, 8)):
+                    im.putpixel((x, y), hexc(a))
+            if peca == 'calcas':
+                for x in range(5, 12): im.putpixel((x, 2), hexc(a))
+            if peca == 'botas':
+                for x in (3, 4, 5, 10, 11, 12): im.putpixel((x, 9), hexc(a))
+            im.save(f'{outdir}/olimpo_{peca}_{d}.png')
+            ids.append(f'{peca}_{d}')
+    return ids
+
+
+def recursos(rp, write):
+    """Texturas vestidas, modelos 3D e attachables das 32 peças. Volta os ids dos ícones."""
+    gerar(f'{rp}/textures/models/armor', f'{rp}/models/entity')
+    for d in DEUSES:
+        for peca in PECAS:
+            write(f'{rp}/attachables/{peca}_{d}.json', {'format_version': '1.10.0', 'minecraft:attachable': {'description': {
+                'identifier': f'olimpo:{peca}_{d}', 'materials': {'default': 'armor', 'enchanted': 'armor_enchanted'},
+                'textures': {'default': f'textures/models/armor/olimpo_deus_{d}', 'enchanted': 'textures/misc/enchanted_item_glint'},
+                'geometry': {'default': f'geometry.olimpo.deus_{d}_{peca}'},
+                'scripts': {'parent_setup': f'variable.{VAR[peca]} = 0.0;'},
+                'render_controllers': ['controller.render.armor']}}})
+    return icones(f'{rp}/textures/items')
+
+
+PECAS = ['capacete', 'peitoral', 'calcas', 'botas']

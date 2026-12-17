@@ -2,7 +2,7 @@
 import json, os, re, sys, uuid, shutil
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-import build_bp, build_bp_nether, build_bp_submundo, build_bp_cronos, build_bp_montarias, build_rp_entities, icons, luz_grega, arte_submundo, arte_cronos, arte_asas, blocos_gregos, mini_mapa
+import build_bp, build_bp_nether, build_bp_submundo, build_bp_cronos, build_bp_montarias, build_rp_entities, icons, luz_grega, arte_submundo, arte_cronos, arte_asas, blocos_gregos, mini_mapa, arte_deuses
 
 ROOT = os.path.dirname(HERE)
 OUT = os.path.join(ROOT, 'addon')
@@ -214,6 +214,8 @@ def build():
     ids = icons.icons(f'{RP}/textures/items')
     ids += arte_submundo.icones(f'{RP}/textures/items')
     ids += arte_cronos.icones(f'{RP}/textures/items')
+    ids += arte_deuses.recursos(RP, write)  # armaduras dos deuses: modelos, texturas, attachables e ícones
+    for k, v in arte_deuses.itens(build_bp.armor).items(): write(f'{BP}/items/{k}.json', v)
     arte_asas.icones(f'{RP}/textures')  # Asas de Pégaso: por cima da élitra
     arte_submundo.armaduras(f'{RP}/textures/models/armor')
     arte_submundo.blocos(f'{RP}/textures/blocks')

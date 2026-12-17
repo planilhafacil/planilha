@@ -556,7 +556,7 @@ O usuário aprovou o plano em 17/12 ("Aprovado, começa"). Vale só contra monst
 2. Corrigir o que o usuário achar no mini mapa da 2.1.0.
 3. Perguntar sobre a "armadura de cada deus".
 
-## Armaduras dos deuses — prévia (esperando aprovação)
+## Armaduras dos deuses — aprovado, feito (vai sair na próxima versão)
 Pedido do usuário (17/12): uma armadura para cada deus, mas **cada jogador só veste a do deus da sua graça**
 (quem tem a graça de Zeus só usa a de Zeus). Se vestir a de outro deus, ela volta para a mochila com um choquinho.
 - 8 armaduras: Zeus, Poseidon, Ares, Atena, Hermes, Ártemis, Apolo e Hades.
@@ -578,3 +578,55 @@ Pedido do usuário (17/12): uma armadura para cada deus, mas **cada jogador só 
   coroa de raios, barbatana, crista, asas, lua, aljava, raios de sol, chamas e chifres, capas).
   - Prévia: `gen/prev_armaduras_deuses.py` + `viewer/viewer_deuses.html` → `previa/Armaduras-dos-Deuses.jpg`.
 - Já existe o **Elmo de Hades** (invisibilidade, drop do Hades): é outro item, então a armadura nova precisa de nomes diferentes.
+
+### Armaduras dos deuses — como ficou no jogo (`scripts/armaduras_deuses.js`)
+- Regra: peça de outro deus volta para a mochila (ou cai no chão se a mochila estiver cheia) com um choquinho.
+- Como pegar (os 5 do sorteio): 4 peças de Adamante vestidas + a sua relíquia, tocando em **qualquer** Altar do Olimpo
+  (ou usando a relíquia mirando no altar). Os encantamentos passam para a peça nova.
+  - Zeus, Poseidon e Hades (os **Três Grandes**): a armadura não nasce do Adamante (ver "Os Três Grandes" abaixo).
+- Proteção e durabilidade iguais ao Adamante; com as 4 peças: Resistência I + poder único + relíquia turbinada
+  (recarga 30% menor e poder mais forte).
+- Poderes únicos (aprovados): Zeus Pele de Trovão (choque 25% em quem bate, descarga ao pousar de ≥4 blocos);
+  Poseidon Fúria das Marés (água/chuva: rápido e +30% de dano; onda sozinha com pouca vida, 30 s);
+  Ares Sede de Batalha (Força soma por monstro até III; +30% com pouca vida); Atena Escudo da Sabedoria
+  (defesa perfeita 2x mais fácil e devolve 2x; bloqueia 30% das flechas de frente); Hermes Pés Alados
+  (Velocidade III, esquiva com metade da recarga, sem dano de queda); Ártemis Olhar da Caçadora (flecha x1,5;
+  de mais de 20 blocos x2); Apolo Luz do Sol (cura de dia; mortos-vivos perto pegam fogo); Hades Senhor dos Mortos
+  (não queima; rouba 20% do dano).
+- Voo (pular e apertar PULAR de novo no ar, segurando; voa para onde olha; soltou = plana; sem dano de queda):
+  graça de Hermes 20 s de energia; armadura de Hermes sem limite e mais rápido; armadura de Zeus 15 s;
+  graça de Apolo de dia sem limite (com a armadura, de noite também). Recarrega no chão.
+- Limitação: a API estável não diz se está chovendo; o jogo só sabe da chuva que começa com o jogo aberto
+  (evento weatherChange).
+
+### Força do lugar das graças (pedido de 17/12, aprovado)
+Cada graça fica forte num lugar ou hora; a armadura completa do mesmo deus tira o limite (igual ao voo do Hermes).
+- Poseidon: na água ou na chuva (+10 s depois de sair) → nado rápido, Força, Resistência, Regeneração.
+- Apolo: de dia → Força, Resistência, Regeneração e voo sem limite. **Sem o sol** (noite, Nether, Submundo, End):
+  perde tudo (sem relíquia, sem regeneração, sem voo), Fraqueza e +25% de dano. Armadura guarda o sol.
+- Ártemis: de noite → Velocidade e flechas +30%.
+- Zeus: acima da altura 100 ou na chuva → Força, Velocidade e o raio recarrega 2x mais rápido.
+- Ares: em batalha (bateu ou apanhou nos últimos 10 s) → Força e Velocidade.
+- Atena: com escudo (ou Égide) na mão → 30% menos dano.
+- Hades (graça nova, etapa 2): no escuro → Força e Resistência.
+- Sorteio da graça: agora só Ares, Atena, Hermes, Ártemis e Apolo (20% cada).
+- Testes: `teste/test_armaduras.mjs` (125 ok).
+
+### Os Três Grandes (pedido de 17/12, aprovado) — plano em etapas
+- Zeus, Poseidon e Hades **não saem no sorteio**. Cada um tem altar e chefão, invocar quantas vezes quiser:
+  1º mundo **Poseidon** (templo no fundo do mar, um por mundo, luta dentro d'água; o mais fraco dos 3, mas difícil),
+  2º Nether **Hades** (Templo do Submundo, já existe), 3º End **Zeus** (o mais forte; ao chegar no End o Zeus mata
+  o dragão com um raio gigante, a saída abre normal, torres viram colunas de mármore e nasce o Templo de Zeus).
+- **Em ordem** (trava do mundo todo): Hades só depois de vencer o Poseidon 1 vez; Zeus só depois do Hades 1 vez.
+- 3 vitórias (último golpe) → item de troca (Hades: Romã do Submundo) → troca a graça no altar do deus.
+  Troca sem volta; entre os Três Grandes pode subir (Poseidon → Hades → Zeus), nunca voltar.
+- Mais 5 vitórias **com a graça do deus** → 5 Selos; cada selo vira, no altar, a peça que o jogador escolher
+  (capacete, peitoral, calças, botas ou a arma). Total 8 vitórias.
+- Graça de Hades: relíquia normal = Toque da Morte (suga vida até 8 blocos e cura; sem recarga, 1x por segundo);
+  agachado = Exército dos Mortos (3 guerreiros esqueletos por 20 s, recarga 30 s; monstro novo). Explicação: tocar
+  no Altar do Submundo com a relíquia. Sempre: vê no escuro, imune a Wither. No escuro: Força e Resistência.
+  Não fica fraco no sol. Armadura de Hades: só filho de Hades veste; sai dos baús dos covis (no lugar, mais ouro e Adamante).
+- Armas próprias de cada deus, com poderes (como as armaduras e as graças): os 5 do sorteio no Altar do Olimpo;
+  Três Grandes pelos selos. Ideias de poderes: mostrar ao usuário em cada etapa antes de fazer.
+- Etapas: 1) força do lugar + armaduras (feito); 2) graça de Hades; 3) Poseidon; 4) Zeus; 5) armas dos 5 deuses.
+- O usuário vai começar um **mundo novo** (não precisa converter quem já tem Zeus/Poseidon).

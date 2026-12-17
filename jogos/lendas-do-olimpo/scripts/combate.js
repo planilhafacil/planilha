@@ -11,6 +11,7 @@
 //   - os chefões fazem combos de 3 golpes e investidas.
 import { world, system, EntityDamageCause, EquipmentSlot, GameMode, InputButton } from '@minecraft/server';
 import { golpe, somMob } from './fisica.js';
+import { conjuntoDeus } from './armaduras_deuses.js';
 
 const PLAYER = 'minecraft:player';
 const sub = (a, b) => ({ x: a.x - b.x, y: a.y - b.y, z: a.z - b.z });
@@ -159,7 +160,8 @@ function meio(e) { return add(e.location, { x: 0, y: 1, z: 0 }); }
 /** O jogador defendeu na hora certa? (escudo na mão, agachou há pouco, monstro na frente) */
 export function defesaPerfeita(p, m) {
   const s = J(p);
-  return temEscudo(p) && agora() - s.agacharEm <= TEMPOS.janelaDefesa && deFrente(p, m, 0.1);
+  const janela = TEMPOS.janelaDefesa * (conjuntoDeus(p) === 'atena' ? 2 : 1); // armadura de Atena: 2x mais fácil
+  return temEscudo(p) && agora() - s.agacharEm <= janela && deFrente(p, m, 0.1);
 }
 /** Segurando o escudo (sem ser na hora): o golpe forte perde força. */
 function segurandoEscudo(p, m) { return temEscudo(p) && !!safe(() => p.isSneaking) && deFrente(p, m, 0.1); }
@@ -183,7 +185,8 @@ function aparar(p, m, dano) {
   particle(dim, 'minecraft:critical_hit_emitter', add(p.location, { x: 0, y: 1.2, z: 0 }));
   const d = flat(sub(m.location, p.location));
   aplicando++;
-  try { safe(() => m.applyDamage(Math.max(3, Math.min(grande ? 14 : 10, dano)), { cause: EntityDamageCause.entityAttack, damagingEntity: p })); } finally { aplicando--; }
+  const volta = Math.max(3, Math.min(grande ? 14 : 10, dano)) * (conjuntoDeus(p) === 'atena' ? 2 : 1); // Atena: devolve o dobro
+  try { safe(() => m.applyDamage(volta, { cause: EntityDamageCause.entityAttack, damagingEntity: p })); } finally { aplicando--; }
   safe(() => m.applyImpulse({ x: d.x * (grande ? 0.15 : 0.7), y: grande ? 0.05 : 0.25, z: d.z * (grande ? 0.15 : 0.7) }));
   avisar(p, 'defesa', `§b§lDEFESA PERFEITA! §r§f${nomeDe(m)} ficou tonto. Ataque agora!`, 20);
 }
@@ -209,7 +212,7 @@ world.afterEvents.playerButtonInput.subscribe((ev) => {
 
 function esquivar(p, s, d) {
   const t = agora();
-  s.esquivaProx = t + TEMPOS.esquivaRecarga;
+  s.esquivaProx = t + TEMPOS.esquivaRecarga * (conjuntoDeus(p) === 'hermes' ? 0.5 : 1); // Hermes: metade da recarga
   s.esquivaAte = t + TEMPOS.esquivaInvulneravel;
   const noChao = !!safe(() => p.isOnGround);
   const F = noChao ? 1.6 : 0.9;

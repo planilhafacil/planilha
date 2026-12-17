@@ -12,7 +12,7 @@ export const EntityDamageCause = new Proxy({}, { get: (_, k) => String(k) });
 export const BlockPermutation = { resolve: (id, st) => ({ id, st }) };
 export class BlockVolume { constructor(from, to) { this.from = from; this.to = to; } }
 const COMIDA = /(bread|beef|porkchop|apple|carrot|potato|chicken|mutton|cod|salmon|cookie|melon_slice|stew)/;
-export class ItemStack { constructor(t, a = 1) { this.typeId = t; this.amount = a; this.localizationKey = 'item.' + t.replace('minecraft:', '') + '.name'; this.lockMode = 'none'; this.keepOnDeath = false; this.nameTag = undefined; } setLore(l) { this.lore = l; } getComponent(c) { if (c === 'minecraft:durability') return this.dur ??= { damage: 0, maxDurability: 10 }; if (c === 'minecraft:food' && COMIDA.test(this.typeId)) return { canAlwaysEat: false }; } }
+export class ItemStack { constructor(t, a = 1) { this.typeId = t; this.amount = a; this.localizationKey = 'item.' + t.replace('minecraft:', '') + '.name'; this.lockMode = 'none'; this.keepOnDeath = false; this.nameTag = undefined; } setLore(l) { this.lore = l; } getComponent(c) { if (c === 'minecraft:enchantable') return this.ench ??= { lista: [], getEnchantments() { return [...this.lista]; }, addEnchantments(l) { this.lista.push(...l); } }; if (c === 'minecraft:durability') return this.dur ??= { damage: 0, maxDurability: 10 }; if (c === 'minecraft:food' && COMIDA.test(this.typeId)) return { canAlwaysEat: false }; } }
 let timers = []; let cur = 0;
 export const system = {
   get currentTick() { return cur; },
@@ -98,7 +98,7 @@ const areas = new Map();
 export const world = {
   hora: 6000, dia: 0, getTimeOfDay() { return this.hora; }, getDay() { return this.dia; }, getDefaultSpawnLocation() { return { x: 0, y: 64, z: 0 }; }, setTimeOfDay(h) { this.hora = h; LOG.push(['hora', h]); },
   beforeEvents: evs(['entityHurt', 'effectAdd', 'explosion', 'playerInteractWithEntity']),
-  afterEvents: evs(['playerSpawn', 'worldLoad', 'playerLeave', 'entitySpawn', 'entityHurt', 'entityDie', 'projectileHitEntity', 'playerButtonInput', 'entityRemove', 'projectileHitBlock', 'playerDimensionChange', 'itemUse', 'playerInteractWithBlock', 'playerSwingStart', 'entityHitEntity']),
+  afterEvents: evs(['playerSpawn', 'worldLoad', 'playerLeave', 'entitySpawn', 'entityHurt', 'entityDie', 'projectileHitEntity', 'playerButtonInput', 'entityRemove', 'projectileHitBlock', 'playerDimensionChange', 'itemUse', 'playerInteractWithBlock', 'playerSwingStart', 'entityHitEntity', 'weatherChange']),
   getAllPlayers: () => ENTS.filter((e) => e instanceof Player), getDimension: (id) => (id === 'overworld' ? dim : { getEntities: () => [] }),
   getDynamicProperty: (k) => wdyn[k], setDynamicProperty: (k, v) => { if (v === undefined) delete wdyn[k]; else wdyn[k] = v; LOG.push(['wdyn', k, typeof v === 'string' ? v.length : v]); },
   tickingAreaManager: {
