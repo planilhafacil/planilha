@@ -140,9 +140,9 @@ limpar();
 console.log('Hoplita');
 let ho = mob('olimpo:hoplita', 0.5, 65, 3.5);
 ho.view = { x: 0, y: 0, z: -1 }; // olhando para o jogador
-for (let i = 0; i < 200 && !LOG.some((x) => x[1] === 'item.armor.equip_iron'); i++) advance(1);
+for (let i = 0; i < 200 && !LOG.some((x) => x[1] === 'mob.olimpo.combate.escudo'); i++) advance(1);
 l = pega(tipos('effect', 'som'));
-confere('levanta o escudo (com som)', l.some((x) => x[0] === 'effect' && x[1] === 'olimpo:hoplita' && x[2] === 'slowness') && l.some((x) => x[1] === 'item.armor.equip_iron'), JSON.stringify(l));
+confere('levanta o escudo (com som)', l.some((x) => x[0] === 'effect' && x[1] === 'olimpo:hoplita' && x[2] === 'slowness') && l.some((x) => x[1] === 'mob.olimpo.combate.escudo'), JSON.stringify(l));
 p.slots[0] = undefined;
 let ev = hurtAntes(ho, p);
 confere('bloqueia golpe de frente', ev.cancel === true);

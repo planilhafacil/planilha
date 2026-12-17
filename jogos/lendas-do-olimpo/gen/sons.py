@@ -534,28 +534,102 @@ def hipocampo():
 
 # ================================================================== Combate (jogador e monstros)
 def combate():
+    """Sons do combate, realistas: aço, madeira, bronze, terra, pano e pés de verdade (tudo sintetizado)."""
+    from realista import (ressoa, pulso, modos_lamina, modos_bronze, modos_madeira, choque_espadas, espada_puxada,
+                          baque_corpo, impacto_chao, vulto, pisada, chocalho_metal, rangido_couro, estalos_madeira,
+                          graos, comprime, espaco, apara)
     m = 'combate'
-    # esquiva: "vuush" rápido
-    reg(m, 'esquiva', *[sopro(0.3, 260 + 40 * s, 2400 + 200 * s, seed=10 + s, largura=0.7) for s in (1, 2)])
-    # defesa perfeita: escudo que soa como sino + estalo
-    reg(m, 'defesa', *[junta((0, 0.9 * metal(1.1, 980 + 60 * s, queda=5, seed=20 + s)), (0, 0.7 * estalo(22 + s, 0.06)),
-                             (0.05, 0.35 * sinos([1568, 2093], 0.07, 0.8, seed=24 + s))) for s in (1, 2)])
-    # monstro bloqueou com o escudo: "clonc" surdo
-    reg(m, 'bloqueio', *[junta((0, metal(0.4, 330 + 40 * s, queda=16, seed=30 + s)), (0, 0.6 * baque(0.2, 140, 0.6, seed=32 + s))) for s in (1, 2, 3)])
-    # 3º golpe do combo: pancada forte
-    reg(m, 'forte', *[junta((0, baque(0.45, 75 + 8 * s, 1.3, seed=40 + s)), (0, 0.8 * estalo(42 + s, 0.07)),
-                            (0, 0.5 * sopro(0.25, 300, 1800, seed=44 + s))) for s in (1, 2)])
-    # pancada no chão: estrondo + pedrinhas
-    reg(m, 'pancada', *[junta((0, 1.2 * baque(0.9, 42 + 5 * s, 1.8, seed=50 + s)), (0.02, 0.5 * chocalho(0.6, 18, seed=52 + s, lo=300, hi=2500)),
-                              (0, 0.5 * sopro(0.5, 900, 120, seed=54 + s, largura=0.9))) for s in (1, 2)])
-    # golpe para cima: sopro que sobe
-    reg(m, 'cima', *[junta((0, sopro(0.4, 180, 2600, seed=60 + s, largura=0.8)), (0, 0.6 * estalo(62 + s, 0.06))) for s in (1, 2)])
-    # aviso de golpe forte do monstro: "tin-tin" agudo
-    reg(m, 'aviso', junta((0, 0.6 * metal(0.25, 2200, queda=22, seed=70)), (0.12, 0.6 * metal(0.3, 2200, queda=20, seed=71))))
-    # monstro desviou
-    reg(m, 'desvio', *[sopro(0.25, 500, 1400, seed=80 + s, largura=0.5) for s in (1, 2)])
-    # monstro tonto: passarinhos
-    reg(m, 'tonto', sinos([2637, 2349, 2637, 2349, 2093], 0.11, 0.5, seed=90))
+    reg = lambda mob, ev, *xs: SONS.__setitem__((mob, ev), [apara(x) for x in xs])
+    un = lambda x: x / (np.abs(x).max() + 1e-9)
+
+    # defesa perfeita: lâmina contra lâmina ("tchiiing"), com o arrasto curto entre as duas
+    reg(m, 'defesa', *[espaco(comprime(choque_espadas(20 + s), 1.6), 0.14, 20 + s) for s in (1, 2)])
+
+    # bloqueio com escudo: madeira ("tóc") + bronze da borda + a lâmina que bateu
+    def bloqueio(s):
+        mad = ressoa(pulso(0.003, s, 80, 7000), modos_madeira(135 + 12 * s, s), 0.4)
+        bro = ressoa(pulso(0.0015, s + 1, 300), modos_bronze(320 + 25 * s, s + 2, queda=0.45), 1.5)
+        lam = ressoa(pulso(0.0012, s + 3, 1000), modos_lamina(520, s + 4, queda=0.25), 0.8)
+        x = junta((0, un(mad)), (0, 0.4 * un(bro)), (0.001, 0.22 * un(lam)), (0, 0.45 * un(baque_corpo(s + 5, 85, 0.7))))
+        return espaco(comprime(x, 2.2), 0.12, s)
+    reg(m, 'bloqueio', *[bloqueio(30 + s) for s in (1, 2, 3)])
+
+    # 3º golpe do combo: o braço vem (vulto curto) e acerta pesado na armadura
+    def forte(s):
+        ar = vulto(0.08, 400, 1400, 600, s, pico=0.95, apito=0.15)
+        corpo = baque_corpo(s + 1, 92, 1.4)
+        estalo = pulso(0.0015, s + 2, 500, 14000)
+        arm = ressoa(pulso(0.002, s + 3, 400), modos_bronze(410, s + 4, queda=0.3), 1.0)
+        lam = ressoa(pulso(0.0015, s + 5), modos_lamina(380, s + 6, queda=0.3), 0.8)
+        x = junta((0, 0.35 * ar), (0.06, un(corpo)), (0.06, 0.7 * un(estalo)), (0.06, 0.45 * un(arm)), (0.061, 0.2 * un(lam)),
+                  (0.1, 0.25 * chocalho_metal(0.35, 7, s + 7)))
+        return espaco(comprime(x, 2.6), 0.15, s)
+    reg(m, 'forte', *[forte(40 + s) for s in (1, 2)])
+
+    # pancada no chão: tum fundo + terra esmagada + pedrinhas caindo de volta + ronco
+    reg(m, 'pancada', *[espaco(comprime(impacto_chao(50 + s, 1.2 + 0.15 * s), 2.4), 0.18, 50 + s) for s in (1, 2)])
+
+    # golpe para cima: o golpe sobe cortando o ar e acerta
+    def cima(s):
+        ar = vulto(0.16, 250, 1800, 900, s, pico=0.8, apito=0.25)
+        x = junta((0, 0.6 * ar), (0.11, un(baque_corpo(s + 1, 118, 1.0))), (0.11, 0.5 * un(pulso(0.0012, s + 2, 600, 13000))),
+                  (0.16, 0.3 * vulto(0.35, 300, 700, 250, s + 3, pico=0.3, tremor=0.6)))
+        return espaco(comprime(x, 2.2), 0.12, s)
+    reg(m, 'cima', *[cima(60 + s) for s in (1, 2)])
+
+    # mergulho (início da pancada no chão): vento e roupa batendo na queda
+    reg(m, 'mergulho', *[comprime(vulto(0.5, 180, 650, 380, 65 + s, pico=0.75, tremor=0.7), 1.5) for s in (1, 2)])
+
+    # aviso de golpe forte: a arma sendo puxada ("shiiing")
+    reg(m, 'aviso', *[espaco(comprime(espada_puxada(70 + s, 0.4 + 0.05 * s), 1.4), 0.12, 70 + s) for s in (1, 2)])
+
+    # esquiva do jogador: pé empurra a terra, roupa passa no ar, pé chega raspando
+    def esquiva(s):
+        x = junta((0, 0.7 * pisada(s, 0.7, 0.06)), (0.02, 0.8 * vulto(0.3, 250, 950, 300, s + 1, pico=0.35, tremor=0.6)),
+                  (0.22, pisada(s + 2, 0.9, 0.16)))
+        return espaco(comprime(x, 1.8), 0.1, s)
+    reg(m, 'esquiva', *[esquiva(10 + s) for s in (1, 2)])
+
+    # monstro desviou: passo rápido para o lado
+    def desvio(s):
+        x = junta((0, 0.6 * pisada(s, 0.8, 0.05)), (0.01, 0.75 * vulto(0.22, 300, 1100, 350, s + 1, pico=0.4, tremor=0.4)),
+                  (0.15, 0.85 * pisada(s + 2, 1.0, 0.11)))
+        return espaco(comprime(x, 1.8), 0.1, s)
+    reg(m, 'desvio', *[desvio(80 + s) for s in (1, 2)])
+
+    # monstro tonto: cambaleia (passos arrastados), a armadura chacoalha e o elmo fica zunindo
+    def tonto(s):
+        r = np.random.default_rng(s)
+        n = int(0.03 * SR)
+        suave_ini = ruido(n, s) * np.linspace(0, 1, n)
+        zum = ressoa(passa(suave_ini, 200, 4000), modos_bronze(260, s + 1, queda=1.6, n=8), 2.0)
+        passos = [(0.08 + 0.33 * i + r.uniform(-0.04, 0.04), (0.9 - 0.15 * i) * pisada(s + 10 + i, 1.1, 0.14 + 0.04 * i)) for i in range(3)]
+        x = junta((0, 0.35 * un(zum)), (0.05, 0.4 * chocalho_metal(0.9, 12, s + 2)), *passos)
+        return espaco(comprime(x, 1.6), 0.12, s)
+    reg(m, 'tonto', *[tonto(90 + s) for s in (1, 2)])
+
+    # erguer o escudo: deslocamento de ar + alça de couro rangendo + borda de bronze batendo + o braço firma
+    def escudo(s):
+        ar = vulto(0.2, 140, 480, 200, s, pico=0.5)
+        couro = rangido_couro(0.22, s + 1)
+        bro = ressoa(pulso(0.0012, s + 2, 600), modos_bronze(520, s + 3, queda=0.25, n=8), 0.8)
+        firma = ressoa(pulso(0.002, s + 4, 100, 5000), modos_madeira(180, s + 5), 0.3)
+        x = junta((0, 0.6 * un(ar)), (0.03, 0.5 * un(couro)), (0.13, 0.35 * un(bro)), (0.15, 0.8 * un(firma)),
+                  (0.16, 0.2 * chocalho_metal(0.12, 3, s + 6, 1500, 4000)))
+        return espaco(comprime(x, 2.0), 0.1, s)
+    reg(m, 'escudo', *[escudo(100 + s) for s in (1, 2)])
+
+    # defesa quebrada: a madeira racha, o bronze amassa e os pedaços caem
+    def quebra(s):
+        crack = pulso(0.0008, s, 200, 15000)
+        lascas = estalos_madeira(0.45, 45, s + 1)
+        tora = ressoa(pulso(0.004, s + 2, 60, 4000), modos_madeira(110, s + 3, queda=1.4), 0.5)
+        bro = ressoa(pulso(0.002, s + 4, 200), modos_bronze(280, s + 5, queda=0.6), 2.0)
+        cai = graos(0.6, 12, s + 6, lo=500, hi=2200, inicio=0.25, pico=0.15, grandes=0.3)
+        x = junta((0, un(crack)), (0, 0.8 * un(tora)), (0.004, 0.55 * un(lascas)), (0.01, 0.45 * un(bro)), (0, 0.35 * un(cai)),
+                  (0.35, 0.25 * chocalho_metal(0.25, 4, s + 7, 1200, 3500)))
+        return espaco(comprime(x, 2.4), 0.14, s)
+    reg(m, 'quebra', *[quebra(110 + s) for s in (1, 2)])
 
 
 TODOS = [hoplita, centauro, aracne, automato, sombra, harpia, feiticeira, tritao, filhote_hidra, minotauro, medusa, hidra, ciclope,

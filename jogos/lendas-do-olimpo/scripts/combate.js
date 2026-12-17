@@ -241,7 +241,7 @@ function tentarPancada(p) {
   s.pancadaProx = t + TEMPOS.pancadaRecarga;
   CAINDO.add(p);
   safe(() => p.applyKnockback({ x: v.x * 0.3, z: v.z * 0.3 }, -1.6));
-  som(p.dimension, 'cima', meio(p), 0.6, 0.6);
+  som(p.dimension, 'mergulho', meio(p), 0.9);
   return true;
 }
 function impacto(p) {
@@ -352,7 +352,7 @@ world.beforeEvents.entityHurt.subscribe((ev) => {
     }
     ms.guardaAte = 0;
     system.run(() => {
-      sound(alvo.dimension, 'random.break', alvo.location, 1, 0.9);
+      som(alvo.dimension, 'quebra', meio(alvo), 1.1);
       atordoar(alvo, 40);
       avisar(quem, 'guarda_quebrou', `§aVocê quebrou a defesa! ${nomeDe(alvo)} ficou tonto.`, 60);
     });
@@ -465,7 +465,7 @@ function passoGuarda(m, s, p) {
   if (s.guardaAte > t || t < s.guardaProx || s.tontoAte > t || len(sub(p.location, m.location)) > 6) return;
   s.guardaAte = t + 50;
   s.guardaProx = t + 180 + sorte(80);
-  sound(m.dimension, 'item.armor.equip_iron', m.location, 1, 0.8);
+  som(m.dimension, 'escudo', meio(m), 1);
   particle(m.dimension, 'minecraft:critical_hit_emitter', add(m.location, { x: 0, y: 1.2, z: 0 }));
   eff(m, 'slowness', 50, 1, false);
 }

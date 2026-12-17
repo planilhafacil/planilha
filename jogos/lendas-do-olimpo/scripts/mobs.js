@@ -303,7 +303,7 @@ function hoplita(m, s) {
   const a = alvo(m, 6);
   if (!a) return;
   s.escudoAte = t + 50; s.escudo = t + 160 + sorte(80);
-  sound(m.dimension, 'item.armor.equip_iron', m.location, 1, 0.8);
+  sound(m.dimension, 'mob.olimpo.combate.escudo', m.location, 1, 0.95 + Math.random() * 0.1);
   particle(m.dimension, 'minecraft:critical_hit_emitter', add(m.location, { x: 0, y: 1.2, z: 0 }));
   eff(m, 'slowness', 50, 1, false);
 }
@@ -392,7 +392,7 @@ world.beforeEvents.entityHurt.subscribe((ev) => {
     // machado (ou o 3º golpe do combo, golpe para cima e pancada no chão) quebra a defesa e deixa o Hoplita tonto
     s.escudoAte = 0; s.tontoAte = agora() + 60;
     system.run(() => {
-      sound(h.dimension, 'random.break', h.location, 1, 0.9);
+      sound(h.dimension, 'mob.olimpo.combate.quebra', h.location, 1.1, 0.95 + Math.random() * 0.1);
       eff(h, 'slowness', 60, 3, false);
       if (quem.typeId === PLAYER) avisar(/** @type {any} */ (quem), 'escudo_quebrou', '§aVocê quebrou a defesa do Hoplita!', 60);
     });

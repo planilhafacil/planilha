@@ -154,6 +154,7 @@ console.log('Pancada no chão');
   let i = LOG.length;
   world.afterEvents.playerSwingStart.fire({ player: p, swingSource: 'Attack' });
   t(desde(i).some((l) => l[0] === 'knock' && l[1] === 'minecraft:player' && l[4] <= -1.5), 'bater caindo: desce rápido');
+  t(desde(i).some((l) => l[0] === 'som' && l[1] === 'mob.olimpo.combate.mergulho'), 'som do mergulho');
   await espera(3);
   t(danos(i, 'olimpo:tritao').length === 0, 'só acerta quando chega no chão');
   p.location = { x: 0.5, y: 65, z: 0.5 }; p.isOnGround = true; p.vel = { x: 0, y: 0, z: 0 };
@@ -274,8 +275,8 @@ console.log('Guarda e escudo');
   await espera(40);
   const g = mk('olimpo:guerreiro_tartaro', 0.5, 2.5, { x: 0, y: 0, z: -1 });
   let i = LOG.length;
-  for (let k = 0; k < 150 && !desde(i).some((l) => l[0] === 'som' && l[1] === 'item.armor.equip_iron'); k++) await espera(1);
-  t(desde(i).some((l) => l[0] === 'som' && l[1] === 'item.armor.equip_iron'), 'Guerreiro do Tártaro ergue a guarda');
+  for (let k = 0; k < 150 && !desde(i).some((l) => l[0] === 'som' && l[1] === 'mob.olimpo.combate.escudo'); k++) await espera(1);
+  t(desde(i).some((l) => l[0] === 'som' && l[1] === 'mob.olimpo.combate.escudo'), 'Guerreiro do Tártaro ergue a guarda');
   i = LOG.length;
   const a = bate(p, g); await espera(1);
   t(a.cancel === true && desde(i).some((l) => l[0] === 'som' && l[1] === 'mob.olimpo.combate.bloqueio'), 'golpe de frente: bloqueado');
@@ -284,11 +285,13 @@ console.log('Guarda e escudo');
   t(b.cancel === true && c.cancel === false && Math.abs(c.damage - 8.75) < 0.01, '3º golpe do combo quebra a guarda', JSON.stringify([b.cancel, c.cancel, c.damage]));
   t(C.estaTonto(g), 'e deixa tonto');
   t(actionbars(i, /quebrou a defesa/).length === 1, 'aviso: quebrou a defesa (mesmo logo depois do aviso de bloqueio)');
+  t(desde(i).some((l) => l[0] === 'som' && l[1] === 'mob.olimpo.combate.quebra'), 'som da guarda quebrando');
+  t(!desde(i).some((l) => l[0] === 'som' && /^(random|item)\./.test(l[1])), 'nenhum som do Minecraft no combate');
   limpar();
   // por trás passa
   const g2 = mk('olimpo:guerreiro_tartaro', 0.5, 2.5, { x: 0, y: 0, z: 1 });
   i = LOG.length;
-  for (let k = 0; k < 150 && !desde(i).some((l) => l[0] === 'som' && l[1] === 'item.armor.equip_iron'); k++) await espera(1);
+  for (let k = 0; k < 150 && !desde(i).some((l) => l[0] === 'som' && l[1] === 'mob.olimpo.combate.escudo'); k++) await espera(1);
   await espera(32);
   t(bate(p, g2).cancel === false, 'golpe por trás passa');
   limpar();
@@ -298,13 +301,14 @@ console.log('Guarda e escudo');
   p.location = { x: 0.5, y: 65, z: 0.5 };
   i = LOG.length;
   let ergueu = false;
-  for (let k = 0; k < 200 && !ergueu; k++) { await espera(1); ergueu = desde(i).some((l) => l[0] === 'som' && l[1] === 'item.armor.equip_iron'); }
+  for (let k = 0; k < 200 && !ergueu; k++) { await espera(1); ergueu = desde(i).some((l) => l[0] === 'som' && l[1] === 'mob.olimpo.combate.escudo'); }
   t(ergueu, 'Hoplita ergue o escudo');
   i = LOG.length;
   const h1 = bate(p, h), h2 = bate(p, h); await espera(1);
   const h3 = bate(p, h); await espera(1);
   t(h1.cancel && h2.cancel && !h3.cancel, 'Hoplita: 2 bloqueados, o 3º do combo passa', JSON.stringify([h1.cancel, h2.cancel, h3.cancel]));
   t(actionbars(i, /quebrou a defesa do Hoplita/).length === 1, 'aviso: quebrou a defesa do Hoplita');
+  t(desde(i).some((l) => l[0] === 'som' && l[1] === 'mob.olimpo.combate.quebra'), 'som do escudo do Hoplita quebrando');
   limpar();
 }
 

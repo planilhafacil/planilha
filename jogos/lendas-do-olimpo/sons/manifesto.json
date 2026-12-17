@@ -1384,7 +1384,8 @@
  },
  "mob.olimpo.combate.aviso": {
   "arquivos": [
-   "combate/aviso1"
+   "combate/aviso1",
+   "combate/aviso2"
   ],
   "chefe": false
  },
@@ -1397,7 +1398,29 @@
  },
  "mob.olimpo.combate.tonto": {
   "arquivos": [
-   "combate/tonto1"
+   "combate/tonto1",
+   "combate/tonto2"
+  ],
+  "chefe": false
+ },
+ "mob.olimpo.combate.mergulho": {
+  "arquivos": [
+   "combate/mergulho1",
+   "combate/mergulho2"
+  ],
+  "chefe": false
+ },
+ "mob.olimpo.combate.escudo": {
+  "arquivos": [
+   "combate/escudo1",
+   "combate/escudo2"
+  ],
+  "chefe": false
+ },
+ "mob.olimpo.combate.quebra": {
+  "arquivos": [
+   "combate/quebra1",
+   "combate/quebra2"
   ],
   "chefe": false
  }
