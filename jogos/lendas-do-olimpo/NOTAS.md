@@ -469,8 +469,24 @@ Desenhos 3D aprovados pelo usuário em 17/12 ("Aprovado, coloca no jogo"). Prév
 - Bloco novo `olimpo:areia_movedica` (textura feita por código).
 - Teste da planta: `teste/test_covis.mjs` → 236307 ok, 0 falharam. tsc limpo.
 
+### Testes de 17/12 (00h)
+- `teste/test_covis_jogo.mjs` (novo): **163 ok, 0 falharam**. Cobre:
+  - onde nascem os covis e o tipo pelo bioma;
+  - construção completa dos 4 covis: todos os blocos no lugar, nada fora da área, área carregada solta;
+  - baú com tesouro; chefão, guardas e título de chegada;
+  - chão que cai e volta, e que não fecha com alguém dentro;
+  - flechas e a espera entre os tiros; areia movediça;
+  - chefão que foge volta para casa; vencido: some do mapa, volta em 3 dias e enche o baú;
+  - recusas: perto do início, do Monte, de construção, mar, muita água, morro;
+  - jogo fechado no meio da construção: continua com o chão guardado;
+  - jogador preso dentro de bloco é solto.
+- Erro achado e corrigido: no Pântano da Hidra a água do lago era colocada por último e cobria
+  120 blocos (raízes, postes etc.). Agora a água é colocada em volta deles.
+- Mock: `getBiome`, `getDay`, `getDefaultSpawnLocation`, baú com inventário e `getEntities` com `volume`.
+- `teste/test_mapa.mjs`: lê a página nova E6; teste novo da seta do covil (81 ok).
+- Todos os outros testes passaram iguais à 2.1.0. tsc limpo.
+- Validador: 0 erros; só os avisos de sempre (o bloco novo tem o mesmo aviso dos blocos do altar).
+
 ### Falta
-1. Teste do `covis_jogo.js` no mock (talvez colocar no mock: getBiome, getDay, getDefaultSpawnLocation, baú).
-2. Rodar de novo todos os testes antigos, o tsc e o validador (mapa.js e main.js mudaram).
-3. Perguntar ao usuário antes de montar a 2.2.0 (VERSION [2,2,0]).
-4. Depois: combate novo (etapa 2 da lista acima).
+1. Perguntar ao usuário antes de montar a 2.2.0 (VERSION [2,2,0]).
+2. Depois: combate novo (etapa 2 da lista acima).

@@ -298,7 +298,18 @@ async function construir(dim, id, e) {
   // 3. trabalho por pedaço
   const obras = new Map();
   const obra = (x, z) => { const k = pedacoDe(x, z); if (!obras.has(k)) obras.set(k, { colunas: [], blocos: [], liq: [], liqCol: [] }); return obras.get(k); };
-  for (const c of plano.enchimentos) { const o = obra(c[0], c[3]); (LIQUIDO.test(c[4]) ? o.liqCol : o.colunas).push(c); }
+  // água e lava vão por último (para não vazar), mas sem cobrir os blocos da planta que ficam dentro delas
+  /** @type {Map<string, number[]>} */
+  const ocupados = new Map();
+  for (const b of plano.blocos.values()) { const k = b[0] + ',' + b[2]; if (!ocupados.has(k)) ocupados.set(k, []); /** @type {number[]} */ (ocupados.get(k)).push(b[1]); }
+  for (const c of plano.enchimentos) {
+    const o = obra(c[0], c[3]);
+    if (!LIQUIDO.test(c[4])) { o.colunas.push(c); continue; }
+    const ys = (ocupados.get(c[0] + ',' + c[3]) ?? []).filter((y) => y >= c[1] && y <= c[2]).sort((a, b) => a - b);
+    let ini = c[1];
+    for (const y of ys) { if (y > ini) o.liqCol.push([c[0], ini, y - 1, c[3], c[4]]); ini = Math.max(ini, y + 1); }
+    if (ini <= c[2]) o.liqCol.push([c[0], ini, c[2], c[3], c[4]]);
+  }
   for (const b of plano.blocos.values()) { const o = obra(b[0], b[2]); (LIQUIDO.test(b[3]) ? o.liq : o.blocos).push(b); }
   const ordem = [...obras.keys()];
   for (const fase of ['solido', 'liquido']) {

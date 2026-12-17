@@ -18,7 +18,7 @@ function decodifica(txt) {
   const grade = linhas.slice(1, 1 + LADO).map((l) => [...l].map((ch) => {
     const c = ch.charCodeAt(0);
     if (c >= 0xE200 && c < 0xE300) return { tipo: TIPOS[Math.floor((c - 0xE200) / 3)], tom: (c - 0xE200) % 3 };
-    if (c >= 0xE300 && c < 0xE600) return { tipo: TIPOS[(c - 0xE300) % 32], icone: ICONES[Math.floor((c - 0xE300) / 32)] };
+    if (c >= 0xE300 && c < 0xE300 + ICONES.length * 32) return { tipo: TIPOS[(c - 0xE300) % 32], icone: ICONES[Math.floor((c - 0xE300) / 32)] };
     return { outro: ch };
   }));
   return { topo: linhas[0], grade, rodape: linhas.slice(1 + LADO).join('\n') };
@@ -69,6 +69,7 @@ await espera(30);
 m = ultimoMapa(); d = decodifica(m);
 confere(`tem ${LADO} linhas de ${LADO} quadradinhos`, d.grade.length === LADO && d.grade.every((l) => l.length === LADO), JSON.stringify(d.grade.map((l) => l.length)));
 confere('em cima, o N do norte', d.topo === CHAVE + '§l§6N§r');
+confere('covil de chefão: seta vermelha (ou ícone) no mapa e distância embaixo', d.grade.flat().some((c) => /^c(seta\d|ovil)$/.test(c.icone ?? '')) && /§cCovil: \d+/.test(d.rodape), JSON.stringify(d.rodape));
 confere('chão plano de grama: tudo verde, mesmo tom', d.grade.flat().filter((c) => !c.icone).every((c) => c.tipo === 'grama' && c.tom === 1));
 confere('você no meio (seta branca para o sul, olhando para +Z)', d.grade[MEIO][MEIO].icone === 'eu2' && d.grade[MEIO][MEIO].tipo === 'grama');
 confere('título escondido: sem subtítulo, some na hora', LOG.filter((x) => x[0] === 'title').every((x) => x[3] === ''));
@@ -120,7 +121,7 @@ wdyn['olimpo:monte'] = JSON.stringify({ cx: 300, cz: 0, rot: 0, y0: 64, estado: 
 await espera(110);
 m = ultimoMapa(); d = decodifica(m);
 confere('longe: seta dourada na borda da direita apontando para leste', d.grade[MEIO][LADO - 1].icone === 'seta0', JSON.stringify(d.grade[MEIO][LADO - 1]));
-confere('embaixo do mapa: a distância até o Monte', d.rodape === '\n§6Monte: 300' || d.rodape.endsWith('§6Monte: 300'), JSON.stringify(d.rodape));
+confere('embaixo do mapa: a distância até o Monte', /§6Monte: 300(  §cCovil: \d+)?$/.test(d.rodape), JSON.stringify(d.rodape));
 wdyn['olimpo:monte'] = JSON.stringify({ cx: -200, cz: -200 });
 await espera(110);
 d = decodifica(ultimoMapa());

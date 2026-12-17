@@ -26,10 +26,12 @@ export const system = {
 export function advance(n) { for (let i = 0; i < n; i++) { cur++; const due = timers.filter((x) => x.at <= cur); for (const d of due) { if (d.every) d.at += d.every; else timers = timers.filter((x) => x !== d); d.f(); } } }
 // blocos: mundo plano, chão em y=64
 export const BLOCKS = new Map();
+export const BAUS = new Map();
+function bau(k) { if (!BAUS.has(k)) { const it = new Array(27).fill(undefined); BAUS.set(k, { itens: it, size: 27, getItem: (i) => it[i], setItem: (i, x) => { it[i] = x; }, clearAll: () => { it.fill(undefined); LOG.push(['bau_limpo', k]); }, get emptySlotsCount() { return it.filter((x) => !x).length; } }); } return BAUS.get(k); }
 export const TOPO = { n: 0 };
 const bkey = (l) => `${Math.floor(l.x)},${Math.floor(l.y)},${Math.floor(l.z)}`;
 function block(dim, l) { const x = Math.floor(l.x), y = Math.floor(l.y), z = Math.floor(l.z); const id = BLOCKS.get(`${x},${y},${z}`) ?? (y <= 64 ? 'minecraft:grass_block' : 'minecraft:air');
-  return { x, y, z, location: { x, y, z }, typeId: id, isAir: id === 'minecraft:air', isLiquid: /lava|water/.test(id), dimension: dim, below: () => block(dim, { x, y: y - 1, z }), above: () => block(dim, { x, y: y + 1, z }), permutation: { id }, setPermutation: (pp) => { BLOCKS.set(`${x},${y},${z}`, pp.id); LOG.push(['bloco', pp.id, x, y, z]); }, setType: (t) => { BLOCKS.set(`${x},${y},${z}`, t); LOG.push(['bloco', t, x, y, z]); }, center: () => ({ x: x + 0.5, y: y + 0.5, z: z + 0.5 }) }; }
+  return { x, y, z, location: { x, y, z }, typeId: id, isAir: id === 'minecraft:air', isLiquid: /lava|water/.test(id), dimension: dim, below: () => block(dim, { x, y: y - 1, z }), above: () => block(dim, { x, y: y + 1, z }), permutation: { id }, setPermutation: (pp) => { BLOCKS.set(`${x},${y},${z}`, pp.id); LOG.push(['bloco', pp.id, x, y, z]); }, setType: (t) => { BLOCKS.set(`${x},${y},${z}`, t); LOG.push(['bloco', t, x, y, z]); }, center: () => ({ x: x + 0.5, y: y + 0.5, z: z + 0.5 }), getComponent: (c) => (c === 'minecraft:inventory' && /chest|barrel/.test(BLOCKS.get(`${x},${y},${z}`) ?? '') ? { container: bau(`${x},${y},${z}`) } : undefined) }; }
 export const ENTS = [];
 let nid = 1;
 export class Entity {
@@ -70,7 +72,8 @@ export class Player extends Entity {
   }
   getGameMode() { return this.mode; } sendMessage(m) { LOG.push(['msg', this.name, m]); } playSound() {} spawnParticle() {} startItemCooldown(c, t) { LOG.push(['cooldown', c, t]); }
 }
-const within = (e, o) => { if (o.location && o.maxDistance !== undefined) { const d = Math.hypot(e.location.x - o.location.x, e.location.y - o.location.y, e.location.z - o.location.z); if (d > o.maxDistance) return false; }
+const within = (e, o) => { if (o.location && o.volume) { const l = e.location, a = o.location, v = o.volume; if (l.x < a.x || l.x > a.x + v.x || l.y < a.y || l.y > a.y + v.y || l.z < a.z || l.z > a.z + v.z) return false; }
+  if (o.location && o.maxDistance !== undefined) { const d = Math.hypot(e.location.x - o.location.x, e.location.y - o.location.y, e.location.z - o.location.z); if (d > o.maxDistance) return false; }
   if (o.type && e.typeId !== o.type) return false; if (o.tags && !o.tags.every((t) => e.tags && e.tags.has(t))) return false; if (o.families && !o.families.every((f) => (e.families || []).includes(f))) return false;
   if (o.excludeTypes && o.excludeTypes.includes(e.typeId)) return false; if (o.excludeGameModes && e.mode && o.excludeGameModes.includes(e.mode)) return false; return true; };
 const FAM = { 'olimpo:cronos': ['cronos', 'olimpo_chefe', 'monster', 'mob'], 'olimpo:cerbero': ['cerbero', 'olimpo_chefe', 'monster', 'mob'], 'olimpo:hades': ['hades', 'olimpo_chefe', 'monster', 'mob'], 'olimpo:guerreiro_tartaro': ['guerreiro_tartaro', 'undead', 'monster', 'mob'], 'olimpo:cerberinho': ['cerberinho', 'olimpo_bicho', 'mob'], 'olimpo:cerbero_amigo': ['cerbero_amigo', 'olimpo_bicho', 'mob'], 'olimpo:minotauro': ['minotauro', 'olimpo_chefe', 'monster', 'mob'], 'olimpo:medusa': ['medusa', 'olimpo_chefe', 'monster', 'mob'], 'olimpo:hidra': ['hidra', 'olimpo_chefe', 'monster', 'mob'], 'olimpo:ciclope': ['ciclope', 'olimpo_chefe', 'monster', 'mob'] };
@@ -81,17 +84,19 @@ export const dim = {
   setBlockType: (l, id) => { BLOCKS.set(bkey(l), id); }, setBlockPermutation: (l, p) => { BLOCKS.set(bkey(l), p.id); },
   fillBlocks: (v, id, o) => { const nome = typeof id === 'string' ? id : id.id; LOG.push(['encher', nome]); const so = o?.blockFilter?.includeTypes; for (let x = Math.min(v.from.x, v.to.x); x <= Math.max(v.from.x, v.to.x); x++) for (let y = Math.min(v.from.y, v.to.y); y <= Math.max(v.from.y, v.to.y); y++) for (let z = Math.min(v.from.z, v.to.z); z <= Math.max(v.from.z, v.to.z); z++) { if (so && !so.includes(block(dim, { x, y, z }).typeId)) continue; BLOCKS.set(`${x},${y},${z}`, nome); } },
   isChunkLoaded: () => true,
+  getBiome: (l) => ({ id: BIOMA.f(l) }),
   getBlockFromRay: (from, dir, o) => { const max = o?.maxDistance ?? 10; for (let t = 0.2; t <= max; t += 0.2) { const b = block(dim, { x: from.x + dir.x * t, y: from.y + dir.y * t, z: from.z + dir.z * t }); if (!b.isAir) return { block: b }; } },
   spawnEntity: (id, l, op) => { const e = new Entity(id, l, dim); if (op?.spawnEvent) LOG.push(['evento', id, op.spawnEvent]); if (id === 'minecraft:arrow' || id === 'minecraft:thrown_trident') e.proj = { owner: undefined, shoot: (v) => LOG.push(['tiro', id, e.proj.owner?.typeId, +v.x.toFixed(2), +v.y.toFixed(2), +v.z.toFixed(2)]) }; e.families = FAM[id] || (id.startsWith('olimpo:') ? ['monster', 'mob'] : ['mob']); if (id === 'olimpo:cerberinho' || id === 'olimpo:cerbero_amigo') e.tameable = { isTamed: false, tamedToPlayerId: undefined, tame(pl) { this.isTamed = true; this.tamedToPlayerId = pl.id; LOG.push(['domou', id, pl.name]); return true; } }; ENTS.push(e); LOG.push(['spawn', id, +l.x.toFixed(1), +l.y.toFixed(1), +l.z.toFixed(1)]); world.afterEvents.entitySpawn.fire({ entity: e, cause: 'Spawned' }); return e; },
   getEntities: (o = {}) => ENTS.filter((e) => e.isValid && within(e, o)), getPlayers: (o = {}) => ENTS.filter((e) => e instanceof Player && within(e, o)),
   spawnParticle: () => {}, playSound: (id) => LOG.push(['som', id]),
   spawnItem: (it, l) => { LOG.push(['item', it.typeId, it.amount]); return new Entity('minecraft:item', l, dim); },
 };
+export const BIOMA = { f: () => 'minecraft:plains' };
 export const wdyn = {};
 export const TA = { criadas: 0, max: 0 };
 const areas = new Map();
 export const world = {
-  hora: 6000, getTimeOfDay() { return this.hora; }, setTimeOfDay(h) { this.hora = h; LOG.push(['hora', h]); },
+  hora: 6000, dia: 0, getTimeOfDay() { return this.hora; }, getDay() { return this.dia; }, getDefaultSpawnLocation() { return { x: 0, y: 64, z: 0 }; }, setTimeOfDay(h) { this.hora = h; LOG.push(['hora', h]); },
   beforeEvents: evs(['entityHurt', 'effectAdd', 'explosion', 'playerInteractWithEntity']),
   afterEvents: evs(['playerSpawn', 'worldLoad', 'playerLeave', 'entitySpawn', 'entityHurt', 'entityDie', 'projectileHitEntity', 'playerButtonInput', 'entityRemove', 'projectileHitBlock', 'playerDimensionChange', 'itemUse', 'playerInteractWithBlock']),
   getAllPlayers: () => ENTS.filter((e) => e instanceof Player), getDimension: (id) => (id === 'overworld' ? dim : { getEntities: () => [] }),
