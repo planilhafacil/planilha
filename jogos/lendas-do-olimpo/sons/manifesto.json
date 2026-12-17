@@ -1423,5 +1423,253 @@
    "combate/quebra2"
   ],
   "chefe": false
+ },
+ "mob.olimpo.ceto.ambient": {
+  "arquivos": [
+   "ceto/ambient1",
+   "ceto/ambient2",
+   "ceto/ambient3"
+  ],
+  "chefe": true
+ },
+ "mob.olimpo.ceto.hurt": {
+  "arquivos": [
+   "ceto/hurt1",
+   "ceto/hurt2"
+  ],
+  "chefe": true
+ },
+ "mob.olimpo.ceto.death": {
+  "arquivos": [
+   "ceto/death1"
+  ],
+  "chefe": true
+ },
+ "mob.olimpo.ceto.step": {
+  "arquivos": [
+   "ceto/step1",
+   "ceto/step2"
+  ],
+  "chefe": true
+ },
+ "mob.olimpo.ceto.grito": {
+  "arquivos": [
+   "ceto/grito1"
+  ],
+  "chefe": true
+ },
+ "mob.olimpo.ceto.ataque": {
+  "arquivos": [
+   "ceto/ataque1",
+   "ceto/ataque2"
+  ],
+  "chefe": true
+ },
+ "mob.olimpo.ceto.tinta": {
+  "arquivos": [
+   "ceto/tinta1",
+   "ceto/tinta2"
+  ],
+  "chefe": true
+ },
+ "mob.olimpo.ceto.investida": {
+  "arquivos": [
+   "ceto/investida1"
+  ],
+  "chefe": true
+ },
+ "mob.olimpo.ceto.enrolar": {
+  "arquivos": [
+   "ceto/enrolar1"
+  ],
+  "chefe": true
+ },
+ "mob.olimpo.ceto.agua": {
+  "arquivos": [
+   "ceto/agua1",
+   "ceto/agua2"
+  ],
+  "chefe": true
+ },
+ "mob.olimpo.filhote_ceto.ambient": {
+  "arquivos": [
+   "filhote_ceto/ambient1",
+   "filhote_ceto/ambient2",
+   "filhote_ceto/ambient3"
+  ],
+  "chefe": false
+ },
+ "mob.olimpo.filhote_ceto.hurt": {
+  "arquivos": [
+   "filhote_ceto/hurt1",
+   "filhote_ceto/hurt2"
+  ],
+  "chefe": false
+ },
+ "mob.olimpo.filhote_ceto.death": {
+  "arquivos": [
+   "filhote_ceto/death1"
+  ],
+  "chefe": false
+ },
+ "mob.olimpo.filhote_ceto.step": {
+  "arquivos": [
+   "filhote_ceto/step1",
+   "filhote_ceto/step2"
+  ],
+  "chefe": false
+ },
+ "mob.olimpo.filhote_ceto.ataque": {
+  "arquivos": [
+   "filhote_ceto/ataque1",
+   "filhote_ceto/ataque2"
+  ],
+  "chefe": false
+ },
+ "mob.olimpo.ceto_montaria.ambient": {
+  "arquivos": [
+   "ceto_montaria/ambient1",
+   "ceto_montaria/ambient2",
+   "ceto_montaria/ambient3"
+  ],
+  "chefe": false
+ },
+ "mob.olimpo.ceto_montaria.hurt": {
+  "arquivos": [
+   "ceto_montaria/hurt1",
+   "ceto_montaria/hurt2"
+  ],
+  "chefe": false
+ },
+ "mob.olimpo.ceto_montaria.death": {
+  "arquivos": [
+   "ceto_montaria/death1"
+  ],
+  "chefe": false
+ },
+ "mob.olimpo.ceto_montaria.step": {
+  "arquivos": [
+   "ceto_montaria/step1",
+   "ceto_montaria/step2"
+  ],
+  "chefe": false
+ },
+ "mob.olimpo.ceto_montaria.grito": {
+  "arquivos": [
+   "ceto_montaria/grito1"
+  ],
+  "chefe": false
+ },
+ "mob.olimpo.ceto_montaria.ataque": {
+  "arquivos": [
+   "ceto_montaria/ataque1",
+   "ceto_montaria/ataque2"
+  ],
+  "chefe": false
+ },
+ "mob.olimpo.ceto_montaria.tinta": {
+  "arquivos": [
+   "ceto_montaria/tinta1",
+   "ceto_montaria/tinta2"
+  ],
+  "chefe": false
+ },
+ "mob.olimpo.ceto_montaria.investida": {
+  "arquivos": [
+   "ceto_montaria/investida1"
+  ],
+  "chefe": false
+ },
+ "mob.olimpo.ceto_montaria.enrolar": {
+  "arquivos": [
+   "ceto_montaria/enrolar1"
+  ],
+  "chefe": false
+ },
+ "mob.olimpo.ceto_montaria.agua": {
+  "arquivos": [
+   "ceto_montaria/agua1",
+   "ceto_montaria/agua2"
+  ],
+  "chefe": false
+ },
+ "mob.olimpo.poseidon.ambient": {
+  "arquivos": [
+   "poseidon/ambient1",
+   "poseidon/ambient2",
+   "poseidon/ambient3"
+  ],
+  "chefe": true
+ },
+ "mob.olimpo.poseidon.hurt": {
+  "arquivos": [
+   "poseidon/hurt1",
+   "poseidon/hurt2"
+  ],
+  "chefe": true
+ },
+ "mob.olimpo.poseidon.death": {
+  "arquivos": [
+   "poseidon/death1"
+  ],
+  "chefe": true
+ },
+ "mob.olimpo.poseidon.step": {
+  "arquivos": [
+   "poseidon/step1",
+   "poseidon/step2"
+  ],
+  "chefe": true
+ },
+ "mob.olimpo.poseidon.grito": {
+  "arquivos": [
+   "poseidon/grito1"
+  ],
+  "chefe": true
+ },
+ "mob.olimpo.poseidon.ataque": {
+  "arquivos": [
+   "poseidon/ataque1",
+   "poseidon/ataque2"
+  ],
+  "chefe": true
+ },
+ "mob.olimpo.poseidon.tridente": {
+  "arquivos": [
+   "poseidon/tridente1",
+   "poseidon/tridente2"
+  ],
+  "chefe": true
+ },
+ "mob.olimpo.poseidon.onda": {
+  "arquivos": [
+   "poseidon/onda1",
+   "poseidon/onda2"
+  ],
+  "chefe": true
+ },
+ "mob.olimpo.poseidon.redemoinho": {
+  "arquivos": [
+   "poseidon/redemoinho1"
+  ],
+  "chefe": true
+ },
+ "mob.olimpo.poseidon.terremoto": {
+  "arquivos": [
+   "poseidon/terremoto1"
+  ],
+  "chefe": true
+ },
+ "mob.olimpo.poseidon.escudo": {
+  "arquivos": [
+   "poseidon/escudo1"
+  ],
+  "chefe": true
+ },
+ "mob.olimpo.poseidon.concha": {
+  "arquivos": [
+   "poseidon/concha1"
+  ],
+  "chefe": true
  }
 }

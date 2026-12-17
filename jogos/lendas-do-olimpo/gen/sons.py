@@ -632,15 +632,109 @@ def combate():
     reg(m, 'quebra', *[quebra(110 + s) for s in (1, 2)])
 
 
+# ================================================================== Mar (Etapa 3): Ceto, Filhote de Ceto e Poseidon
+def onda_mar(dur=1.6, seed=1, peso=1.0):
+    """Onda de verdade: a água grave sobe, quebra com espuma chiando, bate pesado e borbulha."""
+    n = int(dur * SR)
+    sobe = passa(ruido(n, seed), 60, 900) * curva([(0, 0), (0.42, 0.75), (0.52, 1), (1, 0)], n)
+    quebra = passa(ruido(n, seed + 1), 900, 9000) * curva([(0, 0), (0.46, 0), (0.53, 1), (0.8, 0.35), (1, 0)], n)
+    return junta((0, peso * sobe), (0, 0.65 * quebra), (dur * 0.48, 0.9 * peso * baque(0.6, 45, 1.6, seed + 3)),
+                 (dur * 0.55, 0.45 * bolhas(dur * 0.45, 16, seed + 2)))
+
+def redemoinho_som(dur=2.4, seed=1):
+    """Água girando: ronco que sobe e desce, como um ralo gigante, e bolhas."""
+    n = int(dur * SR)
+    gira = varredura(ruido(n, seed), 120, 640, 0.45) * curva([(0, 0), (0.2, 1), (0.8, 1), (1, 0)], n)
+    return junta((0, gira), (0, 0.45 * zumbido(dur, 42, seed + 1)), (0, 0.55 * bolhas(dur, 28, seed + 2)))
+
+def ronco_terra(dur=2.5, seed=1):
+    """Terremoto: ronco fundo do chão com pancadas soltas e pedrinhas caindo."""
+    n = int(dur * SR)
+    ronco = passa(ruido(n, seed), 18, 160) * curva([(0, 0), (0.15, 1), (0.7, 0.9), (1, 0)], n)
+    r = np.random.default_rng(seed)
+    bat = [(r.uniform(0, dur - 0.6), r.uniform(0.5, 1.0) * baque(0.5, r.uniform(35, 60), 1.8, seed + i)) for i in range(6)]
+    pedras = [(r.uniform(0.3, dur - 0.1), 0.25 * passo_leve(seed + 20 + i, 3000)) for i in range(14)]
+    return junta((0, 1.6 * ronco), *bat, *pedras)
+
+def baleia(dur, f0s, seed=1, escala=0.55, vib=(3, 0.04)):
+    """Canto grave de bicho do mar (como baleia): voz arredondada que desliza, com vibrato lento."""
+    return voz(dur, f0s, ('u', 'o'), 0.15, 0.5, 0.01, escala, 0.1, vib, seed, 0.25, 0.5)
+
+def jato(dur=0.5, seed=1):
+    """Esguicho: água saindo com força por um buraco."""
+    n = int(dur * SR)
+    return junta((0, passa(ruido(n, seed), 300, 2600) * curva([(0, 0), (0.05, 1), (0.6, 0.6), (1, 0)], n)), (0.05, 0.5 * bolhas(dur, 10, seed + 1)))
+
+def buzina_concha(dur=1.6, f0=196, seed=1):
+    """Búzio soprado (a concha de Poseidon chamando os tritões): som de corneta, rouco e cheio."""
+    n = int(dur * SR)
+    f = curva([(0, f0 * 0.94), (0.12, f0), (0.85, f0 * 1.02), (1, f0 * 0.97)], n)
+    x = garganta(f, aspereza=0.25, sub=0.3, jitter=0.008, seed=seed)
+    x = formantes(x + 0.08 * ruido(n, seed + 1), 'o', 'a', escala=0.85, brilho=0.05)
+    return x / (np.abs(x).max() + 1e-9) * env(n, 0.12, 0.35)
+
+def ceto():
+    m = 'ceto'
+    reg(m, 'ambient', *[eco(junta((0, baleia(2.2, [(0, 85 + 8 * s), (0.45, 140 + 6 * s), (1, 78)], seed=s)), (0.3, 0.45 * bolhas(1.6, 10, s + 5))), 0.55, 1.9) for s in (1, 2, 3)])
+    reg(m, 'hurt', *[junta((0, voz(0.5, [(0, 240 + 20 * s), (0.3, 300), (1, 150)], ('a', 'o'), 0.8, 0.4, escala=0.6, seed=10 + s)), (0.1, 0.4 * bolhas(0.5, 8, 12 + s))) for s in (1, 2)])
+    reg(m, 'death', eco(junta((0, baleia(3.2, [(0, 200), (0.2, 230), (1, 45)], seed=20, escala=0.5, vib=(4, 0.06))),
+                              (1.6, 0.8 * onda_mar(1.6, 21)), (0.4, 0.6 * bolhas(2.6, 30, 22))), 0.6, 2.4))
+    reg(m, 'step', *[junta((0, 0.6 * sopro(0.45, 180, 700, seed=30 + s)), (0.1, 0.3 * bolhas(0.35, 5, 32 + s))) for s in (1, 2)])
+    reg(m, 'grito', eco(junta((0, rosnado(1.5, 66, 40, ('rr', 'a'), 1.7, 0.58)), (0.15, 0.7 * baleia(1.4, [(0, 160), (0.5, 230), (1, 120)], seed=41)),
+                              (0.9, 0.6 * onda_mar(1.2, 42, 0.8))), 0.5, 1.6))
+    # mordida: a boca abre com água e as mandíbulas batem
+    def bote(s):
+        n = int(0.06 * SR)
+        clack = passa(ruido(n, s), 400, 5000) * np.exp(-t_(0.06)[:n] * 70)
+        return junta((0, 0.6 * sopro(0.3, 300, 1400, seed=s)), (0.22, 1.2 * clack), (0.22, 0.9 * baque(0.25, 110, 1.0, s + 1)), (0.25, 0.3 * bolhas(0.3, 6, s + 2)))
+    reg(m, 'ataque', *[bote(50 + s) for s in (1, 2)])
+    reg(m, 'tinta', *[junta((0, jato(0.7, 60 + s)), (0, 0.4 * rosnado(0.6, 90, 62 + s, ('u', 'o'), 1.0, 0.6))) for s in (1, 2)])
+    reg(m, 'investida', junta((0, 1.1 * sopro(1.1, 140, 1500, seed=70)), (0, 0.6 * redemoinho_som(1.1, 71)), (0.1, rosnado(0.9, 75, 72, ('rr', 'o'), 1.5, 0.6))))
+    reg(m, 'enrolar', junta((0, rosnado(2.0, 55, 80, ('rr', 'u'), 1.2, 0.55)), (0, 0.35 * chiado(2.0, 81, 1500, 6000)), (0.2, 0.4 * bolhas(1.6, 14, 82))))
+    reg(m, 'agua', *[onda_mar(0.8, 90 + s, 0.6) for s in (1, 2)])
+
+def filhote_ceto():
+    m = 'filhote_ceto'
+    piu = lambda d, f, s: voz(d, [(0, f), (0.5, f * 1.25), (1, f * 0.9)], ('i', 'u'), 0.05, escala=1.35, sopro=0.05, vibrato=(9, 0.03), seed=s, ataque=0.01, queda=0.4)
+    reg(m, 'ambient', *[junta((0, piu(0.25, 980 + 60 * s, s)), (0.3, 0.8 * piu(0.2, 1150, s + 3)), (0.1, 0.3 * bolhas(0.6, 6, s + 6))) for s in (1, 2, 3)])
+    reg(m, 'hurt', *[voz(0.3, [(0, 1400 + 80 * s), (1, 900)], ('i', 'i'), 0.2, escala=1.35, seed=20 + s) for s in (1, 2)])
+    reg(m, 'death', junta((0, voz(0.8, [(0, 1100), (0.3, 1250), (1, 500)], ('i', 'u'), 0.15, escala=1.35, seed=30, queda=0.5)), (0.3, 0.5 * bolhas(0.8, 10, 31))))
+    reg(m, 'step', *[junta((0, 0.4 * passo_leve(40 + s, 2200)), (0, 0.25 * bolhas(0.2, 3, 42 + s))) for s in (1, 2)])
+    reg(m, 'ataque', *[junta((0, piu(0.15, 1300, 50 + s)), (0.1, 0.6 * passo_leve(52 + s, 5000))) for s in (1, 2)])
+
+def ceto_montaria(): variante('ceto', 'ceto_montaria', 1.12)
+
+def poseidon():
+    m = 'poseidon'
+    grave = dict(escala=0.64, aspereza=0.35, sub=0.55)
+    reg(m, 'ambient', *[eco(junta((0, voz(1.5, [(0, 78 + 4 * s), (0.5, 88), (1, 70)], ('o', 'a'), sopro=0.2, seed=s, ataque=0.15, queda=0.5, **grave)),
+                                  (0.6, 0.35 * onda_mar(1.4, 10 + s, 0.6))), 0.45, 1.6) for s in (1, 2, 3)])
+    reg(m, 'hurt', *[eco(voz(0.45, [(0, 130 + 10 * s), (1, 95)], ('a', 'o'), seed=20 + s, **grave), 0.3, 1.0) for s in (1, 2)])
+    reg(m, 'death', eco(junta((0, voz(2.6, [(0, 150), (0.25, 170), (1, 50)], ('a', 'u'), seed=30, queda=1.0, **grave)),
+                              (1.5, 1.2 * onda_mar(2.0, 31, 1.3)), (0.4, 0.5 * bolhas(2.4, 30, 32))), 0.55, 2.4))
+    reg(m, 'step', *[junta((0, 0.9 * baque(0.3, 65, 1.2, seed=40 + s)), (0.02, 0.4 * jato(0.25, 42 + s))) for s in (1, 2)])
+    # risada do mar: "Ho... ho... HA!" e a onda quebrando atrás
+    reg(m, 'grito', eco(junta((0, silabas([100, 94, 88, 120], 'o', 0.26, 0.1, seed=50, escala=0.64, asp=0.4, sopro_=0.2)), (0.9, 0.7 * onda_mar(1.4, 51))), 0.45, 1.6))
+    reg(m, 'ataque', *[junta((0, voz(0.35, [(0, 115), (1, 90)], ('a', 'o'), seed=60 + s, **grave)), (0.05, sopro(0.45, 300, 1800, seed=62 + s)),
+                             (0.15, 0.35 * metal(0.6, 640, seed=64 + s))) for s in (1, 2)])
+    # tridente voando: zunido de metal cortando a água
+    reg(m, 'tridente', *[junta((0, sopro(0.8, 500, 2400, seed=70 + s)), (0, 0.4 * metal(0.9, 880 + 60 * s, queda=4, seed=72 + s)), (0.1, 0.3 * bolhas(0.6, 8, 74 + s))) for s in (1, 2)])
+    reg(m, 'onda', *[eco(onda_mar(1.8, 80 + s, 1.2), 0.4, 1.2) for s in (1, 2)])
+    reg(m, 'redemoinho', eco(redemoinho_som(3.0, 90), 0.4, 1.4))
+    reg(m, 'terremoto', eco(ronco_terra(3.0, 100), 0.45, 1.6))
+    reg(m, 'escudo', junta((0, 0.8 * bolhas(1.2, 40, 110)), (0, 0.5 * zumbido(1.2, 70, 111)), (0, 0.4 * sopro(1.0, 2000, 400, seed=112))))
+    reg(m, 'concha', eco(buzina_concha(1.8, 196, 120), 0.5, 1.8))
+
+
 TODOS = [hoplita, centauro, aracne, automato, sombra, harpia, feiticeira, tritao, filhote_hidra, minotauro, medusa, hidra, ciclope,
          furia, alma_penada, guerreiro_tartaro, salamandra, satiro, satiro_bruto, satiro_morto, javali, javali_morto,
-         cerbero, cerberinho, cerbero_amigo, hades, cronos, pegaso, grifo, hipocampo, combate]
-CHEFES = {'minotauro', 'medusa', 'hidra', 'ciclope', 'alma_penada', 'cerbero', 'hades', 'cronos'}
+         cerbero, cerberinho, cerbero_amigo, hades, cronos, pegaso, grifo, hipocampo, ceto, filhote_ceto, ceto_montaria, poseidon, combate]
+CHEFES = {'minotauro', 'medusa', 'hidra', 'ciclope', 'alma_penada', 'cerbero', 'hades', 'cronos', 'ceto', 'poseidon'}
 
 if __name__ == '__main__':
     out = sys.argv[1]
     so = sys.argv[2:]
-    BASE = {'satiro_bruto': satiro, 'satiro_morto': satiro, 'javali_morto': javali, 'cerbero_amigo': cerbero}
+    BASE = {'satiro_bruto': satiro, 'satiro_morto': satiro, 'javali_morto': javali, 'cerbero_amigo': cerbero, 'ceto_montaria': ceto}
     feitos = set()
     for f in TODOS:
         if so and f.__name__ not in so: continue

@@ -6,7 +6,8 @@ from models_nether import ALL_NETHER
 from models_submundo import ALL_SUBMUNDO
 from models_cronos import ALL_CRONOS
 from models_montarias import ALL_MONTARIAS
-ALL = {**_BASE, **ALL_NETHER, **ALL_SUBMUNDO, **ALL_CRONOS, **ALL_MONTARIAS}
+from models_mar import ALL_MAR
+ALL = {**_BASE, **ALL_NETHER, **ALL_SUBMUNDO, **ALL_CRONOS, **ALL_MONTARIAS, **ALL_MAR}
 from anims import anims_for, PRE_MONTARIA
 import fisica
 
@@ -22,6 +23,7 @@ EGG = {
     'cerbero': ('#1e1a18', '#ff3020'), 'hades': ('#1a1424', '#4fd6ff'), 'cerberinho': ('#3a2018', '#ff7a1a'), 'cerbero_amigo': ('#2c2422', '#a8201a'),
     'cronos': ('#1b2546', '#ffcc33'), 'sombra_guerreiro': ('#2a1f6a', '#6f9fe8'),
     'pegaso': ('#f4f2ec', '#d9b13a'), 'grifo': ('#c8964e', '#f7f2e6'), 'hipocampo': ('#2fa39a', '#6fe0ff'),
+    'ceto': ('#14303e', '#ffd23a'), 'filhote_ceto': ('#2f8a9a', '#ffe46a'), 'ceto_montaria': ('#25697a', '#9ffcff'), 'poseidon': ('#1f7f8a', '#d9b13a'),
 }
 
 def write(path, obj):
@@ -58,7 +60,7 @@ def build(rp, only=None):
         write(f'{rp}/animations/olimpo_{mid}.animation.json', an)
         desc = {
             'identifier': f'olimpo:{mid}',
-            'materials': {'default': 'entity_alphablend' if spec.get('fantasma') else 'entity_alphatest'},
+            'materials': {'default': 'entity_alphablend' if spec.get('fantasma') or spec.get('bolha') else 'entity_alphatest'},
             'textures': {'default': f'textures/entity/olimpo_{mid}'},
             'geometry': {'default': m.ident},
             'render_controllers': ['controller.render.olimpo.corpo' if mid in fisica.CFG else 'controller.render.default'],
@@ -69,7 +71,7 @@ def build(rp, only=None):
             anim_map[short] = full
             if short == 'walk': animate.append({'walk': 'query.modified_move_speed' + (' * (1 - variable.asa)' if spec.get('montaria') else '')})
             elif short == 'swell': animate.append('swell')
-            elif short == 'golpe': pass  # tocado pelo script na hora do ataque
+            elif short in ('golpe', 'enrolar'): pass  # tocadas pelo script na hora do ataque
             elif short == 'senta': animate.append({'senta': 'query.is_sitting'})
             else: animate.append(short)
         if 'head' in names and mid not in ('pedra',):
@@ -96,6 +98,12 @@ def build(rp, only=None):
             rc['controller.render.olimpo.montaria'] = {
                 'geometry': 'Geometry.default', 'materials': [{'*': 'Material.default'}], 'textures': ['Texture.default'],
                 'part_visibility': [{'*': True}, {'sela': 'query.is_saddled'}]}
+        if mid == 'poseidon':
+            # o tridente some da mão enquanto voa (arremessado)
+            desc['render_controllers'] = ['controller.render.olimpo.poseidon']
+            rc['controller.render.olimpo.poseidon'] = {
+                'geometry': 'Geometry.default', 'materials': [{'*': 'Material.default'}], 'textures': ['Texture.default'],
+                'part_visibility': [{'*': 'query.is_alive'}, {'tridente': "query.is_alive && !query.property('olimpo:sem_tridente')"}]}
         if mid == 'automato':
             desc['render_controllers'] = ['controller.render.olimpo.automato']
             rc['controller.render.olimpo.automato'] = {

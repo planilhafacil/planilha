@@ -77,6 +77,27 @@ def anims_for(mid, spec, bone_names):
         idle['boca'] = {'scale': [1, 'query.is_charging ? 1.7 : 1', 1]}
     elif k == 'spin':
         idle['root'] = {'rotation': ['query.life_time * 720', 'query.life_time * 300', 0]}
+    elif k == 'serpente_mar':
+        # serpente do mar: cada gomo vira um pouco depois do anterior (a onda corre do pescoço até o rabo);
+        # nadando, a onda fica bem mais forte. A cabeça fica firme, olhando para frente.
+        n = spec['gomos']
+        forca = '(0.35 + variable.asa * 1.2)' if spec.get('montaria') else '(0.45 + math.clamp(query.modified_move_speed * 3, 0, 1))'
+        for i in range(1, n + 1):
+            amp = round(4 + 4 * i / n, 2)
+            idle['seg%d' % i] = {'rotation': ['math.sin(query.life_time * 80 - %d) * 1.5' % (i * 30),
+                                              'math.sin(query.life_time * 160 - %d) * %g * %s' % (i * 40, amp, forca), 0]}
+        idle['cauda'] = {'rotation': [0, 'math.sin(query.life_time * 160 - %d) * 14 * %s' % ((n + 1) * 40, forca), 0]}
+        idle['mandibula'] = {'rotation': ['4 + math.sin(query.life_time * 90) * 3', 0, 0]}
+        idle['nad_d'] = {'rotation': [0, 0, 'math.sin(query.life_time * 200) * 15']}
+        idle['nad_e'] = {'rotation': [0, 0, '-math.sin(query.life_time * 200) * 15']}
+        idle['orelha_d'] = {'rotation': [0, 'math.sin(query.life_time * 120) * 8', 0]}
+        idle['orelha_e'] = {'rotation': [0, '-math.sin(query.life_time * 120) * 8', 0]}
+    if spec.get('bolha'):
+        # a bolha cresce para caber o monstro (propriedade olimpo:tam), treme como água e gira devagar
+        esc = "query.property('olimpo:tam')"
+        idle['root'] = {'scale': [esc, esc, esc]}
+        idle['bolha'] = {'rotation': [0, 'query.life_time * 40', 0],
+                         'scale': ['1 + math.sin(query.life_time * 300) * 0.04', '1 + math.sin(query.life_time * 300 + 120) * 0.05', '1 + math.sin(query.life_time * 300 + 240) * 0.04']}
     if spec.get('asas'):
         r, l = spec['asas']
         idle[r] = {'rotation': [0, 'math.sin(query.life_time * 240) * 25 - 15', 0]}
@@ -93,7 +114,7 @@ def anims_for(mid, spec, bone_names):
         # no ar as patas se dobram (as da frente para a frente, as de trás para trás)
         for perna, ang in (('leg_fl', -45), ('leg_fr', -40), ('leg_bl', 35), ('leg_br', 40)):
             idle[perna] = {'rotation': ['%s * %g' % (v, ang), 0, 0]}
-    if spec.get('montaria') == 'nado':
+    if spec.get('montaria') == 'nado' and k != 'serpente_mar':
         # cauda de peixe: ondula sempre, bem mais forte dentro da água; na água as patas vão para trás
         v = 'variable.asa'
         for i, osso in enumerate(('tail1', 'tail2', 'tail3', 'cauda')):
@@ -131,7 +152,16 @@ def anims_for(mid, spec, bone_names):
         walk = {k: v for k, v in walk.items() if has(k)}
         idle = {k: v for k, v in idle.items() if has(k)}
     out = {}
-    if spec.get('senta'):
+    if k == 'serpente_mar':
+        n = spec['gomos']
+        if spec.get('senta'):
+            # sentado: o filhote se enrola como uma cobrinha
+            out[ns + '.senta'] = {'loop': True, 'bones': dict({'seg%d' % i: {'rotation': [0, 46, 0]} for i in range(1, n + 1)}, head={'rotation': [-15, -25, 0]})}
+        if n >= 8:
+            # Enrolar (tocada pelo script): o corpo dá uma volta em quem foi pego, aperta e solta
+            kf = lambda v: {'0.00': [0, 0, 0], '0.35': [3, v, 0], '1.50': [6, v + 4, 0], '2.65': [3, v, 0], '3.00': [0, 0, 0]}
+            out[ns + '.enrolar'] = {'loop': False, 'animation_length': 3.0, 'bones': {'seg%d' % i: {'rotation': kf(36)} for i in range(2, n + 1)}}
+    elif spec.get('senta'):
         # sentado (bichinho): patas de trás dobradas e o corpo inclinado para trás
         out[ns + '.senta'] = {'loop': True, 'bones': {'root': {'position': [0, -1.5, 0]}, 'body': {'rotation': [-22, 0, 0]},
                                                       'leg_bl': {'rotation': [-68, 0, 0]}, 'leg_br': {'rotation': [-68, 0, 0]},

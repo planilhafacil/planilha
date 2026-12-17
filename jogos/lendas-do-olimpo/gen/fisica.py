@@ -134,6 +134,11 @@ def anim_golpe(mid, cfg, names):
         for a in ('right_arm', 'left_arm'):
             b[a] = {'rotation': _kf((0, (0, 0, 0)), (0.15, (-40, 0, 0)), (0.3, (-60, 0, 0)), (0.6, (0, 0, 0)))}
         dur = 0.6
+    elif tipo == 'bote':
+        # bote de serpente: a cabeça recua com a boca aberta e ataca para frente, fechando a mandíbula
+        b['head'] = {'rotation': _kf((0, (0, 0, 0)), (0.1, (-22, 0, 0)), (0.2, (18, 0, 0)), (0.5, (0, 0, 0)))}
+        b['mandibula'] = {'rotation': _kf((0, (0, 0, 0)), (0.1, (38, 0, 0)), (0.2, (-2, 0, 0)), (0.5, (0, 0, 0)))}
+        if 'seg1' in names: b['seg1'] = {'rotation': _kf((0, (0, 0, 0)), (0.1, (8, 0, 0)), (0.2, (-6, 0, 0)), (0.5, (0, 0, 0)))}
     elif tipo == 'mordida':
         for h in g[1]:
             if h in names: b[h] = {'rotation': _kf((0, (0, 0, 0)), (0.06, (-18, 0, 0)), (0.16, (28, 0, 0)), (0.4, (0, 0, 0)))}
@@ -237,3 +242,12 @@ ANIM_PEDACO = {'animation.olimpo.pedaco.giro': {'loop': True, 'bones': {
 CFG['pegaso'] = dict(k=0.4, t=0.6, voa=True, bal={'crina': -0.5, 'tail': 0.9}, pedacos=[])
 CFG['grifo'] = dict(k=0.35, t=0.5, voa=True, bal={'tail': 0.8}, golpe=('mordida', ['head']), pedacos=[])
 CFG['hipocampo'] = dict(k=0.4, t=0.6, voa=True, bal={'crina': -0.4}, pedacos=[])
+
+# Mar (Etapa 3): a Ceto é comprida e pesada (inclina pouco, não dá cambalhota) e dá o bote; Poseidon balança
+# a capa, a barba e o cabelo; o filhote e a montaria não se desmancham.
+CFG['ceto'] = dict(k=0.2, t=0.3, voa=True, bal={}, golpe=('bote',),
+                   pedacos=[['head'], ['seg1'], ['seg4'], ['seg7']])
+CFG['filhote_ceto'] = dict(k=0.5, t=1.0, voa=True, bal={}, golpe=('bote',), pedacos=[])
+CFG['ceto_montaria'] = dict(k=0.3, t=0.5, voa=True, bal={}, pedacos=[])
+CFG['poseidon'] = dict(k=0.5, t=0.4, bal={'manto': 0.6, 'barba': 0.5, 'dress': 0.25, 'cabelo': 0.6}, golpe=('braco', 'right_arm'),
+                       pedacos=[['head'], ['body'], ['dress'], ['manto'], ['right_arm'], ['left_arm']])

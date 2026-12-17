@@ -2,7 +2,7 @@
 import json, os, re, sys, uuid, shutil
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-import build_bp, build_bp_nether, build_bp_submundo, build_bp_cronos, build_bp_montarias, build_rp_entities, icons, luz_grega, arte_submundo, arte_cronos, arte_asas, blocos_gregos, mini_mapa, arte_deuses
+import build_bp, build_bp_nether, build_bp_submundo, build_bp_cronos, build_bp_montarias, build_bp_mar, build_rp_entities, icons, luz_grega, arte_submundo, arte_cronos, arte_asas, blocos_gregos, mini_mapa, arte_deuses, arte_mar
 
 ROOT = os.path.dirname(HERE)
 OUT = os.path.join(ROOT, 'addon')
@@ -100,8 +100,10 @@ NAMES = {
     'satiro': 'Sátiro do Submundo', 'satiro_bruto': 'Sátiro Bruto', 'satiro_morto': 'Sátiro Amaldiçoado',
     'javali': 'Javali de Erimanto', 'javali_morto': 'Javali Amaldiçoado',
     'cerbero': 'Cérbero', 'hades': 'Hades', 'cerberinho': 'Filhote de Cérbero', 'cerbero_amigo': 'Cérbero Guardião',
-    'cronos': 'Titã Cronos', 'pegaso': 'Pégaso', 'grifo': 'Grifo', 'hipocampo': 'Hipocampo'}
-MONTARIAS = ('pegaso', 'grifo', 'hipocampo')
+    'cronos': 'Titã Cronos', 'pegaso': 'Pégaso', 'grifo': 'Grifo', 'hipocampo': 'Hipocampo',
+    'ceto': 'Ceto', 'filhote_ceto': 'Filhote de Ceto', 'ceto_montaria': 'Ceto', 'poseidon': 'Poseidon',
+    'tridente_voador': 'Tridente de Poseidon', 'bolha': 'Bolha de Água'}
+MONTARIAS = ('pegaso', 'grifo', 'hipocampo', 'ceto_montaria', 'filhote_ceto')
 
 # Sons próprios (feitos do zero por gen/sons.py e guardados em olimpo/sons/).
 # Eventos normais do jogo -> nosso som; os outros (ataque, grito...) são tocados pelos scripts.
@@ -123,6 +125,8 @@ EXTRA = {
     'pegaso': {'mad': 'grito', 'jump': 'asas', 'land': 'step'},
     'grifo': {'mad': 'grito', 'jump': 'asas', 'land': 'step'},
     'hipocampo': {'mad': 'grito', 'jump': 'agua', 'land': 'step'},
+    'ceto_montaria': {'mad': 'grito', 'jump': 'agua', 'land': 'step'},
+    'filhote_ceto': {'growl': 'ataque', 'whine': 'hurt'},
 }
 VOL_EVENTO = {'step': .35, 'ambient': .8, 'ambient.in.water': .8}
 
@@ -167,8 +171,9 @@ def rp_extras(item_ids):
           'texture_data': {f'olimpo_{k}': {'textures': f'textures/items/olimpo_{k}'} for k in item_ids}})
     write(f'{RP}/textures/terrain_texture.json', {'resource_pack_name': 'lendas_do_olimpo', 'texture_name': 'atlas.terrain', 'padding': 8, 'num_mip_levels': 4,
           'texture_data': {k: {'textures': f'textures/blocks/{k}'} for k in ('olimpo_altar_lado', 'olimpo_altar_topo', 'olimpo_altar_base', 'olimpo_nuvem',
-                                                                       'olimpo_altar_submundo_lado', 'olimpo_altar_submundo_topo', 'olimpo_altar_submundo_base', 'olimpo_areia_movedica')}})
-    write(f'{RP}/blocks.json', {'format_version': '1.21.40', 'olimpo:altar': {'sound': 'stone'}, 'olimpo:nuvem': {'sound': 'cloth'}, 'olimpo:altar_submundo': {'sound': 'stone'}, 'olimpo:areia_movedica': {'sound': 'sand'}})
+                                                                       'olimpo_altar_submundo_lado', 'olimpo_altar_submundo_topo', 'olimpo_altar_submundo_base', 'olimpo_areia_movedica',
+                                                                       'olimpo_altar_mar_lado', 'olimpo_altar_mar_topo', 'olimpo_altar_mar_base')}})
+    write(f'{RP}/blocks.json', {'format_version': '1.21.40', 'olimpo:altar': {'sound': 'stone'}, 'olimpo:nuvem': {'sound': 'cloth'}, 'olimpo:altar_submundo': {'sound': 'stone'}, 'olimpo:areia_movedica': {'sound': 'sand'}, 'olimpo:altar_mar': {'sound': 'stone'}})
     # armaduras vestidas
     parts = {'capacete': ('helmet', 'helmet_layer_visible', 1), 'peitoral': ('chestplate', 'chest_layer_visible', 1),
              'calcas': ('leggings', 'leg_layer_visible', 2), 'botas': ('boots', 'boot_layer_visible', 1)}
@@ -193,11 +198,12 @@ def rp_extras(item_ids):
     lines = []
     for k, n in NAMES.items():
         lines.append(f'entity.olimpo:{k}.name={n}')
-        if k != 'pedra': lines.append(f'item.spawn_egg.entity.olimpo:{k}.name=Ovo de {n}')
+        if k not in ('pedra', 'tridente_voador', 'bolha'): lines.append(f'item.spawn_egg.entity.olimpo:{k}.name=Ovo de {n}')
     lines.append('tile.olimpo:altar.name=Altar do Olimpo')
     lines.append('tile.olimpo:nuvem.name=Nuvem do Olimpo')
     lines.append('tile.olimpo:altar_submundo.name=Altar do Submundo')
     lines.append('tile.olimpo:areia_movedica.name=Areia Movediça')
+    lines.append('tile.olimpo:altar_mar.name=Altar do Mar')
     lines.append('item.elytra.name=Asas de Pégaso')
     lines.append('pack.name=Lendas do Olimpo')
     os.makedirs(f'{RP}/texts', exist_ok=True)
@@ -215,16 +221,19 @@ def build():
     build_bp_submundo.build(BP)
     build_bp_cronos.build(BP)
     build_bp_montarias.build(BP)
+    build_bp_mar.build(BP)   # Etapa 3: Ceto, Poseidon, filhote, montaria, tridente, bolha, itens e o Altar do Mar
     spawn_rules()
     build_rp_entities.build(RP)
     ids = icons.icons(f'{RP}/textures/items')
     ids += arte_submundo.icones(f'{RP}/textures/items')
     ids += arte_cronos.icones(f'{RP}/textures/items')
+    ids += arte_mar.icones(f'{RP}/textures/items')
     ids += arte_deuses.recursos(RP, write)  # armaduras dos deuses: modelos, texturas, attachables e ícones
     for k, v in arte_deuses.itens(build_bp.armor).items(): write(f'{BP}/items/{k}.json', v)
     arte_asas.icones(f'{RP}/textures')  # Asas de Pégaso: por cima da élitra
     arte_submundo.armaduras(f'{RP}/textures/models/armor')
     arte_submundo.blocos(f'{RP}/textures/blocks')
+    arte_mar.blocos(f'{RP}/textures/blocks')
     icons.armor_textures(f'{RP}/textures/models/armor')
     icons.block_textures(f'{RP}/textures/blocks')
     nb = blocos_gregos.gerar(f'{RP}/textures/blocks')  # Etapa 7: blocos do Minecraft com cara grega

@@ -718,3 +718,24 @@ relíquia + 5 Adamantes no Altar do Olimpo. Três Grandes: Raio Mestre, Tridente
   animação; o Advanced Movement pode disputar botões (agachar/pular) com a esquiva e os voos.
 - Escolha: fazer **dentro do Lendas do Olimpo, depois do Hades**: animações próprias (feitas do zero) de andar,
   correr, pular, cair e golpes de espada, ligadas ao combate. Mostrar a proposta antes de fazer.
+
+### Etapa 3 — Poseidon, EM ANDAMENTO (salvo a pedido em 17/12, pausa da sessão)
+Desenhos aprovados (todos "Recomendado"): Tridente "Marés", Chefão "Completo", Ceto "Serpente gigante", Graça "Prisão de Água".
+Pedido do usuário: "Realismo viu" — física em tudo (correnteza, peso, queda, corpo da Ceto ondulando, tridente que voa e volta).
+
+**Feito (lado do gerador, `gen/`) — build completo OK, ainda NÃO empacotado:**
+- `gen/models_mar.py` (novo): Ceto (serpente de ~13 blocos, 10 gomos encadeados), Filhote de Ceto, Ceto montaria (com sela), Poseidon (coroa, toga, tridente na mão, concha), tridente voador, bolha (textura própria redonda).
+- `gen/build_bp_mar.py` (novo): entidades ceto (vida 360, dano 12), poseidon (vida 700, dano 9, propriedade `olimpo:sem_tridente`), filhote_ceto, ceto_montaria, tridente_voador e bolha (efeitos só de script, família `olimpo_efeito`, bolha com propriedade `olimpo:tam`); loots; itens concha_poseidon, selo_poseidon, tridente_poseidon (dano 12, componente `olimpo:tridente_mares`, recarga 8 s), filhote_ceto; bloco `olimpo:altar_mar`.
+- `gen/arte_mar.py` (novo): ícones (tridente, concha, selo, filhote) e texturas do Altar do Mar.
+- `gen/anims.py`: nado ondulado da serpente (`serpente_mar`), `.senta` do filhote, `.enrolar` da Ceto (3 s), bolha balançando.
+- `gen/fisica.py`: golpe `bote` (mordida) e CFG de ceto/filhote/montaria/poseidon.
+- `gen/sons.py` + `sons/{ceto,poseidon,filhote_ceto,ceto_montaria}`: sons feitos por código (onda, redemoinho, terremoto, baleia, jato, concha).
+- `gen/build_addon.py`, `gen/build_rp_entities.py`, `gen/build_bp_submundo.py`: nomes, montarias, sons extras, altar, controle de render do Poseidon (esconde o tridente quando arremessado).
+
+**Decisões minhas (avisar o usuário, ele pode mudar):** preço no Altar do Mar = 16 fragmentos de prismarinho; item de troca = "Concha de Poseidon" (soprar no Altar do Mar); templo aparece quando alguém está sobre oceano fundo; conduíte ativo no templo para respirar.
+
+**Falta (próxima sessão):**
+1. `scripts/poseidon.js` (novo, no molde de hades.js/submundo.js): templo no fundo do mar (runJob), guardiã Ceto (mordida, enrolar 3 s solta com 3 golpes, jato de tinta = cegueira 4 s, investida), Altar do Mar (fechado até vencer a Ceto; menu Chamar Poseidon / Soprar a Concha / Usar Selo), IA do Poseidon (cura na água, redemoinho, tridente arremessado que volta, onda de choque, terremoto com cascalho caindo, 2 Tritões, escudo de bolhas 5 s com ≤30% de vida e depois fúria), vitórias/Concha/Selos, Prisão de Água (agachado, 8 blocos, 12 com armadura, recarga 25 s), Tridente Marés (jato, Maremoto, 2x na água/chuva, correnteza), Filhote de Ceto (come peixe 10x e vira montaria).
+2. `main.js`: importar poseidon.js, altar_mar no usarReliquia, agachado+poseidon = Prisão, explicar, FALAS da Ceto e do Poseidon, ocupado do chefão, PODERES.poseidon ignorar família `olimpo_efeito`.
+3. `poderes_deuses.js`: supremo "Onda Devastadora". `armaduras_deuses.js`: texto da relíquia turbinada. `submundo.js`: Hades só depois de vencer Poseidon. `montarias.js`: `olimpo:ceto_montaria`.
+4. Testes (`teste/test_poseidon.mjs` + mock), tsc, validador, perguntar antes de empacotar a 2.3.0.

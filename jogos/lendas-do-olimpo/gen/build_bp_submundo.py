@@ -154,7 +154,8 @@ def ajustar_mira(bp):
     pasta = os.path.join(bp, 'entities')
     n = 0
     for nome in sorted(os.listdir(pasta)):
-        if not nome.startswith('olimpo_') or nome in ('olimpo_cerberinho.json', 'olimpo_cerbero_amigo.json', 'olimpo_pedaco.json', 'olimpo_sombra_guerreiro.json'): continue
+        if not nome.startswith('olimpo_') or nome in ('olimpo_cerberinho.json', 'olimpo_cerbero_amigo.json', 'olimpo_pedaco.json', 'olimpo_sombra_guerreiro.json',
+                                                    'olimpo_filhote_ceto.json', 'olimpo_ceto_montaria.json', 'olimpo_tridente_voador.json', 'olimpo_bolha.json'): continue
         p = os.path.join(pasta, nome)
         d = json.load(open(p, encoding='utf-8'))
         e = d.get('minecraft:entity', {})
