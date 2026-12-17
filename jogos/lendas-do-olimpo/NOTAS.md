@@ -426,6 +426,25 @@ Como funciona:
   - Tamanho em `ESCALA` (0,35) e posição em `offset` ([-2, 2]) no `olimpo_mini_mapa`; podem precisar de ajuste.
   - Se o Minecraft trocar a tela do HUD, o mapa pode sumir, mas o resto do add-on continua.
 
-### Próximas etapas
-- Corrigir o que o usuário achar no teste da 2.0.0 e do mini mapa.
-- Depois: perguntar sobre "armadura de cada deus".
+### Próximas etapas (escolhas do usuário em 17/12)
+1. **Covis dos chefões** (em andamento). Hoje Minotauro, Medusa, Hidra e Ciclope só vêm pelo altar.
+   - Vários covis pelo mundo, raros, aparecendo enquanto o jogador explora.
+   - Um tipo para cada chefão, conforme o lugar:
+     Labirinto do Minotauro, Jardim de Estátuas da Medusa, Pântano da Hidra, Forja do Ciclope.
+   - Seta no mini mapa para o covil mais perto ainda não vencido, com a distância.
+   - Depois de vencer: o chefão volta em 3 dias do jogo e o baú enche de novo.
+   - Cada covil tem baú do tesouro, guardas e armadilhas; o do Minotauro é um labirinto de verdade.
+   - O usuário pediu "uma base muito foda". Mostrar prévias 3D antes de ligar no jogo.
+2. **Combate novo** (depois dos covis). Vale para o jogador e para os monstros gregos e chefões
+   (zumbis, esqueletos etc. continuam normais).
+   - Jogador:
+     - esquiva: agachar 2x andando;
+     - combo de 3 golpes: o 3º é forte, empurra e treme a tela;
+     - parry: escudo + agachar na hora; o monstro fica tonto e leva o dano;
+     - golpe para cima: agachado;
+     - pancada no chão: caindo de um pulo.
+   - Monstros: aviso antes do golpe forte, esquivam, bloqueiam com escudo (hoplitas e guardas),
+     combos e investidas dos chefões.
+   - O usuário ia mandar um exemplo de combate; ainda não mandou.
+3. Corrigir o que o usuário achar no teste da 2.1.0 (mini mapa: tamanho e posição).
+4. Depois: perguntar sobre "armadura de cada deus".
