@@ -38,6 +38,7 @@
     "../olimpo/scripts/montarias.js",
     "../olimpo/scripts/mapa.js",
     "../olimpo/scripts/mapa_dados.js",
-    "../olimpo/scripts/tela.js"
+    "../olimpo/scripts/tela.js",
+    "../olimpo/scripts/combate.js"
   ]
 }

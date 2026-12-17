@@ -4,6 +4,7 @@ import { world, system, EntityDamageCause, EquipmentSlot, GameMode, ItemStack } 
 import { aplicarPoderEspada, PODERES_ESPADA } from './equipamentos.js';
 import { golpe, somMob } from './fisica.js';
 import { titulo } from './tela.js';
+import { quebraDefesa, emGolpeForte } from './combate.js';
 
 const PLAYER = 'minecraft:player';
 const sub = (a, b) => ({ x: a.x - b.x, y: a.y - b.y, z: a.z - b.z });
@@ -298,7 +299,7 @@ function hoplita(m, s) {
   const t = agora();
   const poder = espadaDoHoplita(m);
   if (poder) particle(m.dimension, AURA[poder], add(m.location, { x: (Math.random() - 0.5) * 0.8, y: 0.4 + Math.random() * 1.5, z: (Math.random() - 0.5) * 0.8 }));
-  if (t < s.escudo || t < s.tontoAte) return;
+  if (t < s.escudo || t < s.tontoAte || emGolpeForte(m)) return;
   const a = alvo(m, 6);
   if (!a) return;
   s.escudoAte = t + 50; s.escudo = t + 160 + sorte(80);
@@ -387,13 +388,13 @@ world.beforeEvents.entityHurt.subscribe((ev) => {
   if (dot(frente, deOnde) < 0.35) return; // pelo lado ou por trás passa
   const eq = /** @type {any} */ (safe(() => quem.getComponent('minecraft:equippable')));
   const arma = safe(() => eq.getEquipment(EquipmentSlot.Mainhand)?.typeId) ?? '';
-  if (c === EntityDamageCause.entityAttack && (arma.endsWith('_axe') || arma === 'olimpo:machado_duplo')) {
-    // machado quebra a defesa e deixa o Hoplita tonto
+  if (c === EntityDamageCause.entityAttack && (arma.endsWith('_axe') || arma === 'olimpo:machado_duplo' || quebraDefesa(quem))) {
+    // machado (ou o 3º golpe do combo, golpe para cima e pancada no chão) quebra a defesa e deixa o Hoplita tonto
     s.escudoAte = 0; s.tontoAte = agora() + 60;
     system.run(() => {
       sound(h.dimension, 'random.break', h.location, 1, 0.9);
       eff(h, 'slowness', 60, 3, false);
-      if (quem.typeId === PLAYER) avisar(/** @type {any} */ (quem), 'escudo', '§aVocê quebrou a defesa do Hoplita!', 60);
+      if (quem.typeId === PLAYER) avisar(/** @type {any} */ (quem), 'escudo_quebrou', '§aVocê quebrou a defesa do Hoplita!', 60);
     });
     return;
   }
@@ -401,7 +402,7 @@ world.beforeEvents.entityHurt.subscribe((ev) => {
   system.run(() => {
     somMob(h, 'escudo');
     particle(h.dimension, 'minecraft:critical_hit_emitter', add(h.location, { x: 0, y: 1.2, z: 0 }));
-    if (safe(() => quem.typeId) === PLAYER) avisar(/** @type {any} */ (quem), 'escudo', '§7O Hoplita bloqueou com o escudo! Bata pelo lado, por trás, ou use um machado.');
+    if (safe(() => quem.typeId) === PLAYER) avisar(/** @type {any} */ (quem), 'escudo', '§7O Hoplita bloqueou com o escudo! Bata por trás, use um machado ou o 3º golpe do combo.');
   });
 });
 

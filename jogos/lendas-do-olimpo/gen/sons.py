@@ -532,9 +532,35 @@ def hipocampo():
     reg(m, 'agua', *[junta((0, splash(0.5, 50 + s)), (0.1, 0.5 * sopro(0.4, 400, 1600, seed=52 + s))) for s in (1, 2)])
 
 
+# ================================================================== Combate (jogador e monstros)
+def combate():
+    m = 'combate'
+    # esquiva: "vuush" rápido
+    reg(m, 'esquiva', *[sopro(0.3, 260 + 40 * s, 2400 + 200 * s, seed=10 + s, largura=0.7) for s in (1, 2)])
+    # defesa perfeita: escudo que soa como sino + estalo
+    reg(m, 'defesa', *[junta((0, 0.9 * metal(1.1, 980 + 60 * s, queda=5, seed=20 + s)), (0, 0.7 * estalo(22 + s, 0.06)),
+                             (0.05, 0.35 * sinos([1568, 2093], 0.07, 0.8, seed=24 + s))) for s in (1, 2)])
+    # monstro bloqueou com o escudo: "clonc" surdo
+    reg(m, 'bloqueio', *[junta((0, metal(0.4, 330 + 40 * s, queda=16, seed=30 + s)), (0, 0.6 * baque(0.2, 140, 0.6, seed=32 + s))) for s in (1, 2, 3)])
+    # 3º golpe do combo: pancada forte
+    reg(m, 'forte', *[junta((0, baque(0.45, 75 + 8 * s, 1.3, seed=40 + s)), (0, 0.8 * estalo(42 + s, 0.07)),
+                            (0, 0.5 * sopro(0.25, 300, 1800, seed=44 + s))) for s in (1, 2)])
+    # pancada no chão: estrondo + pedrinhas
+    reg(m, 'pancada', *[junta((0, 1.2 * baque(0.9, 42 + 5 * s, 1.8, seed=50 + s)), (0.02, 0.5 * chocalho(0.6, 18, seed=52 + s, lo=300, hi=2500)),
+                              (0, 0.5 * sopro(0.5, 900, 120, seed=54 + s, largura=0.9))) for s in (1, 2)])
+    # golpe para cima: sopro que sobe
+    reg(m, 'cima', *[junta((0, sopro(0.4, 180, 2600, seed=60 + s, largura=0.8)), (0, 0.6 * estalo(62 + s, 0.06))) for s in (1, 2)])
+    # aviso de golpe forte do monstro: "tin-tin" agudo
+    reg(m, 'aviso', junta((0, 0.6 * metal(0.25, 2200, queda=22, seed=70)), (0.12, 0.6 * metal(0.3, 2200, queda=20, seed=71))))
+    # monstro desviou
+    reg(m, 'desvio', *[sopro(0.25, 500, 1400, seed=80 + s, largura=0.5) for s in (1, 2)])
+    # monstro tonto: passarinhos
+    reg(m, 'tonto', sinos([2637, 2349, 2637, 2349, 2093], 0.11, 0.5, seed=90))
+
+
 TODOS = [hoplita, centauro, aracne, automato, sombra, harpia, feiticeira, tritao, filhote_hidra, minotauro, medusa, hidra, ciclope,
          furia, alma_penada, guerreiro_tartaro, salamandra, satiro, satiro_bruto, satiro_morto, javali, javali_morto,
-         cerbero, cerberinho, cerbero_amigo, hades, cronos, pegaso, grifo, hipocampo]
+         cerbero, cerberinho, cerbero_amigo, hades, cronos, pegaso, grifo, hipocampo, combate]
 CHEFES = {'minotauro', 'medusa', 'hidra', 'ciclope', 'alma_penada', 'cerbero', 'hades', 'cronos'}
 
 if __name__ == '__main__':

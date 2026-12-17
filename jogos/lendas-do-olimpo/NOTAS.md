@@ -487,6 +487,56 @@ Desenhos 3D aprovados pelo usuário em 17/12 ("Aprovado, coloca no jogo"). Prév
 - Todos os outros testes passaram iguais à 2.1.0. tsc limpo.
 - Validador: 0 erros; só os avisos de sempre (o bloco novo tem o mesmo aviso dos blocos do altar).
 
+### Falta (covis)
+- Nada; vai junto com o combate na 2.2.0. O usuário escolheu "Espera o combate e junta tudo".
+
+## Combate novo — feito (vai sair na versão 2.2.0, junto com os covis)
+O usuário aprovou o plano em 17/12 ("Aprovado, começa"). Vale só contra monstros gregos e chefões.
+
+### Jogador (`scripts/combate.js`)
+- **Esquiva**: 2 mudanças no agachar em até 0,4 s, andando.
+  - No modo "segurar", um toque rápido basta; no modo "alternar", são 2 toques.
+  - Pulo na direção em que anda e 0,4 s sem levar golpe nem flecha. Recarga de 1,2 s.
+- **Combo**: golpes seguidos com até 1,5 s entre eles; a tela mostra ▮▮▯.
+  - O 3º golpe dá x1,75, empurra, treme a tela, quebra a defesa e não dá para desviar.
+- **Defesa perfeita**: escudo ou Égide na mão, agachar até 0,4 s antes do golpe, monstro na frente.
+  - Não leva dano; o monstro fica tonto (2,5 s; chefão 1,5 s) e leva o dano de volta.
+  - Monstro tonto leva x1,5.
+  - Só segurando o escudo: o golpe forte tira 1/4.
+- **Golpe para cima**: bater agachado (x1,2). O monstro voa (chefão quase nada).
+  - Bater nele no ar dá x1,3. Recarga de 1,5 s.
+- **Pancada no chão**: bater caindo de pelo menos 1 bloco.
+  - Desce rápido; ao tocar o chão acerta todos em volta (raio 3,5 a 5,5).
+  - Dano de 5 a 12, conforme a altura. Sem dano de queda. Recarga de 3 s.
+  - Não acerta montarias, bichos de estimação nem jogadores.
+
+### Monstros
+- **Golpe forte avisado** (`GOLPE_FORTE`): grito, faísca na cabeça e aviso na tela; 0,7 s depois, o golpe.
+  - Sátiro e Sátiro Amaldiçoado só depois de brigar. Não atacam através de parede.
+- **Desviam** (`AGEIS`): Sombra, Sátiro, Harpia, Aracne, Centauro, Feiticeira.
+  - 25% de chance, com recarga de 3 s.
+- **Guarda**: Guerreiro do Tártaro e Autômato (`GUARDA`), além do Hoplita, que fica em `mobs.js`.
+  - Bloqueiam de frente.
+  - Quebram a guarda: o 3º golpe do combo, o golpe para cima, a pancada no chão e o machado (este só no Hoplita).
+- **Chefões** (`CHEFOES`):
+  - combo de 3 golpes avisado, para todos;
+  - investida avisada para Ciclope e Cérbero (o Minotauro já tinha a dele; Hades e Cronos já têm poderes de longe).
+  - Não começam no meio de um poder do `main.js`: a ligação é feita com `definirChefeOcupado` e `chefeEmAtaque`.
+- Sons próprios (`gen/sons.py`, função `combate`), em `mob.olimpo.combate.*`:
+  esquiva, defesa, bloqueio, forte, pancada, cima, aviso, desvio, tonto.
+  - Prévia: `previa/Sons-do-Combate.mp3`.
+- Dica no chat uma vez por jogador (propriedade `olimpo:dica_combate`).
+
+### Testes
+- `teste/test_combate.mjs`: 80 ok.
+- Mock:
+  - `playerSwingStart` e `entityHitEntity`;
+  - os efeitos agora acabam no tempo certo, como no jogo.
+- Desempenho: a busca de monstros roda a cada 10 tiques e os achados andam a cada 2.
+  O teste principal cria 20 mil jogadores, e com a busca a cada 2 tiques ficava lento demais.
+- Riscos (não dá para ver aqui):
+  - se o celular manda o agachar como "segurar" ou "alternar";
+  - se o escudo do jogo já bloqueia o golpe antes do script (aí a defesa perfeita só vale no golpe forte avisado).
+
 ### Falta
-1. Perguntar ao usuário antes de montar a 2.2.0 (VERSION [2,2,0]).
-2. Depois: combate novo (etapa 2 da lista acima).
+1. Perguntar ao usuário antes de montar a 2.2.0 (VERSION [2,2,0]) = covis + combate.

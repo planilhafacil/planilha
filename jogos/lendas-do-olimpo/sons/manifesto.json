@@ -1338,5 +1338,67 @@
    "hipocampo/agua2"
   ],
   "chefe": false
+ },
+ "mob.olimpo.combate.esquiva": {
+  "arquivos": [
+   "combate/esquiva1",
+   "combate/esquiva2"
+  ],
+  "chefe": false
+ },
+ "mob.olimpo.combate.defesa": {
+  "arquivos": [
+   "combate/defesa1",
+   "combate/defesa2"
+  ],
+  "chefe": false
+ },
+ "mob.olimpo.combate.bloqueio": {
+  "arquivos": [
+   "combate/bloqueio1",
+   "combate/bloqueio2",
+   "combate/bloqueio3"
+  ],
+  "chefe": false
+ },
+ "mob.olimpo.combate.forte": {
+  "arquivos": [
+   "combate/forte1",
+   "combate/forte2"
+  ],
+  "chefe": false
+ },
+ "mob.olimpo.combate.pancada": {
+  "arquivos": [
+   "combate/pancada1",
+   "combate/pancada2"
+  ],
+  "chefe": false
+ },
+ "mob.olimpo.combate.cima": {
+  "arquivos": [
+   "combate/cima1",
+   "combate/cima2"
+  ],
+  "chefe": false
+ },
+ "mob.olimpo.combate.aviso": {
+  "arquivos": [
+   "combate/aviso1"
+  ],
+  "chefe": false
+ },
+ "mob.olimpo.combate.desvio": {
+  "arquivos": [
+   "combate/desvio1",
+   "combate/desvio2"
+  ],
+  "chefe": false
+ },
+ "mob.olimpo.combate.tonto": {
+  "arquivos": [
+   "combate/tonto1"
+  ],
+  "chefe": false
  }
 }

@@ -13,6 +13,7 @@ import { ganchos } from './submundo.js'; // Templo do Submundo, Cérbero, Hades 
 import './montarias.js'; // Pégaso, Grifo, Hipocampo e as Asas de Pégaso
 import './mapa.js'; // mini mapa de quadradinhos no canto da tela
 import './covis_jogo.js'; // covis dos chefões espalhados pelo mundo (labirinto, jardim, pântano e forja)
+import { chefeEmAtaque, definirChefeOcupado } from './combate.js'; // combate novo: esquiva, combo, defesa perfeita, golpes fortes dos monstros
 import { titulo } from './tela.js'; // títulos (o mini mapa espera eles sumirem)
 
 // ------------------------------------------------------------------ utilidades
@@ -1141,6 +1142,7 @@ function chefoes() {
       if (!valid(b)) continue;
       const tid = b.typeId;
       safe(() => verificarFuria(b));
+      if (chefeEmAtaque(b)) continue; // no meio do combo/investida do combate novo
       if (tid === 'olimpo:minotauro') safe(() => minotauro(b));
       else if (tid === 'olimpo:medusa') safe(() => medusa(b));
       else if (tid === 'olimpo:hidra') safe(() => hidra(b));
@@ -1151,6 +1153,12 @@ function chefoes() {
     }
   }
 }
+
+// o combate novo não começa combo/investida enquanto o chefão faz um poder dele
+definirChefeOcupado((b) => {
+  const s = BOSS.get(b.id);
+  return !!s && (!!s.investida || !!s.sopro || !!s.pisarEm || !!s.pulsoEm || !!s.giroEm || !!s.pararEm || s.tontoAte > tick);
+});
 
 /** @param {import('@minecraft/server').Entity} b */
 function verificarFuria(b) {

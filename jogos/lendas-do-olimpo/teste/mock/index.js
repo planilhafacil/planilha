@@ -42,9 +42,9 @@ export class Entity {
   getProperty(k) { return this.props[k] ?? (k === 'olimpo:cabecas' ? 3 : undefined); } setProperty(k, v) { this.props[k] = v; LOG.push(['prop', this.typeId, k, v]); }
   getComponent(c) { if (c === 'minecraft:scale') return this.scale; if (c === 'minecraft:health') return this.hp; if (c === 'minecraft:projectile') return this.proj; if (c === 'minecraft:onfire') return this.onfire; if (c === 'minecraft:inventory') return this.inv; if (c === 'minecraft:equippable') return this.eq; if (c === 'minecraft:is_baby') return this.baby; if (c === 'minecraft:variant') return this.variant; if (c === 'minecraft:tameable') return this.tameable; if (c === 'minecraft:riding') return this.riding; }
   hasComponent(c) { return c === 'minecraft:health' || !!(this.comps && this.comps.has(c)); }
-  getEffect(id) { const e = this.effects.filter((x) => x[0] === id).pop(); return e ? { duration: e[1], amplifier: e[2] } : undefined; }
+  getEffect(id) { const e = this.effects.filter((x) => x[0] === id && (x[3] === undefined || cur < x[3] + x[1])).pop(); return e ? { duration: e[1], amplifier: e[2] } : undefined; }
   removeEffect(id) { this.effects = this.effects.filter((x) => x[0] !== id); LOG.push(['tira', this.typeId, id]); return true; }
-  addEffect(id, d, o) { this.effects.push([id, d, o?.amplifier]); LOG.push(['effect', this.typeId, id, d, o?.amplifier]); }
+  addEffect(id, d, o) { this.effects.push([id, d, o?.amplifier, cur]); LOG.push(['effect', this.typeId, id, d, o?.amplifier]); }
   applyDamage(a, o) { LOG.push(['damage', this.typeId, a, o?.cause, o?.damagingEntity?.typeId]); return true; }
   applyKnockback(h, v) { LOG.push(['knock', this.typeId, +h.x.toFixed(2), +h.z.toFixed(2), v]); }
   applyImpulse(v) { if (this instanceof Player) throw new Error('no impulse on players'); LOG.push(['impulso', this.typeId, +v.x.toFixed(2), +v.y.toFixed(2), +v.z.toFixed(2)]); }
@@ -98,7 +98,7 @@ const areas = new Map();
 export const world = {
   hora: 6000, dia: 0, getTimeOfDay() { return this.hora; }, getDay() { return this.dia; }, getDefaultSpawnLocation() { return { x: 0, y: 64, z: 0 }; }, setTimeOfDay(h) { this.hora = h; LOG.push(['hora', h]); },
   beforeEvents: evs(['entityHurt', 'effectAdd', 'explosion', 'playerInteractWithEntity']),
-  afterEvents: evs(['playerSpawn', 'worldLoad', 'playerLeave', 'entitySpawn', 'entityHurt', 'entityDie', 'projectileHitEntity', 'playerButtonInput', 'entityRemove', 'projectileHitBlock', 'playerDimensionChange', 'itemUse', 'playerInteractWithBlock']),
+  afterEvents: evs(['playerSpawn', 'worldLoad', 'playerLeave', 'entitySpawn', 'entityHurt', 'entityDie', 'projectileHitEntity', 'playerButtonInput', 'entityRemove', 'projectileHitBlock', 'playerDimensionChange', 'itemUse', 'playerInteractWithBlock', 'playerSwingStart', 'entityHitEntity']),
   getAllPlayers: () => ENTS.filter((e) => e instanceof Player), getDimension: (id) => (id === 'overworld' ? dim : { getEntities: () => [] }),
   getDynamicProperty: (k) => wdyn[k], setDynamicProperty: (k, v) => { if (v === undefined) delete wdyn[k]; else wdyn[k] = v; LOG.push(['wdyn', k, typeof v === 'string' ? v.length : v]); },
   tickingAreaManager: {

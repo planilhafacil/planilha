@@ -133,7 +133,7 @@ def sons(rp):
         chefe = info['chefe']
         passo = nome.endswith('.step')
         mob = nome.split('.')[2]
-        defs[nome] = {'category': 'neutral' if mob in MONTARIAS or mob == 'asas' else 'hostile', 'min_distance': 1.0 if passo else 2.0,
+        defs[nome] = {'category': 'neutral' if mob in MONTARIAS or mob == 'asas' else ('player' if mob == 'combate' else 'hostile'), 'min_distance': 1.0 if passo else 2.0,
                       'max_distance': (24.0 if chefe else 12.0) if passo else (48.0 if chefe else 20.0),
                       'sounds': [{'name': f'sounds/olimpo/{a}', 'volume': 1.0, 'load_on_low_memory': True} for a in info['arquivos']]}
         for a in info['arquivos']:
@@ -144,6 +144,7 @@ def sons(rp):
     ents = {}
     mobs = sorted({n.split('.')[2] for n in man})
     for mob in mobs:
+        if mob == 'combate': continue  # sons do combate: só tocados pelos scripts
         ev = {}
         for evento, nosso in {**EVENTOS, **EXTRA.get(mob, {})}.items():
             if f'mob.olimpo.{mob}.{nosso}' in man:
