@@ -630,3 +630,42 @@ Cada graça fica forte num lugar ou hora; a armadura completa do mesmo deus tira
   Três Grandes pelos selos. Ideias de poderes: mostrar ao usuário em cada etapa antes de fazer.
 - Etapas: 1) força do lugar + armaduras (feito); 2) graça de Hades; 3) Poseidon; 4) Zeus; 5) armas dos 5 deuses.
 - O usuário vai começar um **mundo novo** (não precisa converter quem já tem Zeus/Poseidon).
+
+### Ideias aprovadas em 17/12 (ainda NÃO feitas — o usuário pediu calma antes de começar a 1b)
+**Poder supremo** (só com a armadura completa, dura 10 s): barra que enche sozinha em 20 s e em 10 s lutando
+(2x); cheia, usar a relíquia olhando para o céu.
+- Hades **Escuridão Eterna**: vira noite 10 s; quem está perto (32 blocos) fica cego, menos filhos de Hades e de
+  Apolo; monstros e chefões com Fraqueza e cegos (erram metade dos golpes); Hades Força II e Resistência II.
+- Apolo **Invocar o Sol**: vira dia 10 s; Apolo Força II, Resistência II, Regeneração II; monstros levam dano do sol
+  a cada segundo e ficam cegos.
+- Zeus **Chuva de Raios** a qualquer hora (tempestade; um raio por segundo num monstro perto; voo sem limite).
+- Poseidon **Onda Devastadora**: engole tudo em volta (jogadores também), menos quem tem a graça de Poseidon.
+- Ares **Grito de Guerra** (Força III, Velocidade II; monstros com medo: Fraqueza e Lentidão; amigos Força I).
+- Atena **Égide Divina** (sem dano; o golpe volta para quem bateu; amigos perto Resistência II).
+- Hermes **Tempo Lento** (monstros com Lentidão IV; Hermes Velocidade IV).
+- Ártemis **Caçada da Lua** (vira noite; todos os monstros marcados; flechas 2x).
+- O céu (hora do dia) muda para o mundo todo — o Minecraft só tem um céu; os efeitos só pegam quem está perto.
+
+**Reforço dos 5 deuses do sorteio** (aprovado um por um):
+- Ares: relíquia Fúria de Ares (Força II, Velocidade II, Resistência I por 12 s, golpes jogam longe, recarga 20 s);
+  cada monstro derrotado cura 1 coração; em batalha Força II.
+- Atena: relíquia 6 corações + Resistência II por 10 s (recarga 25 s); sempre 20% menos dano; com escudo 40% menos e
+  empurra quem bate.
+- Hermes: graça voa **sem limite** e bem rápido; Velocidade III no chão; com a armadura mais rápido ainda (Velocidade IV);
+  disparada acerta os monstros no caminho (dano 6); sorte de ladrão (ouro/esmeralda às vezes).
+- Ártemis: relíquia 3 flechas teleguiadas por 10 s (recarga 20 s); metade das flechas volta; Loba de Prata (relíquia
+  agachada; volta 1 min depois se morrer); explicação da graça = relíquia olhando para o chão (Hades igual).
+- Apolo: a luz da relíquia também queima os monstros (turbinada: mais forte e mais longe); de dia Força II e não queima
+  no fogo; **flechas de sol** de dia (pegam fogo e explodem em luz ao acertar).
+
+**Armas dos 5** (proposta mostrada, sem resposta ainda): Espada de Ares (sangra; Golpe Giratório), Lança de Atena
+(arremessa e volta), Caduceu de Hermes (golpes rápidos; Sono 4 s), Arco de Prata de Ártemis (não gasta flecha; atravessa;
+crítico de noite), Lira de Apolo (onda de música em leque: dano, tontura, cura amigos). Pegar: armadura do deus completa +
+relíquia + 5 Adamantes no Altar do Olimpo. Três Grandes: Raio Mestre, Tridente, Bidente (poderes na etapa de cada um).
+
+**Guardiões dos Três Grandes** (vencer para o altar do deus abrir para sempre; cada guardião só uma vez por mundo):
+- Poseidon: **Ceto** (serpente gigante do mar; templo com bolhas de ar).
+- Hades: **Cérbero** vira guarda do Templo do Submundo (sem pagar ouro).
+- Zeus: **Águia de Zeus** (Zeus mata o dragão e coloca a águia no lugar).
+- Cada guardião dá um **filhote** que cresce com comida e vira montaria amiga: Ceto (peixe; montaria rápida debaixo
+  d'água), Águia (carne; montaria voadora que solta raios). Cérbero continua com Filhote/Coleira.
