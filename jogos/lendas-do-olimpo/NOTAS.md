@@ -522,13 +522,22 @@ O usuário aprovou o plano em 17/12 ("Aprovado, começa"). Vale só contra monst
   - combo de 3 golpes avisado, para todos;
   - investida avisada para Ciclope e Cérbero (o Minotauro já tinha a dele; Hades e Cronos já têm poderes de longe).
   - Não começam no meio de um poder do `main.js`: a ligação é feita com `definirChefeOcupado` e `chefeEmAtaque`.
-- Sons próprios (`gen/sons.py`, função `combate`), em `mob.olimpo.combate.*`:
-  esquiva, defesa, bloqueio, forte, pancada, cima, aviso, desvio, tonto.
-  - Prévia: `previa/Sons-do-Combate.mp3`.
+- Sons próprios e **realistas** (`gen/sons.py`, função `combate`, com as peças de `gen/realista.py`), em `mob.olimpo.combate.*`.
+  O usuário pediu "Som realista" e aprovou a amostra ("Ficou bom, monta a 2.2.0").
+  - defesa: lâmina contra lâmina; aviso: arma saindo da bainha; bloqueio: escudo de madeira com bronze;
+    forte: golpe pesado na armadura; cima: golpe subindo e acertando; mergulho: vento e roupa na queda;
+    pancada: terra esmagada e pedras caindo; esquiva e desvio: passos e roupa; tonto: passos cambaleando,
+    armadura chacoalhando e elmo zunindo; escudo: erguer o escudo (alça de couro rangendo);
+    quebra: madeira rachando e bronze amassando.
+  - Nenhum som do Minecraft no combate (o teste confere). O Hoplita (`mobs.js`) usa `escudo` e `quebra` também.
+    Só a Égide quebrando (`main.js`) ainda usa `random.break`, que é o som de item quebrando.
+  - Graves fundos cortados (< 40 Hz) e reduzidos (< 120 Hz), com harmônicos, para soar no alto-falante do celular.
+  - Como conferir sem ouvir: espectrograma com `ffmpeg ... showspectrumpic`.
+  - Prévia: `previa/Sons-do-Combate.mp3` (os 12, na ordem de uma luta).
 - Dica no chat uma vez por jogador (propriedade `olimpo:dica_combate`).
 
 ### Testes
-- `teste/test_combate.mjs`: 80 ok.
+- `teste/test_combate.mjs`: 84 ok.
 - Mock:
   - `playerSwingStart` e `entityHitEntity`;
   - os efeitos agora acabam no tempo certo, como no jogo.
@@ -538,5 +547,11 @@ O usuário aprovou o plano em 17/12 ("Aprovado, começa"). Vale só contra monst
   - se o celular manda o agachar como "segurar" ou "alternar";
   - se o escudo do jogo já bloqueia o golpe antes do script (aí a defesa perfeita só vale no golpe forte avisado).
 
+### Versão 2.2.0 (covis + combate + sons realistas)
+- Montada em 17/12: `pacotes/LendasDoOlimpo-2.2.0.mcaddon`.
+- Testes todos ok; validador sem nada novo em relação à v2.1.0.
+
 ### Falta
-1. Perguntar ao usuário antes de montar a 2.2.0 (VERSION [2,2,0]) = covis + combate.
+1. O usuário testar a 2.2.0 no celular (esquiva pelo agachar, defesa perfeita com o escudo, covis).
+2. Corrigir o que o usuário achar no mini mapa da 2.1.0.
+3. Perguntar sobre a "armadura de cada deus".
