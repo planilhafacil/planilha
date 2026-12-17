@@ -27,7 +27,8 @@ TIPOS = [
     ('ouro', '#f2c230'), ('plantacao', '#c7b03a'), ('parede', '#333333'), ('construcao', '#b4b4b4'),
 ]
 ICONES = ['eu0', 'eu1', 'eu2', 'eu3', 'eu4', 'eu5', 'eu6', 'eu7', 'monstro', 'chefe', 'jogador', 'montaria', 'templo',
-          'seta0', 'seta1', 'seta2', 'seta3', 'seta4', 'seta5', 'seta6', 'seta7']
+          'seta0', 'seta1', 'seta2', 'seta3', 'seta4', 'seta5', 'seta6', 'seta7',
+          'covil', 'cseta0', 'cseta1', 'cseta2', 'cseta3', 'cseta4', 'cseta5', 'cseta6', 'cseta7']
 # direções (0 = leste/direita, 2 = sul/baixo, 4 = oeste/esquerda, 6 = norte/cima), como na tela
 
 
@@ -58,6 +59,17 @@ def desenha_icone(dr, nome):
         dr.polygon(p, fill=(20, 20, 20))
         p2 = seta(int(nome[2]), 5.4, 3.6, 4.2)
         dr.polygon(p2, fill=(255, 255, 255))
+    elif nome.startswith('cseta'):  # seta vermelha: covil de chefão
+        p = seta(int(nome[5]), 7.2, 5.0, 5.6)
+        dr.polygon(p, fill=(60, 0, 0))
+        p2 = seta(int(nome[5]), 5.4, 3.4, 4.0)
+        dr.polygon(p2, fill=(240, 60, 50))
+    elif nome == 'covil':  # espadas cruzadas num escudo vermelho
+        dr.rectangle((1, 1, 14, 14), fill=(60, 0, 0))
+        dr.rectangle((2, 2, 13, 13), fill=(200, 40, 35))
+        dr.line([(4, 4), (11, 11)], fill=(255, 255, 255), width=2)
+        dr.line([(11, 4), (4, 11)], fill=(255, 255, 255), width=2)
+        dr.point([(3, 12), (12, 12)], fill=(255, 210, 60))
     elif nome.startswith('seta'):
         p = seta(int(nome[4]), 7.2, 5.0, 5.6)
         dr.polygon(p, fill=(60, 36, 0))
@@ -91,7 +103,8 @@ def desenha_icone(dr, nome):
 def glifos(fontdir):
     """Escreve as folhas de letras do mapa (256x256, células de 16x16)."""
     os.makedirs(fontdir, exist_ok=True)
-    pag = {k: Image.new('RGBA', (256, 256), (0, 0, 0, 0)) for k in (0xE2, 0xE3, 0xE4, 0xE5)}
+    ultima = (0xE300 + len(ICONES) * 32 - 1) >> 8
+    pag = {k: Image.new('RGBA', (256, 256), (0, 0, 0, 0)) for k in range(0xE2, ultima + 1)}
 
     def cel(code):
         p = pag[code >> 8]; i = code & 0xFF

@@ -448,3 +448,29 @@ Como funciona:
    - O usuário ia mandar um exemplo de combate; ainda não mandou.
 3. Corrigir o que o usuário achar no teste da 2.1.0 (mini mapa: tamanho e posição).
 4. Depois: perguntar sobre "armadura de cada deus".
+
+## Covis dos chefões — em andamento (vai sair na versão 2.2.0)
+Desenhos 3D aprovados pelo usuário em 17/12 ("Aprovado, coloca no jogo"). Prévias: `previa/Covil-*.jpg`.
+
+### Feito
+- `scripts/covis.js`: planta pura (sem Minecraft), roda no node. `planejarCovil(tipo, {cx,cz,rot,y0}, chao)`.
+  - Labirinto do Minotauro: labirinto 13×13 de verdade, arena com cabeça de touro, 6 chãos falsos, 6 flechas.
+  - Jardim de Estátuas da Medusa: ~20 guerreiros de pedra, templo redondo, cripta com rosto da górgona e o baú.
+  - Pântano da Hidra: lago, passarela com buracos, serpente de pedra, areia movediça, templo meio afundado.
+  - Forja do Ciclope: morro com olho gigante na frente, salão com lava, bigorna gigante e fornalha.
+- `scripts/covis_jogo.js`: liga os covis no jogo.
+  - Um covil possível a cada região de 320×320 (45% de chance), longe do início e do Monte.
+  - O tipo vem do bioma: pântano → Hidra; deserto, savana e mesa → Medusa; montanha → Ciclope; resto → Minotauro.
+  - Constrói quando o jogador chega a 96 blocos, em partes, e guarda o estado na memória do mundo.
+  - Chefão, guardas, baú com tesouro e armadilhas (chão que cai na lava, flechas, areia movediça).
+  - Vencido: o chefão volta depois de 3 dias do jogo e o baú enche de novo.
+- Mini mapa: ícone de covil (escudo vermelho com espadas), seta na borda e "Covil: N" no rodapé.
+  Nova página de letras `glyph_E6.png`.
+- Bloco novo `olimpo:areia_movedica` (textura feita por código).
+- Teste da planta: `teste/test_covis.mjs` → 236307 ok, 0 falharam. tsc limpo.
+
+### Falta
+1. Teste do `covis_jogo.js` no mock (talvez colocar no mock: getBiome, getDay, getDefaultSpawnLocation, baú).
+2. Rodar de novo todos os testes antigos, o tsc e o validador (mapa.js e main.js mudaram).
+3. Perguntar ao usuário antes de montar a 2.2.0 (VERSION [2,2,0]).
+4. Depois: combate novo (etapa 2 da lista acima).

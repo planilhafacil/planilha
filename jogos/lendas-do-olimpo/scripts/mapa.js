@@ -3,12 +3,14 @@
 // - Na superfície: cor do bloco de cima; mais claro se for mais alto que o vizinho do norte, mais escuro se for mais baixo.
 // - Em caverna, dentro de casa fechada e no Nether: mostra a altura dos seus pés (parede, chão, buraco).
 // - Ícones: você (seta branca), monstros (vermelho), chefões (caveira roxa), outros jogadores (azul),
-//   montarias (branco), Monte do Olimpo (templo dourado, ou seta dourada na borda quando está longe).
+//   montarias (branco), Monte do Olimpo (templo dourado, ou seta dourada na borda quando está longe),
+//   covil de chefão mais perto ainda não vencido (escudo vermelho, ou seta vermelha na borda).
 // - Agache e use uma bússola para desligar ou ligar.
 // O desenho das letras e a tela ficam em gen/mini_mapa.py; o mapa vai como título escondido com a CHAVE.
 import { world, system } from '@minecraft/server';
 import { CHAVE, LADO, BLOCOS, TIPOS, ICONES } from './mapa_dados.js';
 import { tituloLivre } from './tela.js';
+import { covilMaisPerto } from './covis_jogo.js';
 
 const safe = (f) => { try { return f(); } catch { return undefined; } };
 /** @type {Record<string, number>} */
@@ -25,7 +27,7 @@ export const MAPA = {
 };
 const MEIO = MAPA.meio;
 const KEY_DESLIGADO = 'olimpo:mapa_desligado';
-const PRIORIDADE = { eu: 9, chefe: 6, jogador: 5, monstro: 4, montaria: 3, templo: 2, seta: 1 };
+const PRIORIDADE = { eu: 9, chefe: 6, jogador: 5, monstro: 4, montaria: 3, templo: 2, covil: 2, seta: 1, cseta: 1 };
 
 /** Que cor (tipo) um bloco tem no mapa. @param {string} id */
 export function tipoDoBloco(id) {
@@ -200,6 +202,17 @@ export function montarMapa(p, agora = system.currentTick) {
       por(MEIO + Math.round(dx * s), MEIO + Math.round(dz * s), 'seta' + direcao(dx, dz));
     }
     rodape = `\n§6Monte: ${Math.round(Math.hypot(dx, dz))}`;
+  }
+  const cv = dim.id === 'minecraft:overworld' ? safe(() => covilMaisPerto(p.location.x, p.location.z)) : undefined;
+  if (cv) {
+    const dx = cv.x - p.location.x, dz = cv.z - p.location.z;
+    const mc = Math.floor(cv.x / BLOCOS) - cx0 + MEIO, mr = Math.floor(cv.z / BLOCOS) - cz0 + MEIO;
+    if (mc >= 0 && mr >= 0 && mc < LADO && mr < LADO) por(mc, mr, 'covil');
+    else {
+      const s = MEIO / Math.max(Math.abs(dx), Math.abs(dz));
+      por(MEIO + Math.round(dx * s), MEIO + Math.round(dz * s), 'cseta' + direcao(dx, dz));
+    }
+    rodape += (rodape ? '  ' : '\n') + `§cCovil: ${Math.round(Math.hypot(dx, dz))}`;
   }
   // 3) texto: cada quadradinho é uma letra da nossa fonte
   let txt = CHAVE + '§l§6N§r';

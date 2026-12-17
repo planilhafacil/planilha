@@ -386,6 +386,19 @@ def nuvem_block():
             'minecraft:map_color': '#ffffff',
             'minecraft:display_name': 'tile.olimpo:nuvem.name'}}}
 
+# ---------------- areia movediça (só segura a pessoa lá embaixo: ela afunda até os joelhos) ----------------
+def areia_movedica_block():
+    return {'format_version': '1.21.90', 'minecraft:block': {
+        'description': {'identifier': 'olimpo:areia_movedica', 'menu_category': {'category': 'nature'}},
+        'components': {
+            'minecraft:geometry': 'minecraft:geometry.full_block',
+            'minecraft:material_instances': {'*': {'texture': 'olimpo_areia_movedica', 'render_method': 'opaque'}},
+            'minecraft:collision_box': {'origin': [-8, 0, -8], 'size': [16, 4, 16]},
+            'minecraft:selection_box': {'origin': [-8, 0, -8], 'size': [16, 16, 16]},
+            'minecraft:destructible_by_mining': {'seconds_to_destroy': 0.6},
+            'minecraft:map_color': '#8a7048',
+            'minecraft:display_name': 'tile.olimpo:areia_movedica.name'}}}
+
 def spawn_rules():
     return {'harpia': {'format_version': '1.8.0', 'minecraft:spawn_rules': {
         'description': {'identifier': 'olimpo:harpia', 'population_control': 'monster'},
@@ -404,6 +417,7 @@ def build(bp):
     for k, v in spawn_rules().items(): write(f'{bp}/spawn_rules/olimpo_{k}.json', v)
     write(f'{bp}/blocks/altar.json', altar_block())
     write(f'{bp}/blocks/nuvem.json', nuvem_block())
+    write(f'{bp}/blocks/areia_movedica.json', areia_movedica_block())
 
 if __name__ == '__main__':
     build(sys.argv[1])

@@ -498,6 +498,22 @@ def block_textures(outdir):
             a = 150 + int(n * 60)
             px[x, y] = (min(255, v), min(255, v + 2), min(255, v + 6), max(110, min(215, a)))
     nv.save(f'{outdir}/olimpo_nuvem.png')
+    # areia movediça: areia molhada com redemoinhos (quem pisa afunda)
+    am = Image.new('RGBA', (16, 16)); px = am.load()
+    for y in range(16):
+        for x in range(16):
+            dx, dy = x - 7.5, y - 7.5
+            d = math.hypot(dx, dy); ang = math.atan2(dy, dx)
+            onda = math.sin(d * 1.3 - ang * 2.0)
+            n = r.random() * 0.18
+            k = 0.82 + onda * 0.08 + n
+            if onda > 0.75: k += 0.1
+            base = (138, 112, 72)
+            px[x, y] = tuple(max(0, min(255, int(c * k))) for c in base) + (255,)
+    for _ in range(7):
+        x, y = r.randrange(16), r.randrange(16)
+        px[x, y] = (96, 76, 48, 255)
+    am.save(f'{outdir}/olimpo_areia_movedica.png')
 
 def pack_icon(path, title_color='#ffe94a'):
     S = 256; im = Image.new('RGBA', (S, S), hexc('#2a4f8a')); d = ImageDraw.Draw(im)

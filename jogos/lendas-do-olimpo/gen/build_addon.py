@@ -160,8 +160,8 @@ def rp_extras(item_ids):
           'texture_data': {f'olimpo_{k}': {'textures': f'textures/items/olimpo_{k}'} for k in item_ids}})
     write(f'{RP}/textures/terrain_texture.json', {'resource_pack_name': 'lendas_do_olimpo', 'texture_name': 'atlas.terrain', 'padding': 8, 'num_mip_levels': 4,
           'texture_data': {k: {'textures': f'textures/blocks/{k}'} for k in ('olimpo_altar_lado', 'olimpo_altar_topo', 'olimpo_altar_base', 'olimpo_nuvem',
-                                                                       'olimpo_altar_submundo_lado', 'olimpo_altar_submundo_topo', 'olimpo_altar_submundo_base')}})
-    write(f'{RP}/blocks.json', {'format_version': '1.21.40', 'olimpo:altar': {'sound': 'stone'}, 'olimpo:nuvem': {'sound': 'cloth'}, 'olimpo:altar_submundo': {'sound': 'stone'}})
+                                                                       'olimpo_altar_submundo_lado', 'olimpo_altar_submundo_topo', 'olimpo_altar_submundo_base', 'olimpo_areia_movedica')}})
+    write(f'{RP}/blocks.json', {'format_version': '1.21.40', 'olimpo:altar': {'sound': 'stone'}, 'olimpo:nuvem': {'sound': 'cloth'}, 'olimpo:altar_submundo': {'sound': 'stone'}, 'olimpo:areia_movedica': {'sound': 'sand'}})
     # armaduras vestidas
     parts = {'capacete': ('helmet', 'helmet_layer_visible', 1), 'peitoral': ('chestplate', 'chest_layer_visible', 1),
              'calcas': ('leggings', 'leg_layer_visible', 2), 'botas': ('boots', 'boot_layer_visible', 1)}
@@ -190,6 +190,7 @@ def rp_extras(item_ids):
     lines.append('tile.olimpo:altar.name=Altar do Olimpo')
     lines.append('tile.olimpo:nuvem.name=Nuvem do Olimpo')
     lines.append('tile.olimpo:altar_submundo.name=Altar do Submundo')
+    lines.append('tile.olimpo:areia_movedica.name=Areia Movediça')
     lines.append('item.elytra.name=Asas de Pégaso')
     lines.append('pack.name=Lendas do Olimpo')
     os.makedirs(f'{RP}/texts', exist_ok=True)

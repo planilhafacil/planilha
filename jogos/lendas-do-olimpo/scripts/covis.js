@@ -806,7 +806,7 @@ function pantano(ctx) {
   for (const [u, v] of [[-4, -1], [5, 1], [-2, 3], [3, -3]]) por(u, W + 2, v, 'minecraft:bone_block', { pillar_axis: h(u, v, 88) < 0.5 ? 'x' : 'z' });
 
   ctx.plano.chefe = ctx.centro(0, W + 2, 1);
-  for (const [u, v] of [[-12, -6], [11, -4], [-12, 12], [13, 10], [-6, -12], [7, -12], [0, 21], [-20, 2]]) {
+  for (const [u, v] of [[-8, -8], [11, -4], [-12, 12], [13, 10], [-6, -12], [7, -12], [0, 21], [-20, 2]]) {
     guarda(ctx, u, naAgua(u, v) ? W : solo(u, v) + 1, v);
   }
 }
@@ -868,7 +868,7 @@ function forja(ctx) {
   // correntes com lanternas
   for (const s of [-1, 1]) for (const v of [1, 7, 13]) {
     const u = 4 * s;
-    for (let y = y0 + 10; y <= y0 + 12; y++) por(u, y, v, 'minecraft:chain', { pillar_axis: 'y' });
+    for (let y = y0 + 10; y <= y0 + 12; y++) por(u, y, v, 'minecraft:iron_chain', { pillar_axis: 'y' });
     por(u, y0 + 9, v, 'minecraft:lantern', { hanging: true });
   }
   // canais de lava dos dois lados
@@ -962,7 +962,9 @@ function forja(ctx) {
     for (let y = 1; y <= 5; y++) por(7 * s, y0 + y, -9, 'minecraft:dark_oak_log', { pillar_axis: 'y' });
     ctx.caixa(7 * s, 7 * s, y0 + 6, y0 + 7, -10, -8, 'minecraft:iron_block');
     // montes de minério e carvão
-    for (const [u0, v0, id1, id2] of [[11 * s, -20, 'minecraft:raw_iron_block', 'minecraft:iron_ore'], [12 * s, -13, 'minecraft:coal_block', 'minecraft:coal_ore']]) {
+    /** @type {[number, number, string, string][]} */
+    const montes = [[11 * s, -20, 'minecraft:raw_iron_block', 'minecraft:iron_ore'], [12 * s, -13, 'minecraft:coal_block', 'minecraft:coal_ore']];
+    for (const [u0, v0, id1, id2] of montes) {
       for (let a = -2; a <= 2; a++) for (let b = -2; b <= 2; b++) {
         const alt = Math.round(2.4 - Math.hypot(a, b) + h(a, b + u0, 98) * 0.8);
         for (let y = 1; y <= alt; y++) por(u0 + a, y0 + y, v0 + b, h(a * 3 + y, b + v0, 99) < 0.6 ? id1 : id2);

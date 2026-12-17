@@ -28,6 +28,8 @@
     "../olimpo/scripts/fisica.js",
     "../olimpo/scripts/pedacos_dados.js",
     "../olimpo/scripts/main.js",
+    "../olimpo/scripts/covis.js",
+    "../olimpo/scripts/covis_jogo.js",
     "../olimpo/scripts/mobs.js",
     "../olimpo/scripts/equipamentos.js",
     "../olimpo/scripts/armas.js",

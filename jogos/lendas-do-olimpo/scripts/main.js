@@ -12,6 +12,7 @@ import { golpe, somMob } from './fisica.js'; // física: golpes, empurrões e pe
 import { ganchos } from './submundo.js'; // Templo do Submundo, Cérbero, Hades e os prêmios deles
 import './montarias.js'; // Pégaso, Grifo, Hipocampo e as Asas de Pégaso
 import './mapa.js'; // mini mapa de quadradinhos no canto da tela
+import './covis_jogo.js'; // covis dos chefões espalhados pelo mundo (labirinto, jardim, pântano e forja)
 import { titulo } from './tela.js'; // títulos (o mini mapa espera eles sumirem)
 
 // ------------------------------------------------------------------ utilidades
