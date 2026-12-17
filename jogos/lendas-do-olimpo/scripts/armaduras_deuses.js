@@ -26,7 +26,7 @@ export const PODER_ARMADURA = {
   poseidon: 'Fúria das Marés: na água ou na chuva fica rápido e bate 30% mais forte; com pouca vida, solta uma onda sozinho.',
   ares: 'Sede de Batalha: cada monstro derrotado soma força (até Força III); com pouca vida, bate ainda mais forte.',
   atena: 'Escudo da Sabedoria: defesa perfeita 2x mais fácil e devolve o dobro do dano; às vezes bloqueia flechas de frente.',
-  hermes: 'Pés Alados: muito rápido, esquiva com metade da recarga, sem dano de queda e voo sem limite.',
+  hermes: 'Pés Alados: Velocidade IV, esquiva com metade da recarga, sem dano de queda e voo ainda mais rápido.',
   artemis: 'Olhar da Caçadora: flechas 50% mais fortes; de longe (mais de 20 blocos), dano dobrado.',
   apolo: 'Luz do Sol: de dia você se cura aos poucos; mortos-vivos que chegam perto pegam fogo.',
   hades: 'Senhor dos Mortos: não queima no fogo nem na lava e cada golpe rouba um pouco de vida.',
@@ -37,8 +37,8 @@ export const RELIQUIA_TURBINADA = {
   artemis: '5 flechas por tiro', apolo: 'a luz também queima os monstros em volta',
 };
 export const VOO = {
-  graca_hermes: { vel: 0.8, energia: 400, cor: '§a', nome: 'Voo de Hermes', rastro: 'minecraft:villager_happy' },
-  hermes: { vel: 1.1, energia: 0, cor: '§a', nome: 'Voo de Hermes', rastro: 'minecraft:villager_happy' },
+  graca_hermes: { vel: 1.0, energia: 0, cor: '§a', nome: 'Voo de Hermes', rastro: 'minecraft:villager_happy' },
+  hermes: { vel: 1.3, energia: 0, cor: '§a', nome: 'Voo de Hermes', rastro: 'minecraft:villager_happy' },
   zeus: { vel: 0.6, energia: 300, cor: '§e', nome: 'Voo de Zeus', rastro: 'minecraft:critical_hit_emitter' },
   apolo: { vel: 0.8, energia: 0, cor: '§6', nome: 'Voo de Apolo', rastro: 'minecraft:basic_flame_particle' },
 };
@@ -46,11 +46,11 @@ export const VOO = {
 export const FORCA_LUGAR = {
   zeus: { onde: 'no alto do céu (acima da altura 100) ou na chuva', ganha: 'Força, Velocidade e o raio recarrega 2x mais rápido', armadura: 'fica sempre como se estivesse no céu' },
   poseidon: { onde: 'encostado na água ou na chuva (e mais 10 s depois de sair)', ganha: 'nada muito rápido, Força, Resistência e Regeneração', armadura: 'o poder da água vale em todo lugar' },
-  ares: { onde: 'em batalha (bateu ou apanhou nos últimos 10 s)', ganha: 'Força e Velocidade', armadura: 'fica sempre em batalha' },
-  atena: { onde: 'com escudo na mão', ganha: 'leva 30% menos dano', armadura: 'vale mesmo sem escudo' },
-  hermes: { onde: 'no ar', ganha: 'voa bem rápido por 20 s', armadura: 'voo sem limite e mais rápido' },
+  ares: { onde: 'em batalha (bateu ou apanhou nos últimos 10 s)', ganha: 'Força II e Velocidade', armadura: 'fica sempre em batalha' },
+  atena: { onde: 'com escudo na mão', ganha: 'leva 40% menos dano e empurra quem bate', armadura: 'vale mesmo sem escudo' },
+  hermes: { onde: 'no ar', ganha: 'voa sem limite e bem rápido', armadura: 'voa ainda mais rápido e Velocidade IV' },
   artemis: { onde: 'de noite', ganha: 'fica mais rápida e as flechas batem 30% mais forte', armadura: 'fica sempre como de noite' },
-  apolo: { onde: 'de dia, no sol', ganha: 'Força, Resistência, Regeneração e voo sem limite', armadura: 'guarda o sol: de noite fica igual ao dia',
+  apolo: { onde: 'de dia, no sol', ganha: 'Força II, Resistência, Regeneração, voo sem limite, não queima no fogo e flechas de sol', armadura: 'guarda o sol: de noite fica igual ao dia',
     fraco: 'De noite (e no Nether, no Submundo e no End) perde tudo: sem poderes, sem relíquia, com Fraqueza e leva 25% mais dano.' },
   hades: { onde: 'no escuro (de noite, debaixo da terra, no Nether, no Submundo e no End)', ganha: 'Força e Resistência', armadura: 'fica sempre forte, até no sol' },
 };
@@ -115,17 +115,49 @@ function molhado(p) {
   const d = String(safe(() => p.dimension.id) ?? '').replace('minecraft:', '');
   return d === 'overworld' && CHUVA.get('overworld') === true;
 }
+// céu temporário: os poderes supremos de Apolo (dia), Ártemis e Hades (noite) trocam o céu por 10 s.
+// O Minecraft só tem um céu: muda para o mundo todo. Volta para a hora certa no fim (mesmo dia: a contagem de
+// dias dos covis não muda).
+const CEU = { tipo: undefined, ate: 0, real: 0, inicio: 0 };
+export function ceuTemporario(tipo, ticks) {
+  const t = agora();
+  const abs = safe(() => world.getAbsoluteTime());
+  if (abs === undefined) return;
+  if (!CEU.tipo) { CEU.real = abs; CEU.inicio = t; }
+  CEU.tipo = tipo;
+  CEU.ate = Math.max(CEU.ate, t + ticks);
+  const base = abs - (((abs % 24000) + 24000) % 24000);
+  safe(() => world.setAbsoluteTime(base + (tipo === 'dia' ? 6000 : 18000)));
+}
+/** Hora de verdade (sem o céu temporário). */
+export function horaReal() {
+  if (CEU.tipo) return (((CEU.real + agora() - CEU.inicio) % 24000) + 24000) % 24000;
+  return safe(() => world.getTimeOfDay()) ?? 6000;
+}
+export function ceuAgora() { return CEU.tipo; }
+system.runInterval(() => {
+  if (!CEU.tipo || agora() < CEU.ate) return;
+  safe(() => world.setAbsoluteTime(CEU.real + (agora() - CEU.inicio)));
+  CEU.tipo = undefined; CEU.ate = 0;
+}, 5);
+function diaPelaHora(h) { return h < 12500 || h > 23500; }
+// Apolo: o sol dele (céu de dia) conta; a noite dos outros não tira o sol dele
 function ehDia(p) {
   const d = String(safe(() => p.dimension.id) ?? '').replace('minecraft:', '');
   if (d !== 'overworld') return false;
-  const h = safe(() => world.getTimeOfDay()) ?? 6000;
-  return h < 12500 || h > 23500;
+  if (CEU.tipo === 'dia') return true;
+  return diaPelaHora(horaReal());
 }
 function dimId(p) { return String(safe(() => p.dimension.id) ?? '').replace('minecraft:', ''); }
 function chovendo(p) { return dimId(p) === 'overworld' && CHUVA.get('overworld') === true; }
-function deNoite(p) { return dimId(p) === 'overworld' && !ehDia(p); }
+function deNoite(p) {
+  if (dimId(p) !== 'overworld') return false;
+  if (CEU.tipo) return CEU.tipo === 'noite';
+  return !diaPelaHora(horaReal());
+}
 function noEscuro(p) {
-  if (dimId(p) !== 'overworld' || !ehDia(p)) return true;   // Nether, Submundo, End ou noite
+  if (dimId(p) !== 'overworld') return true;   // Nether, Submundo, End
+  if (CEU.tipo === 'noite' || (!CEU.tipo && !diaPelaHora(horaReal()))) return true;   // noite
   const l = p.location;
   return l.y < 56 && safe(() => p.dimension.getSkyLightLevel({ x: l.x, y: l.y + 1, z: l.z })) === 0;   // debaixo da terra
 }
@@ -153,6 +185,8 @@ export function forcaDoLugar(p) {
   }
   return false;
 }
+/** Bateu ou apanhou nos últimos 10 s. */
+export function emBatalha(p) { return agora() <= E(p).batalhaAte; }
 /** Apolo sem o sol (de noite ou fora do mundo normal, sem a armadura): perde tudo e fica fraco. */
 export function apoloSemSol(p) { return graca(p) === 'apolo' && !forcaDoLugar(p); }
 
@@ -226,7 +260,7 @@ function passivos(p, d, t, n) {
   const s = E(p);
   eff(p, 'resistance', 30, 0);   // igual ao Adamante
   if (d === 'hades') eff(p, 'fire_resistance', 30, 0);
-  if (d === 'hermes') eff(p, 'speed', 30, 2);
+  if (d === 'hermes') eff(p, 'speed', 30, 3);   // Velocidade IV
   if (d === 'poseidon') {
     if (molhado(p)) {
       eff(p, 'speed', 30, 0);
@@ -253,7 +287,7 @@ const AVISO_FORTE = {
   zeus: '§eForça do Céu! §fForça, Velocidade e raio mais rápido.',
   poseidon: '§bForça da Água! §fNado rápido, Força, Resistência e Regeneração.',
   artemis: '§dA lua apareceu: Força da Lua! §fMais rápida e flechas mais fortes.',
-  apolo: '§6☀ O sol está com você! §fForça, Resistência, Regeneração e voo sem limite.',
+  apolo: '§6☀ O sol está com você! §fForça II, Resistência, Regeneração, voo e não queima.',
   hades: '§5Força das Sombras! §fForça e Resistência no escuro.',
 };
 function forcaGraca(p, g, t, n) {
@@ -283,9 +317,9 @@ function forcaGraca(p, g, t, n) {
       if (safe(() => p.isInWater)) efMin(p, 'dolphins_grace', 30, 0);
       if (n % 8 === 0) curar(p, 1);
       break;
-    case 'ares': efMin(p, 'strength', 30, 0); efMin(p, 'speed', 30, 0); break;
+    case 'ares': efMin(p, 'strength', 30, 1); efMin(p, 'speed', 30, 0); break;
     case 'artemis': efMin(p, 'speed', 30, 0); break;
-    case 'apolo': efMin(p, 'strength', 30, 0); efMin(p, 'resistance', 30, 0); if (n % 8 === 0) curar(p, 1); break;
+    case 'apolo': efMin(p, 'strength', 30, 1); efMin(p, 'resistance', 30, 0); efMin(p, 'fire_resistance', 30, 0); if (n % 8 === 0) curar(p, 1); break;
     case 'hades': efMin(p, 'strength', 30, 0); efMin(p, 'resistance', 30, 0); break;
   }
 }
@@ -323,7 +357,7 @@ world.beforeEvents.entityHurt.subscribe((ev) => {
     const s = E(alvo);
     const ga = graca(alvo);
     if (ga === 'apolo' && causa !== EntityDamageCause.void && !forcaDoLugar(alvo)) ev.damage *= 1.25;   // sem o sol: vulnerável
-    if (ga === 'atena' && causa !== EntityDamageCause.void && forcaDoLugar(alvo)) ev.damage *= 0.7;     // escudo na mão (ou a armadura)
+    if (ga === 'atena' && causa !== EntityDamageCause.void && forcaDoLugar(alvo)) ev.damage *= 0.6;     // escudo na mão (ou a armadura)
     if (causa === EntityDamageCause.fall && (d === 'hermes' || d === 'zeus' || agora() <= s.voouAte)) { ev.cancel = true; return; }
     if (d === 'atena' && causa === EntityDamageCause.projectile && Math.random() < 0.3) {
       const de = src.damagingProjectile?.location ?? src.damagingEntity?.location;

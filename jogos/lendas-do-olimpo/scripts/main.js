@@ -15,7 +15,8 @@ import './mapa.js'; // mini mapa de quadradinhos no canto da tela
 import './covis_jogo.js'; // covis dos chefões espalhados pelo mundo (labirinto, jardim, pântano e forja)
 import { chefeEmAtaque, definirChefeOcupado } from './combate.js'; // combate novo: esquiva, combo, defesa perfeita, golpes fortes dos monstros
 import { titulo } from './tela.js'; // títulos (o mini mapa espera eles sumirem)
-import { turbinada, transformarArmadura, PODER_ARMADURA, RELIQUIA_TURBINADA, FORCA_LUGAR, forcaDoLugar, apoloSemSol } from './armaduras_deuses.js'; // armaduras dos deuses, poderes e voo
+import { turbinada, transformarArmadura, PODER_ARMADURA, RELIQUIA_TURBINADA, FORCA_LUGAR, forcaDoLugar, apoloSemSol } from './armaduras_deuses.js';
+import { usarSupremo, NOME_SUPREMO, cargaSupremo, furiaAres, disparadaHermes, flechasGuiadas, luzQueima, registrarFlecha, chamarLoba } from './poderes_deuses.js'; // reforço dos deuses e poderes supremos // armaduras dos deuses, poderes e voo
 
 // ------------------------------------------------------------------ utilidades
 const KEY_GRACA = 'olimpo:graca';
@@ -90,16 +91,16 @@ const GODS = {
     poder: 'Raio onde você mirar', sempre: 'Imune a raios, pula mais alto e plana segurando PULAR no ar' },
   poseidon: { nome: 'Poseidon', cor: '§b', peso: 0, cd: 12,
     poder: 'Onda que empurra os inimigos', sempre: 'Respira debaixo d\'água e nada mais rápido' },
-  ares: { nome: 'Ares', cor: '§c', peso: 20, cd: 25,
-    poder: 'Força dobrada por 10 segundos', sempre: 'Bate mais forte quando está com pouca vida' },
-  atena: { nome: 'Atena', cor: '§7', peso: 20, cd: 35,
-    poder: 'Escudo de 4 corações extras por 10 segundos', sempre: 'Leva um pouco menos de dano' },
+  ares: { nome: 'Ares', cor: '§c', peso: 20, cd: 20,
+    poder: 'Fúria de Ares: Força II, Velocidade II e Resistência por 12 s; os golpes jogam os monstros longe', sempre: 'Bate mais forte com pouca vida e cada monstro derrotado cura 1 coração' },
+  atena: { nome: 'Atena', cor: '§7', peso: 20, cd: 25,
+    poder: 'Égide de Atena: 6 corações extras e Resistência II por 10 s', sempre: 'Leva 20% menos dano' },
   hermes: { nome: 'Hermes', cor: '§a', peso: 20, cd: 6,
-    poder: 'Disparada para frente', sempre: 'Mais rápido, pulo duplo, voo bem rápido (20 s) e menos dano de queda' },
-  artemis: { nome: 'Ártemis', cor: '§d', peso: 20, cd: 25,
-    poder: '3 flechas de uma vez por 10 segundos', sempre: 'Visão noturna e vê os monstros marcados' },
+    poder: 'Disparada que atropela os monstros no caminho', sempre: 'Velocidade III, pulo duplo, voo sem limite bem rápido, menos dano de queda e sorte de ladrão' },
+  artemis: { nome: 'Ártemis', cor: '§d', peso: 20, cd: 20,
+    poder: '3 flechas que perseguem o alvo por 10 s (agachado: chama a Loba de Prata)', sempre: 'Visão noturna, vê os monstros marcados e metade das flechas volta' },
   apolo: { nome: 'Apolo', cor: '§6', peso: 20, cd: 25,
-    poder: 'Luz que cura você e os amigos por 10 segundos', sempre: 'Regeneração um pouco maior (só com o sol)' },
+    poder: 'Luz que cura você e os amigos e queima os monstros em volta', sempre: 'Regeneração maior e flechas de sol (só com o sol)' },
 };
 const RELIC = (g) => 'olimpo:reliquia_' + g;
 
@@ -114,7 +115,7 @@ function itemReliquia(g) {
   const it = new ItemStack(RELIC(g), 1);
   it.lockMode = ItemLockMode.inventory;
   it.keepOnDeath = true;
-  safe(() => it.setLore([`§7Poder: §f${d.poder}`, `§7Recarga: §f${d.cd} segundos`, '§8Agache e use para ver detalhes']));
+  safe(() => it.setLore([`§7Poder: §f${d.poder}`, `§7Recarga: §f${d.cd} segundos`, g === 'artemis' ? '§8Olhe para o chão e use para ver detalhes' : '§8Agache e use para ver detalhes']));
   return it;
 }
 
@@ -147,12 +148,14 @@ function explicar(p) {
   p.sendMessage(`§6Poder (usar a relíquia): §f${d.poder} §7(recarga ${d.cd}s${falta ? `, faltam ${falta}s` : ', pronto!'})`);
   p.sendMessage(`§6Sempre ativo: §f${d.sempre}`);
   p.sendMessage('§6Todas as graças: §fregeneram meio coração a cada 4 segundos');
-  if (g === 'hermes') p.sendMessage('§6Voo: §fpule e aperte PULAR de novo no ar, segurando. Voa bem rápido por 20 s e recarrega no chão.');
+  if (g === 'hermes') p.sendMessage('§6Voo: §fpule e aperte PULAR de novo no ar, segurando. Voa sem limite e bem rápido.');
   const fl = FORCA_LUGAR[g];
   if (fl && g !== 'hermes') p.sendMessage(`§6Força do lugar: §f${fl.onde}: ${fl.ganha}. §7Com a armadura de ${d.nome}: ${fl.armadura}.${forcaDoLugar(p) ? ' §a(ativa agora)' : ''}`);
   if (g === 'apolo') p.sendMessage(`§6Voo de dia: §fpule e aperte PULAR de novo no ar, segurando (sem limite). §8${fl.fraco}`);
+  if (g === 'artemis') p.sendMessage('§6Loba de Prata: §fagachado, use a relíquia: uma loba amiga caça com você (se cair, volta em 1 minuto).');
+  if (NOME_SUPREMO[g]) p.sendMessage(`§6Poder supremo (com a armadura completa): §f${NOME_SUPREMO[g]}§7 — a barra enche sozinha em 20 s (lutando em 10 s); cheia, olhe para o céu e use a relíquia.${turbinada(p, g) ? ` Barra: ${Math.round(cargaSupremo(p) * 100)}%` : ''}`);
   if (turbinada(p, g)) p.sendMessage(`§6Armadura de ${d.nome}: §f${PODER_ARMADURA[g]}\n§6Relíquia turbinada: §f${RELIQUIA_TURBINADA[g]}, recarga 30% mais rápida.`);
-  else p.sendMessage(`§6Armadura de ${d.nome}: §fvista as 4 peças de Adamante e toque no Altar do Olimpo segurando a sua relíquia.`);
+  else p.sendMessage(`§6Armadura de ${d.nome}: §fvista as 4 peças de Adamante e toque no altar principal do Olimpo segurando a sua relíquia.`);
 }
 
 /** @param {import('@minecraft/server').Player} p */
@@ -237,17 +240,22 @@ const PODERES = {
   },
   ares(p) {
     const forte = turbinada(p, 'ares'); // armadura de Ares: 20 s e Força III
-    eff(p, 'strength', forte ? 400 : 200, forte ? 2 : 1, true);
+    const ticks = forte ? 400 : 240;
+    eff(p, 'strength', ticks, forte ? 2 : 1, true);
+    eff(p, 'speed', ticks, 1, true);
+    eff(p, 'resistance', ticks, 0, true);
+    furiaAres(p, ticks); // os golpes jogam os monstros longe
     sound(p.dimension, 'mob.ravager.roar', p.location, 0.8, 1.3);
-    actionbar(p, forte ? '§cFúria de Ares! Força III por 20 segundos.' : '§cFúria de Ares! Força dobrada por 10 segundos.');
+    actionbar(p, forte ? '§cFúria de Ares! Força III, Velocidade II e Resistência por 20 segundos.' : '§cFúria de Ares! Força II, Velocidade II e Resistência por 12 segundos.');
     return true;
   },
   atena(p) {
     const forte = turbinada(p, 'atena'); // armadura de Atena: 8 corações e protege os amigos perto
-    eff(p, 'absorption', 200, forte ? 3 : 1, true);
+    eff(p, 'absorption', 200, forte ? 3 : 2, true);
+    eff(p, 'resistance', 200, 1, true);
     if (forte) for (const q of safe(() => p.dimension.getPlayers({ location: p.location, maxDistance: 8 })) ?? []) if (q.id !== p.id) eff(q, 'absorption', 200, 1, true);
     sound(p.dimension, 'item.shield.block', p.location, 1, 0.8);
-    actionbar(p, forte ? '§7Égide de Atena! +8 corações por 10 segundos (e +4 para os amigos perto).' : '§7Égide de Atena! +4 corações por 10 segundos.');
+    actionbar(p, forte ? '§7Égide de Atena! +8 corações e Resistência II por 10 s (e +4 para os amigos perto).' : '§7Égide de Atena! +6 corações e Resistência II por 10 segundos.');
     return true;
   },
   hermes(p) {
@@ -255,6 +263,7 @@ const PODERES = {
     const forte = turbinada(p, 'hermes'); // armadura de Hermes: 2x mais longe e 3 s sem levar dano
     knock(p, dir, forte ? 6.4 : 3.2, forte ? 0.5 : 0.35);
     if (forte) eff(p, 'resistance', 60, 4, true);
+    disparadaHermes(p, forte); // atropela os monstros no caminho
     for (let i = 0; i < 6; i++) particle(p.dimension, 'minecraft:villager_happy', add(p.location, { x: -dir.x * i * 0.5, y: 0.5, z: -dir.z * i * 0.5 }));
     sound(p.dimension, 'mob.phantom.flap', p.location, 1, 1.4);
     return true;
@@ -262,6 +271,7 @@ const PODERES = {
   artemis(p) {
     S(p).triploAte = system.currentTick + 200;
     S(p).quintuplo = turbinada(p, 'artemis'); // armadura de Ártemis: 5 flechas por tiro
+    flechasGuiadas(p, 200); // as flechas perseguem o alvo
     actionbar(p, S(p).quintuplo ? '§dChuva de Ártemis! 5 flechas por tiro durante 10 segundos.' : '§dChuva de Ártemis! 3 flechas por tiro durante 10 segundos.');
     sound(p.dimension, 'random.bow', p.location, 1, 1.5);
     return true;
@@ -273,10 +283,7 @@ const PODERES = {
       eff(q, 'regeneration', 200, 1, true);
       for (let i = 0; i < 6; i++) particle(dim, 'minecraft:heart_particle', add(q.location, { x: Math.random() - 0.5, y: 1 + Math.random(), z: Math.random() - 0.5 }));
     }
-    if (turbinada(p, 'apolo')) { // armadura de Apolo: a luz também queima os monstros em volta
-      for (const m of nearbyMonsters(dim, p.location, 8)) { safe(() => m.setOnFire(5, true)); hurt(m, 4, p, EntityDamageCause.fire); }
-      for (let i = 0; i < 16; i++) { const a = (i / 16) * Math.PI * 2; particle(dim, 'minecraft:basic_flame_particle', add(p.location, { x: Math.cos(a) * 4, y: 0.5, z: Math.sin(a) * 4 })); }
-    }
+    luzQueima(p, turbinada(p, 'apolo')); // a luz queima os monstros em volta (armadura: mais forte e mais longe)
     sound(dim, 'beacon.activate', p.location, 1, 1.4);
     actionbar(p, `§6Luz de Apolo! Curando ${amigos.length > 1 ? amigos.length + ' jogadores' : 'você'} por 10 segundos.`);
     return true;
@@ -290,8 +297,12 @@ function usarReliquia(p, item) {
   const g = graca(p);
   if (tipo !== g) { actionbar(p, '§cEsta relíquia não responde a você.'); return; }
   // mirando no Altar do Olimpo: a relíquia transforma o Adamante na armadura do deus (não solta o poder)
-  if (safe(() => p.getBlockFromViewDirection({ maxDistance: 6 })?.block?.typeId) === 'olimpo:altar') { transformarArmadura(p, item); return; }
-  if (p.isSneaking) { explicar(p); return; }
+  const mirado = safe(() => p.getBlockFromViewDirection({ maxDistance: 6 })?.block);
+  if (mirado && mirado.typeId === 'olimpo:altar') { if (altarPrincipal(mirado, p)) transformarArmadura(p, item); return; }
+  const olhar = safe(() => p.getViewDirection().y) ?? 0;
+  if (olhar > 0.75 && usarSupremo(p, g)) return; // olhando para o céu: poder supremo (armadura completa)
+  if (olhar < -0.8) { explicar(p); return; }      // olhando para o chão: explicação da graça
+  if (p.isSneaking) { if (g === 'artemis') chamarLoba(p); else explicar(p); return; }
   if (g === 'apolo' && apoloSemSol(p)) { actionbar(p, '§8☾ Sem o sol, a relíquia de Apolo não tem força. §7Espere o dia (ou vista a Armadura de Apolo).'); return; }
   const s = S(p);
   const t = system.currentTick;
@@ -320,7 +331,7 @@ function passivos(p) {
   if (t % 100 === 0) {
     garantirReliquia(p);
     if (g === 'zeus') eff(p, 'jump_boost', 300, 1);
-    if (g === 'hermes') eff(p, 'speed', 300, 1);
+    if (g === 'hermes') eff(p, 'speed', 300, 2);   // Velocidade III
     if (g === 'poseidon') eff(p, 'water_breathing', 300, 0);
     if (g === 'artemis') eff(p, 'night_vision', 420, 0);
   }
@@ -396,7 +407,7 @@ world.beforeEvents.entityHurt.subscribe((ev) => {
     const g = graca(e);
     const s = S(e);
     if (g === 'zeus' && (cause === EntityDamageCause.lightning || (FOGO.has(cause) && system.currentTick < s.fogoSeguroAte))) { ev.cancel = true; return; }
-    if (g === 'atena') ev.damage *= 0.85;
+    if (g === 'atena') ev.damage *= 0.8;
     if (g === 'hermes' && cause === EntityDamageCause.fall) ev.damage *= 0.5;
     if (temEgide(e)) ev.damage *= 0.75;
     if (atk && safe(() => atk.typeId) === 'olimpo:hidra') {
@@ -450,6 +461,7 @@ function novaFlecha(arrow) {
   const arco = mainhand(dono);
   const venenosa = !!arco && arco.typeId === 'minecraft:bow' && (arco.nameTag ?? '').includes('Arco da Hidra');
   if (venenosa) arrow.addTag('olimpo_veneno');
+  registrarFlecha(arrow, dono); // Ártemis (guiadas e devolução) e Apolo (flechas de sol)
   if (graca(dono) !== 'artemis' || S(dono).triploAte <= system.currentTick) return;
   system.run(() => {
     if (!valid(arrow)) return;
@@ -465,6 +477,7 @@ function novaFlecha(arrow) {
         pc.owner = dono;
         pc.shoot(rotY(vel, ang), { uncertainty: 0 });
       });
+      registrarFlecha(extra, dono, true);
       system.runTimeout(() => { if (valid(extra)) extra.remove(); }, 100);
     }
   });
@@ -973,11 +986,20 @@ function gastarItemNaMao(p) {
   if (it.amount > 1) { it.amount -= 1; c.setItem(slot, it); } else c.setItem(slot, undefined);
 }
 
+/** Armaduras (e armas) dos deuses só no altar principal (o que aparece quando entra no mundo). */
+function altarPrincipal(block, p) {
+  const a = ondeEsta(KEY_ALTAR);
+  if (!a || Math.hypot(a.x - block.x, a.y - block.y, a.z - block.z) < 2) return true; // mundo sem altar principal: qualquer altar
+  actionbar(p, '§6As armaduras dos deuses só nascem no altar principal do Olimpo.');
+  p.sendMessage(`§6Leve a sua relíquia ao altar principal do Olimpo: §fX ${a.x}, Y ${a.y}, Z ${a.z}§6.`);
+  return false;
+}
+
 /** @param {import('@minecraft/server').Block} block @param {import('@minecraft/server').Player} p */
 function tocarAltar(block, p) {
   const dim = block.dimension;
   const item = mainhand(p);
-  if (item && item.typeId.startsWith('olimpo:reliquia_')) { transformarArmadura(p, item); return; } // Adamante -> armadura do deus
+  if (item && item.typeId.startsWith('olimpo:reliquia_')) { if (altarPrincipal(block, p)) transformarArmadura(p, item); return; } // Adamante -> armadura do deus (só no altar principal)
   const of = item ? OFERENDAS[item.typeId] : undefined;
   if (!of) {
     actionbar(p, '§6Segure uma oferenda e toque no altar.');

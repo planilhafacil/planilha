@@ -162,25 +162,27 @@ console.log('Voo');
   pula(h);
   await espera(10);
   const kh = knocks(i, h);
-  t(kh.length >= 9 && Math.abs(kh[0][3] - 0.8) < 0.01, 'graça de Hermes (sem armadura): voa bem rápido (0,8)', JSON.stringify(kh.slice(0, 1)));
+  t(kh.length >= 9 && Math.abs(kh[0][3] - 1.0) < 0.01, 'graça de Hermes (sem armadura): voa bem rápido (1,0)', JSON.stringify(kh.slice(0, 1)));
   await espera(400);
   i = LOG.length;
   await espera(5);
-  t(knocks(i, h).length === 0, 'graça de Hermes: 20 s de energia');
+  t(knocks(i, h).length >= 4, 'graça de Hermes: voo sem limite (depois de 20 s continua voando)');
+  h.jumpHeld = false;
+  await espera(3);
   t(antesHurt(undefined, h, 8, 'fall').cancel === true, 'voou: sem dano de queda ao cair');
   // com a armadura de Hermes: sem limite e mais rápido
   h.isOnGround = true;
   vestir(h, 'hermes');
   await espera(10);
-  h.isOnGround = false;
+  h.isOnGround = false; h.jumpHeld = true;
   i = LOG.length;
   pula(h);
   await espera(600);
   const kh2 = knocks(i, h);
-  t(kh2.length >= 590 && Math.abs(kh2[0][3] - 1.1) < 0.01, 'armadura de Hermes: voo sem limite e mais rápido (1,1)', String(kh2.length));
+  t(kh2.length >= 590 && Math.abs(kh2[0][3] - 1.3) < 0.01, 'armadura de Hermes: voo ainda mais rápido (1,3)', String(kh2.length) + ' ' + JSON.stringify(kh2[0]));
   t(desde(i).some((l) => l[0] === 'actionbar' && /sem limite/.test(l[2])), 'mostra "sem limite"');
   h.isOnGround = true; h.jumpHeld = false;
-  t(efeito(i, 'minecraft:player', 'speed').some((l) => l[4] === 2), 'armadura de Hermes: Velocidade III');
+  t(efeito(i, 'minecraft:player', 'speed').some((l) => l[4] === 3), 'armadura de Hermes: Velocidade IV');
   // esquiva com metade da recarga
   const s = C.TEMPOS.esquivaRecarga;
   t(s === 24, 'recarga normal da esquiva é 24');
@@ -477,12 +479,12 @@ console.log('Força do lugar: cada graça fica forte num lugar ou hora');
   const at = jogador('Atanásia', 'atena', 300.5);
   const zt = mk('minecraft:zombie', 302, 0.5);
   await espera(6);
-  { const v = antesHurt(zt, at, 10).damage; t(Math.abs(v - 8.5) < 0.01, 'Atena sem escudo: só a graça (15% menos)', String(v)); }
+  { const v = antesHurt(zt, at, 10).damage; t(Math.abs(v - 8) < 0.01, 'Atena sem escudo: só a graça (20% menos)', String(v)); }
   at.equip.Offhand = new ItemStack('minecraft:shield');
-  { const v = antesHurt(zt, at, 10).damage; t(Math.abs(v - 5.95) < 0.01, 'com escudo na mão: 30% menos ainda', String(v)); }
+  { const v = antesHurt(zt, at, 10).damage; t(Math.abs(v - 4.8) < 0.01, 'com escudo na mão: 40% menos ainda', String(v)); }
   at.equip.Offhand = undefined;
   vestir(at, 'atena');
-  { const v = antesHurt(zt, at, 10).damage; t(Math.abs(v - 5.95) < 0.01, 'com a armadura vale sem escudo', String(v)); }
+  { const v = antesHurt(zt, at, 10).damage; t(Math.abs(v - 4.8) < 0.01, 'com a armadura vale sem escudo', String(v)); }
   at.remove(); limpar();
 
   // explicação da graça (agachado com a relíquia)

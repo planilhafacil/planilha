@@ -631,7 +631,7 @@ Cada graça fica forte num lugar ou hora; a armadura completa do mesmo deus tira
 - Etapas: 1) força do lugar + armaduras (feito); 2) graça de Hades; 3) Poseidon; 4) Zeus; 5) armas dos 5 deuses.
 - O usuário vai começar um **mundo novo** (não precisa converter quem já tem Zeus/Poseidon).
 
-### Ideias aprovadas em 17/12 (ainda NÃO feitas — o usuário pediu calma antes de começar a 1b)
+### Ideias aprovadas em 17/12 (supremos e reforço dos 5: FEITOS na etapa 1b; o resto nas próximas etapas)
 **Poder supremo** (só com a armadura completa, dura 10 s): barra que enche sozinha em 20 s e em 10 s lutando
 (2x); cheia, usar a relíquia olhando para o céu.
 - Hades **Escuridão Eterna**: vira noite 10 s; quem está perto (32 blocos) fica cego, menos filhos de Hades e de
@@ -672,3 +672,13 @@ relíquia + 5 Adamantes no Altar do Olimpo. Três Grandes: Raio Mestre, Tridente
 - (17/12) Armas dos 5: aprovadas como na proposta. **Armas e armaduras só no altar principal** (o Altar do Olimpo que
   aparece quando entra no mundo, posição em `olimpo:altar` / KEY_ALTAR, mesma checagem do Cronos `soNoMonte`); em outro
   altar: mensagem com as coordenadas do principal.
+
+### Etapa 1b — feita (`scripts/poderes_deuses.js`, testes `teste/test_poderes.mjs` 65 ok)
+- Barra do supremo só com a armadura completa do deus da graça: +5 a cada 5 tiques (x2 em batalha), cheia em 400
+  (20 s / 10 s lutando). Relíquia olhando para o céu (view.y > 0,75) solta o supremo; olhando para o chão (< -0,8)
+  explica a graça; agachado: Ártemis chama a Loba de Prata (os outros explicam).
+- Céu temporário (`ceuTemporario` em armaduras_deuses.js): usa `setAbsoluteTime` no mesmo dia e volta para a hora
+  certa no fim (a contagem de dias dos covis não muda). Apolo usa a hora real (a noite dos outros não tira o sol dele).
+- Física: `arremessar()` com peso (chefões 15%), tremor de câmera (`camerashake`) no supremo, ondas de partículas.
+- Égide Divina cancela todo dano e devolve (como thorns, sem devolver de novo) o dano que chegaria.
+- Altar principal: `altarPrincipal()` em main.js (KEY_ALTAR); mundo sem altar principal aceita qualquer altar.
