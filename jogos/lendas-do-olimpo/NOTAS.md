@@ -555,3 +555,26 @@ O usuário aprovou o plano em 17/12 ("Aprovado, começa"). Vale só contra monst
 1. O usuário testar a 2.2.0 no celular (esquiva pelo agachar, defesa perfeita com o escudo, covis).
 2. Corrigir o que o usuário achar no mini mapa da 2.1.0.
 3. Perguntar sobre a "armadura de cada deus".
+
+## Armaduras dos deuses — prévia (esperando aprovação)
+Pedido do usuário (17/12): uma armadura para cada deus, mas **cada jogador só veste a do deus da sua graça**
+(quem tem a graça de Zeus só usa a de Zeus). Se vestir a de outro deus, ela volta para a mochila com um choquinho.
+- 8 armaduras: Zeus, Poseidon, Ares, Atena, Hermes, Ártemis, Apolo e Hades.
+- **Hades** (ninguém tem a graça dele): qualquer jogador pode vestir; as peças vêm com uma chance nos baús dos covis.
+- O usuário não respondeu, então ficou o recomendado:
+  - os 7 deuses das graças: 4 peças de Adamante + a relíquia no altar do Monte → vira a armadura do seu deus;
+  - protegem igual ao Adamante; o que muda é o poder com as 4 peças.
+- Poderes propostos (4 peças):
+  - Zeus: quem bate leva choque às vezes;
+  - Poseidon: nada rápido, respira e bate mais forte na água;
+  - Ares: força que soma a cada monstro derrotado;
+  - Atena: defesa perfeita mais fácil e devolve mais dano;
+  - Hermes: mais rápido, esquiva com recarga menor e sem dano de queda;
+  - Ártemis: flechas mais fortes e visão noturna;
+  - Apolo: cura de dia e mais dano nos monstros do Submundo;
+  - Hades: não queima e rouba vida.
+  - Mesmo deus da graça: o poder da relíquia recarrega mais rápido.
+- Arte: `gen/arte_deuses.py` (textura 128x64 por deus + modelo 3D por peça, com enfeites:
+  coroa de raios, barbatana, crista, asas, lua, aljava, raios de sol, chamas e chifres, capas).
+  - Prévia: `gen/prev_armaduras_deuses.py` + `viewer/viewer_deuses.html` → `previa/Armaduras-dos-Deuses.jpg`.
+- Já existe o **Elmo de Hades** (invisibilidade, drop do Hades): é outro item, então a armadura nova precisa de nomes diferentes.
