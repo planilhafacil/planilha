@@ -156,4 +156,45 @@ def hades():
     ch.add([7.25, 19, -0.75], [1.5, 2, 1.5], AZUL_CLARO, 'glow')
     return m, {'walk': 'robe', 'chama': 'chama'}
 
-ALL_SUBMUNDO = {'cerbero': cerbero, 'cerberinho': cerberinho, 'cerbero_amigo': lambda: cerbero('cerbero_amigo'), 'hades': hades}
+# ------------------------------------------------------------------ Guerreiro do Exército dos Mortos (aliado de quem tem a graça de Hades)
+def sombra_guerreiro():
+    """Soldado grego fantasma: azul e roxo, meio transparente (o build deixa a textura translúcida), com espada e escudo."""
+    m = Model('geometry.olimpo.sombra_guerreiro', 64)
+    ALMA = '#6f9fe8'; ALMA2 = '#3a4fa8'; METAL = '#7a6ad8'; METAL2 = '#4a3a9a'; CAPA = '#2a1f6a'; OLHO_A = '#e8fcff'
+    RASGO = lambda w: [(x, -1, 1, 1, (0, 0, 0, 0)) for x in range(0, w, 2)] + [(x + 1, -2, 1, 1, (0, 0, 0, 0)) for x in range(0, w, 4)]
+    m.bone('root', [0, 0, 0])
+    b = m.bone('body', [0, 12, 0], 'root')
+    b.add([-4, 12, -2], [8, 12, 4], ALMA, 'grad', color2=ALMA2)
+    b.add([-4, 15, -2], [8, 9, 4], METAL, 'metal', inflate=.45, decor={'north': [(3, 2, 2, 1, OLHO_A), (1, 5, 6, 1, METAL2)]})
+    b.add([-4, 10, -2], [8, 3, 4], CAPA, 'cloth', inflate=.55, decor={'all': [(0, 2, 8, 1, '#8a6aff')] + RASGO(8)})
+    mt = m.bone('capa', [0, 24, 2.5], 'body')
+    mt.add([-4, 8, 2.5], [8, 16, 1], CAPA, 'grad', color2=ALMA2, decor={'south': RASGO(8), 'north': RASGO(8)})
+    h = m.bone('head', [0, 24, 0], 'body')
+    h.add([-4, 24, -4], [8, 8, 8], ALMA, 'grad', color2=ALMA2, decor={'north': [(1, 4, 2, 2, '#0c1030'), (5, 4, 2, 2, '#0c1030'), (1, 4, 2, 1, OLHO_A), (5, 4, 2, 1, OLHO_A), (2, 7, 4, 1, '#2a3a7a')]})
+    h.add([-4, 28, -4], [8, 4, 8], METAL, 'metal', inflate=.6, decor={'north': [(3, 2, 2, 2, METAL2)]})
+    h.add([-4, 25, -4], [2, 3, 1], METAL, 'metal', inflate=.6)
+    h.add([2, 25, -4], [2, 3, 1], METAL, 'metal', inflate=.6)
+    m.bone('crista', [0, 32.6, 0], 'head').add([-0.5, 32.6, -5], [1, 4, 10], '#9fe8ff', 'glow')
+    ra = m.bone('right_arm', [-5, 22, 0], 'body')
+    ra.add([-6, 12, -1], [2, 12, 2], ALMA, 'grad', color2=ALMA2)
+    ra.add([-7, 20, -2], [3, 3, 4], METAL, 'metal')
+    la = m.bone('left_arm', [5, 22, 0], 'body')
+    la.add([4, 12, -1], [2, 12, 2], ALMA, 'grad', color2=ALMA2)
+    la.add([4, 20, -2], [3, 3, 4], METAL, 'metal')
+    # espada curta grega (xífos) de alma
+    es = segurar(m, ra, 30, [-5, 13, 0], 'espada', incl=20)
+    es.add([-5.5, 11, -1.5], [1, 1, 3], METAL2, 'metal')
+    es.add([-5.5, 12, -0.5], [1, 12, 1], '#b8f0ff', 'glow', decor={'all': [(0, 0, 1, 2, '#e8fcff')]})
+    es.add([-5.5, 9, -0.5], [1, 2, 1], METAL2, 'metal')
+    # escudo redondo (hóplon) com a marca de Hades
+    sc = segurar(m, la, 20, [5, 13, 0], 'escudo')
+    sc.add([1, 10, -2.2], [8, 12, 1], METAL, 'metal', decor={'north': [(2, 3, 4, 6, METAL2), (3, 4, 2, 4, '#9fe8ff')]})
+    sc.add([-1, 12, -2], [12, 8, 1], METAL, 'metal', decor={'north': [(4, 1, 4, 6, METAL2), (5, 2, 2, 4, '#9fe8ff')]})
+    # pernas que somem em fumaça (as pontas ficam transparentes)
+    for side, x in (('right_leg', -3), ('left_leg', 1)):
+        l = m.bone(side, [x + 1, 12, 0], 'body')
+        l.add([x, 0, -1], [2, 12, 2], ALMA, 'grad', color2='#1a2050', decor={'all': [(0, -1, 1, 1, (0, 0, 0, 0)), (1, -2, 1, 1, (0, 0, 0, 0))]})
+        l.add([x - .5, 5, -1.5], [3, 5, 3], METAL, 'metal')
+    return m, {'walk': 'biped', 'arms_static': True, 'fantasma': True}
+
+ALL_SUBMUNDO = {'cerbero': cerbero, 'cerberinho': cerberinho, 'cerbero_amigo': lambda: cerbero('cerbero_amigo'), 'hades': hades, 'sombra_guerreiro': sombra_guerreiro}

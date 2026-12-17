@@ -1,6 +1,7 @@
 // Lendas do Olimpo — Parte 2: o Submundo.
 // - Templo do Submundo: nasce perto do jogador na primeira vez que ele entra no Nether.
-// - Altar do Submundo: paga em lingotes de ouro para chamar o Cérbero (16) ou o Hades (32).
+// - Cérbero, guardião do templo: espera no templo (só uma vez por mundo); vencido, abre o Altar do Submundo para sempre.
+// - Altar do Submundo: paga 32 lingotes de ouro para chamar Hades; lá também se come a Romã e se usam os Selos (hades.js).
 // - Prêmios: Coleira do Cérbero, Filhote de Cérbero (cresce com comida e vira o Cérbero Guardião),
 //   Elmo de Hades e Coroa do Submundo.
 import { world, system, BlockPermutation, BlockVolume, EquipmentSlot, GameMode, EntityDamageCause } from '@minecraft/server';
@@ -8,13 +9,15 @@ import { titulo } from './tela.js';
 import { ActionFormData } from '@minecraft/server-ui';
 import { anel } from './equipamentos.js';
 import { golpe, somMob } from './fisica.js';
+import { KEY_CERBERO_VENCIDO, KEY_VITORIAS, VITORIAS_ROMA, ROMA, SELO, quantos, comerRoma, usarSelo, podeVirarHades } from './hades.js';
 
 /** main.js põe aqui a função que chama o chefão (raio, partículas e o chefão aparecendo). */
-export const ganchos = { invocar: undefined };
+export const ganchos = { invocar: undefined, explicar: undefined };
 
 const KEY_TEMPLO = 'olimpo:templo_submundo';
 const NETHER = 'minecraft:nether';
-const PRECO = { cerbero: 16, hades: 32 };
+const PRECO = { hades: 32 };
+const GUARDA = 'olimpo_guarda_templo';
 
 const add = (a, b) => ({ x: a.x + b.x, y: a.y + b.y, z: a.z + b.z });
 const sub = (a, b) => ({ x: a.x - b.x, y: a.y - b.y, z: a.z - b.z });
@@ -31,6 +34,7 @@ function title(p, t, subtitle = '', stay = 50) { titulo(p, t, { stayDuration: st
 function isCreative(p) { return safe(() => { const g = p.getGameMode(); return g === GameMode.Creative || g === GameMode.Spectator; }) ?? false; }
 function inventory(p) { return safe(() => /** @type {any} */ (p.getComponent('minecraft:inventory')).container); }
 function equip(p, slot) { return safe(() => /** @type {any} */ (p.getComponent('minecraft:equippable')).getEquipment(slot)); }
+function graca(p) { const g = safe(() => p.getDynamicProperty('olimpo:graca')); return typeof g === 'string' ? g : undefined; }
 function lerJSON(k) {
   const s = safe(() => world.getDynamicProperty(k));
   return typeof s === 'string' ? safe(() => JSON.parse(s)) : undefined;
@@ -181,11 +185,12 @@ function tentarTemplo(p, tentativa = 0) {
       yield* construirTemplo(dim, lugar.x, lugar.y, lugar.z, jogador);
       const altar = { x: lugar.x, y: lugar.y + 2, z: lugar.z };
       world.setDynamicProperty(KEY_TEMPLO, JSON.stringify(altar));
+      if (!world.getDynamicProperty(KEY_CERBERO_VENCIDO)) acordarGuarda(dim, altar);
       for (const q of world.getAllPlayers()) {
         if (q.dimension.id !== NETHER) continue;
         title(q, '§4O Templo do Submundo surgiu!', `§fPerto de você: X ${altar.x}  Y ${altar.y}  Z ${altar.z}`, 90);
         q.sendMessage(`§4O Templo do Submundo §fapareceu em §eX ${altar.x}, Y ${altar.y}, Z ${altar.z}§f (siga o corredor com lanternas azuis).`);
-        q.sendMessage('§fNo §4Altar do Submundo§f você paga em §elingotes de ouro§f: §4Cérbero = 16§f, §5Hades = 32§f.');
+        q.sendMessage('§4O Cérbero guarda o templo! §fVença o guardião (só uma vez por mundo) e o §4Altar do Submundo§f abre: lá você chama §5Hades§f com §e32 lingotes de ouro§f.');
       }
       sound(dim, 'ambient.weather.thunder', altar, 0.6, 0.6);
     } finally {
@@ -201,6 +206,52 @@ function lembrarTemplo(p) {
   if (Math.hypot(p.location.x - t.x, p.location.z - t.z) < 48) return;
   p.sendMessage(`§4Templo do Submundo: §eX ${t.x}, Y ${t.y}, Z ${t.z}`);
 }
+
+// ------------------------------------------------------------------ Cérbero, guardião do templo (só uma vez por mundo)
+let guardaEm = -9999;
+let semGuarda = 0;
+/** onde o guardião espera: entre o altar e o trono */
+export function lugarDaGuarda(t) { return { x: t.x + 0.5, y: t.y - 1, z: t.z + 5.5 }; }
+/** O Cérbero aparece no templo para guardar o altar (com fogo, uivo e tremor). */
+export function acordarGuarda(dim, t) {
+  const spot = lugarDaGuarda(t);
+  const g = safe(() => dim.spawnEntity('olimpo:cerbero', spot));
+  if (!g) return undefined;
+  guardaEm = system.currentTick;
+  safe(() => g.addTag(GUARDA));
+  for (let i = 0; i < 16; i++) particle(dim, i % 2 ? 'minecraft:basic_flame_particle' : 'minecraft:soul_particle', add(spot, { x: Math.random() * 3 - 1.5, y: Math.random() * 2.5, z: Math.random() * 3 - 1.5 }));
+  somMob(g, 'uivo', 1.6);
+  safe(() => g.runCommand('camerashake add @a[r=24] 0.3 1.0 positional'));
+  return g;
+}
+/** Se o guardião ainda não foi vencido, ele fica no templo: aparece se faltar e volta se for longe demais. */
+export function vigiarTemplo() {
+  if (world.getDynamicProperty(KEY_CERBERO_VENCIDO)) return;
+  const t = lerJSON(KEY_TEMPLO);
+  if (!t) return;
+  const perto = world.getAllPlayers().find((q) => valid(q) && safe(() => q.dimension.id) === NETHER && Math.hypot(q.location.x - t.x, q.location.z - t.z) < 48);
+  if (!perto) { semGuarda = 0; return; }
+  const dim = perto.dimension;
+  const spot = lugarDaGuarda(t);
+  if (!safe(() => dim.isChunkLoaded(spot))) return;
+  const g = (safe(() => dim.getEntities({ type: 'olimpo:cerbero', location: spot, maxDistance: 96 })) ?? [])[0];
+  if (g) {
+    semGuarda = 0;
+    // foi longe e ninguém está lutando com ele: volta para o templo
+    const longe = Math.hypot(g.location.x - spot.x, g.location.z - spot.z) > 20;
+    const lutando = (safe(() => dim.getPlayers({ location: g.location, maxDistance: 14 })) ?? []).length > 0;
+    if (longe && !lutando) {
+      for (let i = 0; i < 6; i++) particle(dim, 'minecraft:soul_particle', add(g.location, { x: 0, y: i * 0.4, z: 0 }));
+      safe(() => g.teleport(spot));
+    }
+    return;
+  }
+  // dois avisos seguidos sem ver o guardião (dá tempo de as criaturas do pedaço carregarem)
+  if (++semGuarda < 2 || system.currentTick - guardaEm < 600) return;
+  semGuarda = 0;
+  acordarGuarda(dim, t);
+}
+system.runInterval(() => safe(vigiarTemplo), 100);
 
 world.afterEvents.playerDimensionChange.subscribe((ev) => {
   if (ev.toDimension.id !== NETHER) return;
@@ -243,23 +294,47 @@ function chefeLutando(dim, c) {
   return (safe(() => dim.getEntities({ families: ['olimpo_chefe'], location: c, maxDistance: 80 })) ?? []).length > 0;
 }
 
+/** O toque pode chegar duas vezes (o bloco e o item): só vale um a cada meio segundo. */
+const TOQUE = new Map();
 /** @param {import('@minecraft/server').Block} block @param {import('@minecraft/server').Player} p */
-function tocarAltarSubmundo(block, p) {
+export function tocarAltarSubmundo(block, p) {
+  const t = system.currentTick;
+  if (t - (TOQUE.get(p.id) ?? -99) < 10) return;
+  TOQUE.set(p.id, t);
   const dim = block.dimension;
   const c = block.center();
   const onde = { x: block.x, y: block.y, z: block.z };
-  if (chefeLutando(dim, c)) { actionbar(p, '§cJá tem um chefão lutando aqui perto!'); return; }
+  const g = graca(p);
+  // relíquia de Hades no altar: a explicação da graça
+  const mao = equip(p, EquipmentSlot.Mainhand);
+  if (mao && mao.typeId === 'olimpo:reliquia_hades' && g === 'hades' && ganchos.explicar) { ganchos.explicar(p); return; }
+  if (!world.getDynamicProperty(KEY_CERBERO_VENCIDO)) {
+    actionbar(p, '§4O altar está fechado: vença o Cérbero, guardião do templo.');
+    p.sendMessage('§4O Altar do Submundo está fechado. §fO §4Cérbero§f guarda o templo: vença o guardião (só uma vez por mundo) e o altar de §5Hades§f abre para sempre.');
+    return;
+  }
   const criativo = isCreative(p);
   const ouro = contarOuro(p);
+  const romas = quantos(p, ROMA);
+  const selos = quantos(p, SELO);
+  const v = /** @type {number} */ (safe(() => p.getDynamicProperty(KEY_VITORIAS))) ?? 0;
+  const opcoes = [['hades', `§5Chamar Hades\n§8${PRECO.hades} lingotes de ouro`, 'textures/items/olimpo_coroa_submundo']];
+  if (romas > 0 && g !== 'hades') opcoes.push(['roma', '§5Comer a Romã do Submundo\n§8troca a sua graça pela de Hades', 'textures/items/olimpo_roma_submundo']);
+  if (selos > 0) opcoes.push(['selo', `§5Usar um Selo de Hades\n§8você tem ${selos}`, 'textures/items/olimpo_selo_hades']);
+  const progresso = g === 'hades' ? '§5Filho de Hades:§r cada vitória sobre Hades (último golpe) dá um Selo de Hades.'
+    : podeVirarHades(g) ? `Vitórias para a próxima Romã: §5${v}/${VITORIAS_ROMA}§r (só conta quem dá o último golpe).`
+      : '§eFilhos de Zeus não trocam a graça pela de Hades.';
   const form = new ActionFormData()
     .title('§4Altar do Submundo')
-    .body(`Pague em lingotes de ouro para chamar um chefão.\n\nVocê tem: §e${criativo ? 'modo criativo (grátis)' : ouro + ' lingotes de ouro'}§r`)
-    .button(`§4Cérbero\n§8${PRECO.cerbero} lingotes de ouro`, 'textures/items/olimpo_coleira_cerbero')
-    .button(`§5Hades\n§8${PRECO.hades} lingotes de ouro`, 'textures/items/olimpo_coroa_submundo');
+    .body(`Pague em lingotes de ouro para chamar Hades.\n\nVocê tem: §e${criativo ? 'modo criativo (grátis)' : ouro + ' lingotes de ouro'}§r\n${progresso}`);
+  for (const [, txt, icone] of opcoes) form.button(txt, icone);
   form.show(p).then((r) => {
     if (r.canceled || r.selection === undefined || !valid(p)) return;
-    const quem = r.selection === 0 ? 'cerbero' : 'hades';
-    const preco = PRECO[quem];
+    const acao = opcoes[r.selection]?.[0];
+    if (acao === 'roma') { comerRoma(p); return; }
+    if (acao === 'selo') { usarSelo(p); return; }
+    if (acao !== 'hades') return;
+    const preco = PRECO.hades;
     const bloco = safe(() => dim.getBlock(onde));
     if (!bloco || bloco.typeId !== 'olimpo:altar_submundo') return;
     if (chefeLutando(dim, c)) { actionbar(p, '§cJá tem um chefão lutando aqui perto!'); return; }
@@ -267,7 +342,7 @@ function tocarAltarSubmundo(block, p) {
       const tem = contarOuro(p);
       if (tem < preco) {
         actionbar(p, `§cFaltam ${preco - tem} lingotes de ouro!`);
-        p.sendMessage(`§fPara chamar ${quem === 'cerbero' ? '§4o Cérbero' : '§5o Hades'}§f você precisa de §e${preco} lingotes de ouro§f (você tem ${tem}).`);
+        p.sendMessage(`§fPara chamar §5Hades§f você precisa de §e${preco} lingotes de ouro§f (você tem ${tem}).`);
         return;
       }
       gastarOuro(p, preco);
@@ -276,10 +351,7 @@ function tocarAltarSubmundo(block, p) {
     // o chefão aparece do outro lado do altar, no chão do templo
     const d = flat(sub(c, p.location));
     const spot = { x: c.x + d.x * 6, y: block.y - 1, z: c.z + d.z * 6 };
-    const of = quem === 'cerbero'
-      ? { boss: 'olimpo:cerbero', msg: 'O Cérbero foi chamado!' }
-      : { boss: 'olimpo:hades', msg: 'Hades, o deus do Submundo, chegou!' };
-    if (ganchos.invocar) ganchos.invocar(dim, c, spot, of);
+    if (ganchos.invocar) ganchos.invocar(dim, c, spot, { boss: 'olimpo:hades', msg: 'Hades, o deus do Submundo, chegou!' });
   }).catch(() => {});
 }
 

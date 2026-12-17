@@ -29,12 +29,13 @@ export const PODER_ARMADURA = {
   hermes: 'Pés Alados: Velocidade IV, esquiva com metade da recarga, sem dano de queda e voo ainda mais rápido.',
   artemis: 'Olhar da Caçadora: flechas 50% mais fortes; de longe (mais de 20 blocos), dano dobrado.',
   apolo: 'Luz do Sol: de dia você se cura aos poucos; mortos-vivos que chegam perto pegam fogo.',
-  hades: 'Senhor dos Mortos: não queima no fogo nem na lava e cada golpe rouba um pouco de vida.',
+  hades: 'Senhor dos Mortos: não queima no fogo nem na lava, cada golpe rouba um pouco de vida e você fica sempre forte, até no sol.',
 };
 export const RELIQUIA_TURBINADA = {
   zeus: 'tempestade de 3 raios', poseidon: 'onda 2x mais longe e mais forte', ares: 'Fúria de 20 s com Força III',
   atena: '8 corações extras e protege os amigos perto', hermes: 'disparada 2x mais longe e 3 s sem levar dano',
   artemis: '5 flechas por tiro', apolo: 'a luz também queima os monstros em volta',
+  hades: 'Toque da Morte até 12 blocos e mais forte; Exército com 5 guerreiros',
 };
 export const VOO = {
   graca_hermes: { vel: 1.0, energia: 0, cor: '§a', nome: 'Voo de Hermes', rastro: 'minecraft:villager_happy' },
@@ -202,7 +203,7 @@ function conferirPecas(p) {
   for (let i = 0; i < 4; i++) {
     const it = equip(p, SLOTS[i]);
     const d = deusDaPeca(it?.typeId);
-    if (!d || d === 'hades' || d === g) continue;
+    if (!d || d === g) continue;
     if (!setEquip(p, SLOTS[i], undefined)) continue;
     let sobra = it;
     const inv = safe(() => /** @type {any} */ (p.getComponent('minecraft:inventory')).container);

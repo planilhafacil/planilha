@@ -268,7 +268,7 @@ def armor(iid, name, slot, prot, dur, repair, ench):
 
 GODS = [('zeus', '§eRelíquia de Zeus', 15), ('poseidon', '§bRelíquia de Poseidon', 12), ('ares', '§cRelíquia de Ares', 25),
         ('atena', '§7Relíquia de Atena', 35), ('hermes', '§aRelíquia de Hermes', 6), ('artemis', '§dRelíquia de Ártemis', 25),
-        ('apolo', '§6Relíquia de Apolo', 25)]
+        ('apolo', '§6Relíquia de Apolo', 25), ('hades', '§5Relíquia de Hades', 1)]
 
 ESPADAS = [('fogo', '§6Espada de Fogo'), ('gelo', '§bEspada de Gelo'), ('raio', '§eEspada do Raio'), ('veneno', '§2Espada de Veneno')]
 MAT_ESPADA = {'fogo': 'minecraft:blaze_rod', 'gelo': 'minecraft:blue_ice', 'raio': 'minecraft:lightning_rod', 'veneno': 'olimpo:escama_hidra'}

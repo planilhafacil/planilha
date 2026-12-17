@@ -9,7 +9,7 @@ import './mobs.js'; // poderes dos monstros comuns
 import './equipamentos.js'; // espadas de poder, anéis e bônus das armaduras
 import { ondaDeTerra, terremoto, golpeFoice, usarAmpulheta } from './armas.js'; // poderes especiais das armas dos chefões
 import { golpe, somMob } from './fisica.js'; // física: golpes, empurrões e pedaços ao morrer
-import { ganchos } from './submundo.js'; // Templo do Submundo, Cérbero, Hades e os prêmios deles
+import { ganchos } from './submundo.js'; // Templo do Submundo, Cérbero (guardião), Hades e os prêmios deles
 import './montarias.js'; // Pégaso, Grifo, Hipocampo e as Asas de Pégaso
 import './mapa.js'; // mini mapa de quadradinhos no canto da tela
 import './covis_jogo.js'; // covis dos chefões espalhados pelo mundo (labirinto, jardim, pântano e forja)
@@ -17,6 +17,8 @@ import { chefeEmAtaque, definirChefeOcupado } from './combate.js'; // combate no
 import { titulo } from './tela.js'; // títulos (o mini mapa espera eles sumirem)
 import { turbinada, transformarArmadura, PODER_ARMADURA, RELIQUIA_TURBINADA, FORCA_LUGAR, forcaDoLugar, apoloSemSol } from './armaduras_deuses.js';
 import { usarSupremo, NOME_SUPREMO, cargaSupremo, furiaAres, disparadaHermes, flechasGuiadas, luzQueima, registrarFlecha, chamarLoba } from './poderes_deuses.js'; // reforço dos deuses e poderes supremos // armaduras dos deuses, poderes e voo
+import { toqueDaMorte, exercitoDosMortos, ganchosHades, KEY_VITORIAS, VITORIAS_ROMA, podeVirarHades } from './hades.js'; // Etapa 2: graça de Hades, exército, Bidente, Romã e Selos
+import { tocarAltarSubmundo } from './submundo.js';
 
 // ------------------------------------------------------------------ utilidades
 const KEY_GRACA = 'olimpo:graca';
@@ -101,6 +103,9 @@ const GODS = {
     poder: '3 flechas que perseguem o alvo por 10 s (agachado: chama a Loba de Prata)', sempre: 'Visão noturna, vê os monstros marcados e metade das flechas volta' },
   apolo: { nome: 'Apolo', cor: '§6', peso: 20, cd: 25,
     poder: 'Luz que cura você e os amigos e queima os monstros em volta', sempre: 'Regeneração maior e flechas de sol (só com o sol)' },
+  // Hades não vem no sorteio: a graça é ganha com a Romã do Submundo (3 vitórias sobre Hades)
+  hades: { nome: 'Hades', cor: '§5', peso: 0, cd: 1,
+    poder: 'Toque da Morte: suga a vida dos monstros em volta e cura você (agachado: Exército dos Mortos)', sempre: 'Enxerga no escuro e não pega Wither; no escuro ganha Força e Resistência' },
 };
 const RELIC = (g) => 'olimpo:reliquia_' + g;
 
@@ -115,7 +120,8 @@ function itemReliquia(g) {
   const it = new ItemStack(RELIC(g), 1);
   it.lockMode = ItemLockMode.inventory;
   it.keepOnDeath = true;
-  safe(() => it.setLore([`§7Poder: §f${d.poder}`, `§7Recarga: §f${d.cd} segundos`, g === 'artemis' ? '§8Olhe para o chão e use para ver detalhes' : '§8Agache e use para ver detalhes']));
+  safe(() => it.setLore([`§7Poder: §f${d.poder}`, `§7Recarga: §f${d.cd} segundo${d.cd > 1 ? 's' : ''}`, g === 'hades' ? '§8Olhe para o chão (ou toque no Altar do Submundo) para ver detalhes'
+    : g === 'artemis' ? '§8Olhe para o chão e use para ver detalhes' : '§8Agache e use para ver detalhes']));
   return it;
 }
 
@@ -153,8 +159,16 @@ function explicar(p) {
   if (fl && g !== 'hermes') p.sendMessage(`§6Força do lugar: §f${fl.onde}: ${fl.ganha}. §7Com a armadura de ${d.nome}: ${fl.armadura}.${forcaDoLugar(p) ? ' §a(ativa agora)' : ''}`);
   if (g === 'apolo') p.sendMessage(`§6Voo de dia: §fpule e aperte PULAR de novo no ar, segurando (sem limite). §8${fl.fraco}`);
   if (g === 'artemis') p.sendMessage('§6Loba de Prata: §fagachado, use a relíquia: uma loba amiga caça com você (se cair, volta em 1 minuto).');
+  if (g === 'hades') {
+    p.sendMessage(`§6Exército dos Mortos: §fagachado, use a relíquia: ${turbinada(p, 'hades') ? 5 : 3} guerreiros fantasmas saem do chão e lutam por você por 20 s (recarga 30 s).`);
+    p.sendMessage('§6Selos de Hades: §fcada vitória sobre Hades (dando o último golpe) dá um Selo; no §4Altar do Submundo§f ele vira capacete, peitoral, calças, botas ou o §5Bidente de Hades§f.');
+  } else if (podeVirarHades(g)) {
+    const v = /** @type {number} */ (safe(() => p.getDynamicProperty(KEY_VITORIAS))) ?? 0;
+    if (v > 0) p.sendMessage(`§5Vitórias sobre Hades: §f${v}/${VITORIAS_ROMA} §7(com ${VITORIAS_ROMA} você ganha a Romã do Submundo, que troca a sua graça pela de Hades)`);
+  }
   if (NOME_SUPREMO[g]) p.sendMessage(`§6Poder supremo (com a armadura completa): §f${NOME_SUPREMO[g]}§7 — a barra enche sozinha em 20 s (lutando em 10 s); cheia, olhe para o céu e use a relíquia.${turbinada(p, g) ? ` Barra: ${Math.round(cargaSupremo(p) * 100)}%` : ''}`);
   if (turbinada(p, g)) p.sendMessage(`§6Armadura de ${d.nome}: §f${PODER_ARMADURA[g]}\n§6Relíquia turbinada: §f${RELIQUIA_TURBINADA[g]}, recarga 30% mais rápida.`);
+  else if (g === 'hades') p.sendMessage('§6Armadura de Hades: §fnão nasce do Adamante: cada Selo de Hades vira uma peça no Altar do Submundo.');
   else p.sendMessage(`§6Armadura de ${d.nome}: §fvista as 4 peças de Adamante e toque no altar principal do Olimpo segurando a sua relíquia.`);
 }
 
@@ -276,6 +290,9 @@ const PODERES = {
     sound(p.dimension, 'random.bow', p.location, 1, 1.5);
     return true;
   },
+  hades(p) {
+    return toqueDaMorte(p, turbinada(p, 'hades')); // suga a vida dos monstros (armadura: 12 blocos e mais forte)
+  },
   apolo(p) {
     const dim = p.dimension;
     const amigos = safe(() => dim.getPlayers({ location: p.location, maxDistance: 10 })) ?? [p];
@@ -299,10 +316,16 @@ function usarReliquia(p, item) {
   // mirando no Altar do Olimpo: a relíquia transforma o Adamante na armadura do deus (não solta o poder)
   const mirado = safe(() => p.getBlockFromViewDirection({ maxDistance: 6 })?.block);
   if (mirado && mirado.typeId === 'olimpo:altar') { if (altarPrincipal(mirado, p)) transformarArmadura(p, item); return; }
+  if (mirado && mirado.typeId === 'olimpo:altar_submundo') { tocarAltarSubmundo(mirado, p); return; } // Altar do Submundo (explicação de Hades e menu)
   const olhar = safe(() => p.getViewDirection().y) ?? 0;
   if (olhar > 0.75 && usarSupremo(p, g)) return; // olhando para o céu: poder supremo (armadura completa)
   if (olhar < -0.8) { explicar(p); return; }      // olhando para o chão: explicação da graça
-  if (p.isSneaking) { if (g === 'artemis') chamarLoba(p); else explicar(p); return; }
+  if (p.isSneaking) {
+    if (g === 'artemis') chamarLoba(p);
+    else if (g === 'hades') exercitoDosMortos(p, turbinada(p, 'hades')); // Exército dos Mortos (armadura: 5 guerreiros)
+    else explicar(p);
+    return;
+  }
   if (g === 'apolo' && apoloSemSol(p)) { actionbar(p, '§8☾ Sem o sol, a relíquia de Apolo não tem força. §7Espere o dia (ou vista a Armadura de Apolo).'); return; }
   const s = S(p);
   const t = system.currentTick;
@@ -333,7 +356,7 @@ function passivos(p) {
     if (g === 'zeus') eff(p, 'jump_boost', 300, 1);
     if (g === 'hermes') eff(p, 'speed', 300, 2);   // Velocidade III
     if (g === 'poseidon') eff(p, 'water_breathing', 300, 0);
-    if (g === 'artemis') eff(p, 'night_vision', 420, 0);
+    if (g === 'artemis' || g === 'hades') eff(p, 'night_vision', 420, 0);
   }
   if (g === 'zeus' && !p.isOnGround && p.isFalling && !p.isInWater && !p.isGliding &&
       safe(() => p.inputInfo.getButtonState(InputButton.Jump)) === ButtonState.Pressed) {
@@ -1056,6 +1079,15 @@ function invocarChefe(dim, c, spot, of) {
   }, 5);
 }
 ganchos.invocar = invocarChefe;
+ganchos.explicar = explicar; // relíquia de Hades no Altar do Submundo: explicação da graça
+ganchosHades.explicar = explicar;
+ganchosHades.novaReliquia = (p) => { // depois da Romã: a relíquia velha some e chega a de Hades
+  const c = inventory(p);
+  if (c) for (let i = 0; i < c.size; i++) { const it = c.getItem(i); if (it && it.typeId.startsWith('olimpo:reliquia_') && it.typeId !== RELIC(graca(p))) c.setItem(i, undefined); }
+  const off = equip(p, EquipmentSlot.Offhand);
+  if (off && off.typeId.startsWith('olimpo:reliquia_') && off.typeId !== RELIC(graca(p))) safe(() => /** @type {any} */ (p.getComponent('minecraft:equippable')).setEquipment(EquipmentSlot.Offhand, undefined));
+  garantirReliquia(p);
+};
 
 // o raio da invocação não pode queimar o chefão (na Hidra o fogo ainda atrapalharia as cabeças)
 /** @type {Map<string, number>} */

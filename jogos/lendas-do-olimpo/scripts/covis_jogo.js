@@ -374,9 +374,9 @@ const TESOURO = {
   hidra: [['olimpo:oferenda_pantano', 1, 1], ['minecraft:slime_ball', 3, 6]],
   ciclope: [['olimpo:adamante', 1, 2], ['minecraft:iron_block', 1, 2], ['minecraft:coal_block', 2, 4]],
 };
-/** Peça da armadura de Hades que cada covil guarda no baú. */
-export const PECA_HADES = { minotauro: 'capacete', medusa: 'peitoral', hidra: 'calcas', ciclope: 'botas' };
-export const CHANCE_HADES = 0.5;
+/** A armadura de Hades saiu dos baús (agora só vem dos Selos de Hades): no lugar, mais ouro e Adamante. */
+export const TESOURO_EXTRA = [['minecraft:gold_ingot', 4, 8]];
+export const CHANCE_ADAMANTE = 0.5;
 export function encherBau(dim, e) {
   if (!e.bau) return false;
   const loc = e.bau;
@@ -388,8 +388,9 @@ export function encherBau(dim, e) {
   safe(() => c.clearAll());
   const itens = [...TESOURO.comum, ...(TESOURO[e.t] || [])];
   if (Math.random() < 0.5) itens.push(['minecraft:diamond', 1, 2]);
-  // armadura de Hades: cada covil guarda uma peça (metade das vezes)
-  if (PECA_HADES[e.t] && Math.random() < CHANCE_HADES) itens.push([`olimpo:${PECA_HADES[e.t]}_hades`, 1, 1]);
+  // mais ouro, e metade das vezes um Lingote de Adamante (era onde ficava a peça de Hades)
+  itens.push(...TESOURO_EXTRA);
+  if (Math.random() < CHANCE_ADAMANTE) itens.push(['olimpo:adamante', 1, 1]);
   const vagas = [...Array(safe(() => c.size) ?? 27).keys()].sort(() => Math.random() - 0.5);
   itens.forEach(([iid, a, z], i) => {
     const n = a + Math.floor(Math.random() * (z - a + 1));

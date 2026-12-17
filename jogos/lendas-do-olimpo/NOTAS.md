@@ -623,12 +623,12 @@ Cada graça fica forte num lugar ou hora; a armadura completa do mesmo deus tira
 - Mais 5 vitórias **com a graça do deus** → 5 Selos; cada selo vira, no altar, a peça que o jogador escolher
   (capacete, peitoral, calças, botas ou a arma). Total 8 vitórias.
 - Graça de Hades: relíquia normal = Toque da Morte (suga vida até 8 blocos e cura; sem recarga, 1x por segundo);
-  agachado = Exército dos Mortos (3 guerreiros esqueletos por 20 s, recarga 30 s; monstro novo). Explicação: tocar
+  agachado = Exército dos Mortos (3 guerreiros fantasmas por 20 s, recarga 30 s; monstro novo). Explicação: tocar
   no Altar do Submundo com a relíquia. Sempre: vê no escuro, imune a Wither. No escuro: Força e Resistência.
   Não fica fraco no sol. Armadura de Hades: só filho de Hades veste; sai dos baús dos covis (no lugar, mais ouro e Adamante).
 - Armas próprias de cada deus, com poderes (como as armaduras e as graças): os 5 do sorteio no Altar do Olimpo;
   Três Grandes pelos selos. Ideias de poderes: mostrar ao usuário em cada etapa antes de fazer.
-- Etapas: 1) força do lugar + armaduras (feito); 2) graça de Hades; 3) Poseidon; 4) Zeus; 5) armas dos 5 deuses.
+- Etapas: 1) força do lugar + armaduras (feito); 2) graça de Hades (feito); 3) Poseidon; 4) Zeus; 5) armas dos 5 deuses.
 - O usuário vai começar um **mundo novo** (não precisa converter quem já tem Zeus/Poseidon).
 
 ### Ideias aprovadas em 17/12 (supremos e reforço dos 5: FEITOS na etapa 1b; o resto nas próximas etapas)
@@ -682,3 +682,39 @@ relíquia + 5 Adamantes no Altar do Olimpo. Três Grandes: Raio Mestre, Tridente
 - Física: `arremessar()` com peso (chefões 15%), tremor de câmera (`camerashake`) no supremo, ondas de partículas.
 - Égide Divina cancela todo dano e devolve (como thorns, sem devolver de novo) o dano que chegaria.
 - Altar principal: `altarPrincipal()` em main.js (KEY_ALTAR); mundo sem altar principal aceita qualquer altar.
+
+### Etapa 2 — Hades, feita (`scripts/hades.js`, testes `teste/test_hades.mjs` 73 ok)
+- Escolhas do usuário: Bidente = **Ceifador de Almas**; chamar Hades = **32 lingotes de ouro** (como antes);
+  Exército dos Mortos = **fantasmas azuis** (soldados gregos azul e roxo, meio transparentes, espada e escudo).
+  Pedido extra: "coloca física nessas coisas" — todos os poderes com peso, tranco, partículas, som e tremor.
+- Graça de Hades (`GODS.hades`, peso 0, recarga 1 s; relíquia nova com ícone de bidente):
+  - Toque da Morte: suga 4 de vida de cada monstro até 8 blocos (chefão metade), puxa os monstros para Hades
+    (impulso com peso), trilha de almas até o jogador, cura 1 por alma (máx. 6). Sem monstro perto não gasta.
+  - Exército dos Mortos (agachado): 3 guerreiros (`olimpo:sombra_guerreiro`) por 20 s, recarga 30 s (não trava o
+    Toque). Saem do chão aos poucos com tranco que empurra os monstros; seguem o dono (teleporta se ficar a mais de
+    16 blocos); somem em fumaça de almas. Timer na entidade (40 s) garante que somem se o mundo fechar no meio.
+  - Sempre: visão noturna, imune a Wither (`beforeEvents.effectAdd` + dano de wither). No escuro Força e Resistência.
+  - Com a armadura: Toque até 12 blocos e dano 6; Exército com 5; sempre forte (até no sol).
+  - Supremo **Escuridão Eterna** (`poderes_deuses.js`): noite por 10 s; cega quem está a 32 blocos (menos filhos de
+    Hades e de Apolo); monstros e chefões cegos e fracos; onda de choque com peso; os monstros perto erram 50%.
+- Vitórias (só o último golpe; golpe de guerreiro do exército conta para o dono): `olimpo:vitorias_hades` conta até 3 →
+  Romã do Submundo (presa na mochila, não cai ao morrer) e zera; com a graça de Hades cada vitória dá 1 Selo de Hades.
+  Filho de Zeus não ganha Romã (Três Grandes: só sobe).
+- Cérbero = **guardião do templo** (só uma vez por mundo): nasce no templo entre o altar e o trono; volta para lá se
+  for longe sem ninguém lutando; se sumir, reaparece. Vencido → `olimpo:cerbero_vencido` e o altar abre para sempre.
+  Hades agora também deixa um Dente do Cérbero (para a Oferenda do Titã continuar possível).
+- Altar do Submundo: Chamar Hades (32 ouro), Comer a Romã (pede confirmação; troca sem volta; a relíquia velha some e
+  chega a de Hades), Usar um Selo (escolhe capacete, peitoral, calças, botas ou Bidente). Relíquia de Hades no altar
+  explica a graça.
+- Bidente de Hades (dano 13): golpe dá Wither II 5 s e empurrão; usar = Abrir a Terra (rachadura de 10 blocos, dano 8,
+  fogo, Wither, joga os monstros para o alto com peso; recarga 8 s); quem ele derrota volta como guerreiro por 20 s.
+  Os poderes só funcionam para filhos de Hades.
+- Armadura de Hades: só filho de Hades veste; saiu dos baús dos covis (no lugar: +4 a 8 de ouro e 50% de 1 Adamante).
+- Prévia: `previa/Hades-Exercito-e-itens.png`. Validador: 0 erros, nada novo.
+
+### Pedido de 17/12: animações realistas do jogador (depois do Hades)
+- O usuário mostrou os add-ons Fanimation e Advanced Movement e perguntou se o nosso é assim e se roda junto.
+- Resposta: o nosso não mexe no boneco do jogador (só combate e monstros), então em geral não briga com add-ons de
+  animação; o Advanced Movement pode disputar botões (agachar/pular) com a esquiva e os voos.
+- Escolha: fazer **dentro do Lendas do Olimpo, depois do Hades**: animações próprias (feitas do zero) de andar,
+  correr, pular, cair e golpes de espada, ligadas ao combate. Mostrar a proposta antes de fazer.

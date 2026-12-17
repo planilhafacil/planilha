@@ -1,4 +1,4 @@
-// Testa o Submundo: templo no Nether, altar pago com ouro, Cérbero, Hades, os prêmios e o filhote que cresce.
+// Testa o Submundo: templo no Nether, Cérbero guardião (abre o altar), altar pago com ouro (Hades), os prêmios e o filhote que cresce.
 import * as mc from '@minecraft/server';
 import { RESPOSTA } from '@minecraft/server-ui';
 const { world, system, advance, LOG, ENTS, dim, Player, Entity, ItemStack, BLOCKS, wdyn } = mc;
@@ -25,7 +25,10 @@ confere('o altar foi colocado', t && BLOCKS.get(`${t.x},${t.y},${t.z}`) === 'oli
 const dist = t ? Math.hypot(t.x - p.location.x, t.z - p.location.z) : 0;
 confere('fica perto do jogador (20-30 blocos)', dist >= 20 && dist <= 30, String(dist));
 const l1 = pega(() => true);
-confere('avisa onde fica', l1.some((x) => x[0] === 'title' && /Templo do Submundo/.test(x[2])) && l1.some((x) => x[0] === 'msg' && /Cérbero = 16/.test(x[2])));
+confere('avisa onde fica e que o Cérbero guarda o templo', l1.some((x) => x[0] === 'title' && /Templo do Submundo/.test(x[2])) && l1.some((x) => x[0] === 'msg' && /O Cérbero guarda o templo/.test(x[2]) && /32 lingotes/.test(x[2])));
+const cer = ENTS.find((e) => e.typeId === 'olimpo:cerbero');
+confere('o Cérbero, guardião, espera no templo (entre o altar e o trono)', !!cer && cer.hasTag('olimpo_guarda_templo') && Math.abs(cer.location.z - (t.z + 5.5)) < 0.01 && Math.abs(cer.location.y - (t.y - 1)) < 0.01, JSON.stringify(cer && cer.location));
+confere('o guardião chega com uivo e tremor', l1.some((x) => x[0] === 'som' && x[1] === 'mob.olimpo.cerbero.uivo') && l1.some((x) => x[0] === 'cmd' && /camerashake/.test(x[1])));
 confere('o salão foi esvaziado e a lava em volta virou pedra', l1.some((x) => x[0] === 'encher' && x[1] === 'minecraft:air') && l1.some((x) => x[0] === 'encher' && x[1] === 'minecraft:blackstone'));
 confere('tem lanternas de alma e braseiros', [...BLOCKS.values()].includes('minecraft:soul_lantern') && [...BLOCKS.values()].includes('minecraft:soul_campfire'));
 // entrar de novo não constrói outro
@@ -40,25 +43,18 @@ p.location = { x: 0.5, y: 65, z: 0.5 };
 console.log('Altar do Submundo');
 const altarBloco = dim.getBlock({ x: t.x, y: t.y, z: t.z });
 const tocar = async () => { comps.block['olimpo:altar_submundo'].onPlayerInteract({ player: p, block: altarBloco }); await espera(3); };
-limpar(); ouro(5); RESPOSTA.selection = 0;
+LOG.length = 0; ouro(40); RESPOSTA.selection = 0;
 await tocar(); await espera(80);
 let l = pega(() => true);
-confere('mostra o menu com Cérbero e Hades', l.some((x) => x[0] === 'menu' && x[4].length === 2 && /Cérbero/.test(x[4][0]) && /Hades/.test(x[4][1]) && /5 lingotes/.test(x[3])));
-confere('sem ouro suficiente não chama', !l.some((x) => x[0] === 'spawn' && x[1] === 'olimpo:cerbero') && l.some((x) => x[0] === 'actionbar' && /Faltam 11/.test(x[2])), JSON.stringify(l.filter((x) => x[0] === 'actionbar')));
-confere('não gastou o ouro', contaOuro() === 5);
-ouro(20);
-await tocar(); await espera(80);
-l = pega(() => true);
-confere('com 16 de ouro chama o Cérbero', l.some((x) => x[0] === 'spawn' && x[1] === 'olimpo:cerbero'));
-confere('gastou 16 lingotes (sobram 4)', contaOuro() === 4, String(contaOuro()));
-confere('o raio e o aviso da invocação', l.some((x) => x[0] === 'spawn' && x[1] === 'minecraft:lightning_bolt') && l.some((x) => x[0] === 'title' && /Cérbero foi chamado/.test(x[2])));
-const cer = ENTS.find((e) => e.typeId === 'olimpo:cerbero');
-confere('o Cérbero aparece no chão do templo', cer && Math.abs(cer.location.y - (t.y - 1)) < 0.01, JSON.stringify(cer && cer.location));
-ouro(64); RESPOSTA.selection = 1;
-await tocar(); await espera(80);
-l = pega(() => true);
-confere('com chefão lutando não chama outro', !l.some((x) => x[0] === 'spawn' && x[1] === 'olimpo:hades') && l.some((x) => x[0] === 'actionbar' && /Já tem um chefão/.test(x[2])));
-confere('e não gasta o ouro', contaOuro() === 64);
+confere('com o guardião vivo, o altar fica fechado (sem menu)', !l.some((x) => x[0] === 'menu') && l.some((x) => x[0] === 'actionbar' && /altar está fechado/.test(x[2])));
+confere('não chama ninguém nem gasta ouro', !l.some((x) => x[0] === 'spawn' && x[1] === 'olimpo:hades') && contaOuro() === 40);
+// o guardião foi longe e ninguém luta com ele: volta para o templo
+cer.location = { x: t.x + 40, y: t.y - 1, z: t.z + 40 };
+p.location = { x: t.x + 3, y: 65, z: t.z + 3 };
+await espera(110);
+confere('o guardião que foi longe volta para o templo', Math.abs(cer.location.z - (t.z + 5.5)) < 0.01 && Math.abs(cer.location.x - (t.x + 0.5)) < 0.01, JSON.stringify(cer.location));
+p.location = { x: 0.5, y: 65, z: 0.5 };
+LOG.length = 0;
 
 console.log('Cérbero');
 // mordida tripla de perto
@@ -85,15 +81,36 @@ confere('na fúria uiva e fica mais forte', l.some((x) => x[0] === 'som' && x[1]
 confere('o uivo deixa o jogador lento', l.some((x) => x[0] === 'effect' && x[1] === 'minecraft:player' && x[2] === 'slowness'));
 world.afterEvents.entityDie.fire({ deadEntity: cer, damageSource: { cause: 'entityAttack', damagingEntity: p } });
 await espera(5);
-confere('derrota do Cérbero aparece na tela', pega(() => true).some((x) => x[0] === 'title' && /O Cérbero foi derrotado/.test(x[2])));
+l = pega(() => true);
+confere('derrota do Cérbero aparece na tela', l.some((x) => x[0] === 'title' && /O Cérbero foi derrotado/.test(x[2])));
+confere('vencer o guardião abre o altar para sempre', wdyn['olimpo:cerbero_vencido'] === true && l.some((x) => x[0] === 'msg' && /Altar do Submundo.* está aberto/.test(x[2])));
 cer.remove();
+await espera(90);
+confere('aviso grande: o guardião caiu', pega(() => true).some((x) => x[0] === 'title' && /O guardião caiu/.test(x[2])));
+p.location = { x: t.x + 3, y: 65, z: t.z + 3 };
+await espera(320);
+confere('o guardião não volta mais (só uma vez por mundo)', !ENTS.some((e) => e.typeId === 'olimpo:cerbero'));
+p.location = { x: 0.5, y: 65, z: 0.5 };
 
 console.log('Hades');
-limpar(); ouro(40);
+limpar(); ouro(5); RESPOSTA.selection = 0;
+await tocar(); await espera(80);
+l = pega(() => true);
+confere('altar aberto: o menu tem Chamar Hades (sem Cérbero)', l.some((x) => x[0] === 'menu' && x[4].length === 1 && /Chamar Hades/.test(x[4][0]) && /5 lingotes/.test(x[3]) && /Romã: .*0\/3/.test(x[3])), JSON.stringify(l.filter((x) => x[0] === 'menu')));
+confere('sem ouro suficiente não chama', !l.some((x) => x[0] === 'spawn' && x[1] === 'olimpo:hades') && l.some((x) => x[0] === 'actionbar' && /Faltam 27/.test(x[2])));
+confere('não gastou o ouro', contaOuro() === 5);
+ouro(40);
 await tocar(); await espera(80);
 l = pega(() => true);
 confere('com 32 de ouro chama o Hades', l.some((x) => x[0] === 'spawn' && x[1] === 'olimpo:hades'));
 confere('sobram 8 lingotes', contaOuro() === 8, String(contaOuro()));
+confere('o raio e o aviso da invocação', l.some((x) => x[0] === 'spawn' && x[1] === 'minecraft:lightning_bolt') && l.some((x) => x[0] === 'title' && /Hades, o deus do Submundo, chegou/.test(x[2])));
+ouro(64);
+await tocar(); await espera(80);
+l = pega(() => true);
+confere('com chefão lutando não chama outro', l.filter((x) => x[0] === 'spawn' && x[1] === 'olimpo:hades').length === 0 && l.some((x) => x[0] === 'actionbar' && /Já tem um chefão/.test(x[2])));
+confere('e não gasta o ouro', contaOuro() === 64);
+ouro(8);
 const ha = ENTS.find((e) => e.typeId === 'olimpo:hades');
 ha.location = { x: 0.5, y: 65, z: 12 };
 await espera(700);

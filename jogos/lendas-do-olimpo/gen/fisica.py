@@ -89,6 +89,8 @@ CFG['cronos'] = dict(k=0.3, t=0.3, bal={'manto': 0.5, 'barba': 0.45, 'dress': 0.
 for _v in ('satiro', 'satiro_bruto', 'satiro_morto'):
     CFG[_v] = dict(k=1.0, t=1.0, bal={'barba': 0.8, 'cauda': 0.9}, golpe=('braco', 'right_arm'), pedacos=B6)
 CFG['javali_morto'] = dict(CFG['javali'])
+# guerreiro fantasma do Exército dos Mortos: balança a capa e a crista; some em fumaça (sem pedaços)
+CFG['sombra_guerreiro'] = dict(k=1.0, t=1.0, bal={'crista': -0.5, 'capa': 0.8}, golpe=('braco', 'right_arm'), pedacos=[])
 
 def _kf(*pontos):
     return {('%.2f' % t): list(v) for t, v in pontos}

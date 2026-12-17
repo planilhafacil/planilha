@@ -95,7 +95,7 @@ NAMES = {
     'hoplita': 'Hoplita Amaldiçoado', 'centauro': 'Centauro', 'aracne': 'Aracne', 'automato': 'Autômato de Bronze',
     'sombra': 'Sombra do Submundo', 'harpia': 'Harpia', 'feiticeira': 'Feiticeira de Circe', 'tritao': 'Tritão',
     'filhote_hidra': 'Filhote de Hidra', 'minotauro': 'Minotauro', 'medusa': 'Medusa', 'hidra': 'Hidra de Lerna',
-    'ciclope': 'Ciclope', 'pedra': 'Pedra do Ciclope',
+    'ciclope': 'Ciclope', 'pedra': 'Pedra do Ciclope', 'sombra_guerreiro': 'Guerreiro dos Mortos',
     'furia': 'Fúria', 'alma_penada': 'Alma Penada', 'guerreiro_tartaro': 'Guerreiro do Tártaro', 'salamandra': 'Salamandra de Lava',
     'satiro': 'Sátiro do Submundo', 'satiro_bruto': 'Sátiro Bruto', 'satiro_morto': 'Sátiro Amaldiçoado',
     'javali': 'Javali de Erimanto', 'javali_morto': 'Javali Amaldiçoado',
@@ -150,6 +150,12 @@ def sons(rp):
             if f'mob.olimpo.{mob}.{nosso}' in man:
                 ev[evento] = {'sound': f'mob.olimpo.{mob}.{nosso}', 'pitch': [0.92, 1.08], 'volume': VOL_EVENTO.get(evento, 1.0)}
         ents[f'olimpo:{mob}'] = {'volume': 1.0, 'pitch': 1.0, 'events': ev}
+    # guerreiro do Exército dos Mortos: passos e golpes do Guerreiro do Tártaro, voz e sumiço da Alma Penada
+    if 'olimpo:guerreiro_tartaro' in ents and 'olimpo:alma_penada' in ents:
+        ev = json.loads(json.dumps(ents['olimpo:guerreiro_tartaro']['events']))
+        for k in ('ambient', 'ambient.in.water', 'death'):
+            if k in ents['olimpo:alma_penada']['events']: ev[k] = dict(ents['olimpo:alma_penada']['events'][k])
+        ents['olimpo:sombra_guerreiro'] = {'volume': 0.8, 'pitch': 1.15, 'events': ev}
     write(f'{rp}/sounds.json', {'entity_sounds': {'entities': ents}})
     with open(os.path.join(ROOT, 'scripts', 'sons_dados.js'), 'w', encoding='utf-8') as f:
         f.write('// Gerado por gen/build_addon.py: sons próprios que existem no pacote.\n')

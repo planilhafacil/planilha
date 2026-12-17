@@ -20,7 +20,7 @@ EGG = {
     'salamandra': ('#2a1a14', '#ffb020'), 'satiro': ('#b0644a', '#4a2a1a'), 'satiro_bruto': ('#8a4a36', '#b5813f'),
     'satiro_morto': ('#7d8a6a', '#4a4a3a'), 'javali': ('#4a2e1e', '#efe6cf'), 'javali_morto': ('#6a6e52', '#c8c0a8'),
     'cerbero': ('#1e1a18', '#ff3020'), 'hades': ('#1a1424', '#4fd6ff'), 'cerberinho': ('#3a2018', '#ff7a1a'), 'cerbero_amigo': ('#2c2422', '#a8201a'),
-    'cronos': ('#1b2546', '#ffcc33'),
+    'cronos': ('#1b2546', '#ffcc33'), 'sombra_guerreiro': ('#2a1f6a', '#6f9fe8'),
     'pegaso': ('#f4f2ec', '#d9b13a'), 'grifo': ('#c8964e', '#f7f2e6'), 'hipocampo': ('#2fa39a', '#6fe0ff'),
 }
 
@@ -38,6 +38,13 @@ def build(rp, only=None):
         geo, img = m.build()
         write(f'{rp}/models/entity/olimpo_{mid}.geo.json', geo)
         os.makedirs(f'{rp}/textures/entity', exist_ok=True)
+        if spec.get('fantasma'):
+            # fantasma: o corpo fica meio transparente; o que brilha (olhos, espada, crista) fica mais forte
+            px = img.load()
+            for yy in range(img.size[1]):
+                for xx in range(img.size[0]):
+                    r_, g_, b_, a_ = px[xx, yy]
+                    if a_: px[xx, yy] = (r_, g_, b_, 225 if (r_ + g_ + b_) > 600 else 150)
         img.save(f'{rp}/textures/entity/olimpo_{mid}.png')
         names = {b.name for b in m.bones}
         an = anims_for(mid, spec, names)
@@ -51,7 +58,7 @@ def build(rp, only=None):
         write(f'{rp}/animations/olimpo_{mid}.animation.json', an)
         desc = {
             'identifier': f'olimpo:{mid}',
-            'materials': {'default': 'entity_alphatest'},
+            'materials': {'default': 'entity_alphablend' if spec.get('fantasma') else 'entity_alphatest'},
             'textures': {'default': f'textures/entity/olimpo_{mid}'},
             'geometry': {'default': m.ident},
             'render_controllers': ['controller.render.olimpo.corpo' if mid in fisica.CFG else 'controller.render.default'],

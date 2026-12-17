@@ -1,7 +1,8 @@
 // Lendas do Olimpo — reforço dos deuses do sorteio e poderes supremos (etapa 1b).
 // - Poder supremo: só com a armadura completa do deus da sua graça. A barra enche sozinha em 20 s e lutando em 10 s;
 //   cheia, use a relíquia olhando para o céu. Dura 10 s.
-//   Ares Grito de Guerra, Atena Égide Divina, Hermes Tempo Lento, Ártemis Caçada da Lua, Apolo Invocar o Sol.
+//   Ares Grito de Guerra, Atena Égide Divina, Hermes Tempo Lento, Ártemis Caçada da Lua, Apolo Invocar o Sol,
+//   Hades Escuridão Eterna (a noite cai; os monstros ficam cegos e erram metade dos golpes).
 // - Reforços: Ares cura ao derrotar monstros e a Fúria joga os monstros longe; Atena com escudo empurra quem bate;
 //   Hermes atropela os monstros na disparada e tem sorte de ladrão; Ártemis tem flechas que perseguem, metade das
 //   flechas volta e a Loba de Prata; Apolo tem flechas de sol (de dia) e a luz da relíquia queima os monstros.
@@ -52,7 +53,7 @@ function E(p) {
   let s = EST.get(p.id);
   if (!s) {
     s = { carga: 0, cheioAvisado: false, supremo: undefined, supremoAte: 0, egideAte: 0, cacadaAte: 0,
-      furiaAte: 0, dashAte: 0, dashAcertou: new Set(), guiadasAte: 0, lobaVolta: 0, barraEm: -999 };
+      furiaAte: 0, dashAte: 0, dashAcertou: new Set(), guiadasAte: 0, lobaVolta: 0, barraEm: -999, escuridaoAte: 0, dono: undefined };
     EST.set(p.id, s);
   }
   return s;
@@ -63,8 +64,9 @@ world.afterEvents.playerLeave.subscribe((ev) => { EST.delete(ev.playerId); });
 function barra(v, max) { const n = Math.round((v / max) * 10); return '§e' + '▮'.repeat(n) + '§8' + '▮'.repeat(10 - n); }
 /** Carga da barra (0 a 1) — para os testes e para a explicação. */
 export function cargaSupremo(p) { return E(p).carga / CARGA_MAX; }
-export const NOME_SUPREMO = { ares: 'Grito de Guerra', atena: 'Égide Divina', hermes: 'Tempo Lento', artemis: 'Caçada da Lua', apolo: 'Invocar o Sol' };
-const COR = { ares: '§c', atena: '§7', hermes: '§a', artemis: '§d', apolo: '§6' };
+export const NOME_SUPREMO = { ares: 'Grito de Guerra', atena: 'Égide Divina', hermes: 'Tempo Lento', artemis: 'Caçada da Lua', apolo: 'Invocar o Sol', hades: 'Escuridão Eterna' };
+const COR = { ares: '§c', atena: '§7', hermes: '§a', artemis: '§d', apolo: '§6', hades: '§5' };
+const RAIO_ESCURIDAO = 32;
 
 system.runInterval(() => {
   const t = agora();
@@ -160,6 +162,30 @@ const INICIO = {
     onda(dim, p.location, 24, 'minecraft:basic_flame_particle', 6);
     actionbar(p, '§6§lINVOCAR O SOL! §r§fO sol nasceu: os monstros queimam e ficam cegos.');
   },
+  hades(p, s) {   // Escuridão Eterna
+    const dim = p.dimension;
+    s.escuridaoAte = agora() + DURACAO;
+    s.dono = p;
+    ceuTemporario('noite', DURACAO);
+    eff(p, 'strength', DURACAO, 1); eff(p, 'resistance', DURACAO, 1); eff(p, 'night_vision', DURACAO + 40, 0, false);
+    // todo mundo em volta fica cego, menos os filhos de Hades e de Apolo (o oposto da escuridão)
+    for (const q of jogadoresPerto(dim, p.location, RAIO_ESCURIDAO)) {
+      const gq = graca(q);
+      if (q.id === p.id || gq === 'hades' || gq === 'apolo') continue;
+      eff(q, 'blindness', DURACAO, 0); eff(q, 'darkness', DURACAO, 0, false);
+    }
+    // onda de choque das sombras: os monstros são jogados para trás (com peso), ficam fracos e cegos
+    for (const m of monstros(dim, p.location, RAIO_ESCURIDAO)) {
+      eff(m, 'weakness', DURACAO, 1); eff(m, 'blindness', DURACAO, 0);
+      const d = len(sub(m.location, p.location));
+      arremessar(m, p.location, Math.max(0.6, 2.4 - d * 0.06), 0.45);
+    }
+    onda(dim, p.location, RAIO_ESCURIDAO, 'minecraft:soul_particle', 8);
+    sound(dim, 'mob.wither.spawn', p.location, 0.7, 0.6);
+    sound(dim, 'ambient.weather.thunder', p.location, 1, 0.5);
+    for (const q of jogadoresPerto(dim, p.location, RAIO_ESCURIDAO)) tremor(q, q.id === p.id ? 0.5 : 0.35, 0.9);
+    actionbar(p, '§5§lESCURIDÃO ETERNA! §r§fA noite caiu: os monstros ficam cegos e erram metade dos golpes.');
+  },
 };
 
 function passoSupremo(p, s, t) {
@@ -185,6 +211,13 @@ function passoSupremo(p, s, t) {
     case 'hermes':
       if (t % 10 === 0) for (const m of monstros(dim, p.location, 24)) particle(dim, 'minecraft:villager_happy', add(m.location, { x: 0, y: 1, z: 0 }));
       break;
+    case 'hades':
+      if (t % 20 === 0) {   // quem chega depois também fica cego e fraco
+        const resta = Math.max(20, s.supremoAte - t);
+        for (const m of monstros(dim, p.location, RAIO_ESCURIDAO)) { eff(m, 'weakness', resta, 1); eff(m, 'blindness', resta, 0); }
+      }
+      if (t % 10 === 0) for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2 - t * 0.05; particle(dim, 'minecraft:soul_particle', add(p.location, { x: Math.cos(a) * 1.4, y: 0.2 + (i % 4) * 0.5, z: Math.sin(a) * 1.4 })); }
+      break;
   }
 }
 function fimSupremo(p, s) {
@@ -209,6 +242,25 @@ world.beforeEvents.entityHurt.subscribe((ev) => {
     safe(() => quem.applyDamage(dano, { cause: EntityDamageCause.thorns, damagingEntity: alvo }));
     arremessar(quem, alvo.location, 1.4, 0.3);
   });
+});
+
+// Hades na Escuridão Eterna: os monstros perto dele erram metade dos golpes
+world.beforeEvents.entityHurt.subscribe((ev) => {
+  const quem = ev.damageSource.damagingEntity;
+  if (!quem || ehJogador(quem)) return;
+  const t = agora();
+  for (const s of EST.values()) {
+    if (!(s.escuridaoAte > t) || !s.dono) continue;
+    const dono = s.dono;
+    if (!valid(dono) || safe(() => dono.dimension.id) !== safe(() => quem.dimension.id)) continue;
+    if (len(sub(quem.location, dono.location)) > RAIO_ESCURIDAO) continue;
+    if (Math.random() < 0.5) {
+      ev.cancel = true;
+      const alvo = ev.hurtEntity;
+      system.run(() => { if (valid(alvo)) { particle(alvo.dimension, 'minecraft:soul_particle', add(alvo.location, { x: 0, y: 1.2, z: 0 })); sound(alvo.dimension, 'mob.olimpo.combate.esquiva', alvo.location, 0.5, 0.8); } });
+    }
+    return;
+  }
 });
 
 // Ártemis na Caçada da Lua: flecha 2x

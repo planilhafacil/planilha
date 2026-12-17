@@ -1,5 +1,5 @@
 // Testa as armaduras dos deuses (mock): regra da graça, conjunto completo, poderes únicos,
-// relíquia turbinada, altar (Adamante + relíquia), voo (Hermes e Zeus) e peças de Hades nos baús dos covis.
+// relíquia turbinada, altar (Adamante + relíquia), voo (Hermes e Zeus) e os baús dos covis (sem peças de Hades, mais ouro e Adamante).
 import * as mc from '@minecraft/server';
 const { world, system, advance, LOG, ENTS, dim, Player, Entity, ItemStack, BAUS } = mc;
 await import('./main.js');
@@ -45,7 +45,7 @@ await espera(6);
   z.equip.Head = new ItemStack('olimpo:capacete_hades');
   z.equip.Chest = new ItemStack('olimpo:peitoral_zeus');
   await espera(6);
-  t(z.equip.Head?.typeId === 'olimpo:capacete_hades', 'a de Hades qualquer um veste');
+  t(z.equip.Head === undefined, 'a de Hades também só aceita filhos de Hades');
   t(z.equip.Chest?.typeId === 'olimpo:peitoral_zeus', 'a do próprio deus fica');
   // mochila cheia: cai no chão
   for (let k = 0; k < 36; k++) if (!z.slots[k]) z.slots[k] = new ItemStack('minecraft:dirt');
@@ -298,11 +298,11 @@ console.log('Ártemis, Apolo e Hades');
   world.hora = 6000;
   a.remove(); limpar();
 
-  const hd = jogador('Hadeu', 'atena', 140.5);
+  const hd = jogador('Hadeu', 'hades', 140.5);
   vestir(hd, 'hades');
   i = LOG.length;
   await espera(6);
-  t(hd.equip.Head?.typeId === 'olimpo:capacete_hades', 'filho de Atena veste a de Hades');
+  t(hd.equip.Head?.typeId === 'olimpo:capacete_hades', 'filho de Hades veste a de Hades');
   t(efeito(i, 'minecraft:player', 'fire_resistance').length > 0, 'Hades: não queima');
   hd.hp.currentValue = 10;
   const m = mk('olimpo:hoplita', 142, 0.5);
@@ -567,21 +567,28 @@ console.log('Altar: Adamante + relíquia vira a armadura do deus');
 }
 
 // ---------------------------------------------------------------- baús dos covis
-console.log('Peças de Hades nos baús dos covis');
+console.log('Baús dos covis: sem peças de Hades, mais ouro e Adamante');
 {
-  t(JSON.stringify(CV.PECA_HADES) === JSON.stringify({ minotauro: 'capacete', medusa: 'peitoral', hidra: 'calcas', ciclope: 'botas' }), 'cada covil guarda uma peça diferente');
   const loc = { x: 500, y: 60, z: 500 };
-  const conteudo = () => (BAUS.get('500,60,500')?.itens ?? []).filter(Boolean).map((x) => x.typeId);
-  for (const [tipo, peca] of Object.entries(CV.PECA_HADES)) {
-    sorte(0.1);
-    CV.encherBau(dim, { bau: loc, t: tipo });
-    volta();
-    t(conteudo().includes(`olimpo:${peca}_hades`), `covil ${tipo}: ${peca} de Hades no baú (com sorte)`);
+  const conteudo = () => (BAUS.get('500,60,500')?.itens ?? []).filter(Boolean);
+  for (const tipo of ['minotauro', 'medusa', 'hidra', 'ciclope']) {
+    for (const v of [0.1, 0.9]) {
+      sorte(v);
+      CV.encherBau(dim, { bau: loc, t: tipo });
+      volta();
+      t(!conteudo().some((x) => /_hades$/.test(x.typeId)), `covil ${tipo}: nenhuma peça de Hades no baú`);
+    }
   }
-  sorte(0.9);
-  CV.encherBau(dim, { bau: loc, t: 'hidra' });
+  sorte(0.1);
+  CV.encherBau(dim, { bau: loc, t: 'medusa' });
   volta();
-  t(!conteudo().some((x) => /_hades$/.test(x)), 'sem sorte: não vem');
+  const ouro = conteudo().filter((x) => x.typeId === 'minecraft:gold_ingot').reduce((n, x) => n + x.amount, 0);
+  t(conteudo().filter((x) => x.typeId === 'minecraft:gold_ingot').length >= 2 && ouro >= 7, 'mais ouro no lugar da peça', String(ouro));
+  t(conteudo().some((x) => x.typeId === 'olimpo:adamante'), 'com sorte, um Lingote de Adamante');
+  sorte(0.9);
+  CV.encherBau(dim, { bau: loc, t: 'medusa' });
+  volta();
+  t(!conteudo().some((x) => x.typeId === 'olimpo:adamante'), 'sem sorte, sem Adamante (no covil da Medusa)');
 }
 
 console.log(`\narmaduras: ${ok} ok, ${falhou} falharam`);

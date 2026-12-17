@@ -1,6 +1,6 @@
 # Submundo (Parte 2, Etapa 4): Cérbero, Hades, o Filhote de Cérbero, o Altar do Submundo e os prêmios.
 import json, os
-from build_bp import base, walker, hostile, boss, entity, loot_for, itm, pool, item, write, FV_ENT
+from build_bp import base, walker, hostile, boss, entity, loot_for, itm, pool, item, write, weapon, FV_ENT
 import build_bp_nether
 
 # o filhote cresce a cada 2 refeições (o script dispara olimpo:tam_N)
@@ -47,7 +47,31 @@ def entidades():
     E['cerberinho'] = bicho('cerberinho', vida=50, dano=6, caixa=(0.6, 0.8), tamanhos=TAMANHOS_FILHOTE)
     # Guardião 1,5 vez maior que o Cérbero chefão (pedido do usuário): caixa final 2,7 x 3,3
     E['cerbero_amigo'] = bicho('cerbero_amigo', vida=120, dano=12, caixa=(1.8, 2.2), velocidade=0.34, escala=1.5)
+    E['sombra_guerreiro'] = guerreiro_dos_mortos()
     return E
+
+def guerreiro_dos_mortos():
+    """Guerreiro do Exército dos Mortos (graça de Hades): fantasma aliado que caça os monstros.
+    O script segura ele perto do dono e o desfaz em fumaça depois de 20 s; o timer é só a garantia
+    (mundo fechado no meio: ele some sozinho)."""
+    c = walker(base(30, 0.33, 0.6, 1.95, ['sombra_guerreiro', 'olimpo_aliado'], '0'))
+    # revida quem bater nele, menos jogadores (um golpe sem querer do dono não vira briga)
+    c['minecraft:behavior.hurt_by_target'] = {'priority': 1, 'entity_types': {'filters': {'test': 'is_family', 'subject': 'other', 'operator': '!=', 'value': 'player'}}}
+    c['minecraft:attack'] = {'damage': 7}
+    c['minecraft:behavior.melee_attack'] = {'priority': 3, 'speed_multiplier': 1.25, 'track_target': True}
+    c['minecraft:behavior.nearest_attackable_target'] = {'priority': 2, 'must_see': False, 'reselect_targets': True, 'within_radius': 24,
+        'entity_types': [{'filters': {'all_of': [{'test': 'is_family', 'subject': 'other', 'value': 'monster'},
+                                                 {'test': 'is_family', 'subject': 'other', 'operator': '!=', 'value': 'olimpo_aliado'}]}, 'max_dist': 24}]}
+    c['minecraft:fire_immune'] = {}
+    c['minecraft:knockback_resistance'] = {'value': 0.4}
+    c['minecraft:damage_sensor'] = {'triggers': [
+        {'on_damage': {'filters': {'test': 'is_family', 'subject': 'other', 'value': 'player'}}, 'deals_damage': 'no'},
+        {'cause': 'fall', 'deals_damage': 'no'}, {'cause': 'suffocation', 'deals_damage': 'no'}, {'cause': 'drowning', 'deals_damage': 'no'},
+        {'cause': 'wither', 'deals_damage': 'no'}, {'cause': 'fire', 'deals_damage': 'no'}, {'cause': 'lava', 'deals_damage': 'no'}]}
+    c['minecraft:timer'] = {'looping': False, 'time': 40, 'time_down_event': {'event': 'olimpo:sumir'}}
+    grupos = {'olimpo:sumir': {'minecraft:instant_despawn': {}}}
+    eventos = {'olimpo:sumir': {'add': {'component_groups': ['olimpo:sumir']}}}
+    return entity('sombra_guerreiro', c, grupos, eventos, spawnable=False)
 
 def loots():
     return {
@@ -55,7 +79,9 @@ def loots():
         # o Dente e a Chama são para a Oferenda do Titã (Cronos)
         'cerbero': {'pools': [pool([item('olimpo:coleira_cerbero')]), pool([item('olimpo:filhote_cerbero')]), pool([item('olimpo:dente_cerbero')]),
                               pool([item('minecraft:gold_ingot', 3, 6)])]},
+        # o Cérbero agora é guardião (só uma vez por mundo): Hades também deixa um Dente do Cérbero, para a Oferenda do Titã
         'hades': {'pools': [pool([item('olimpo:elmo_hades')]), pool([item('olimpo:coroa_submundo')]), pool([item('olimpo:chama_hades')]),
+                            pool([item('olimpo:dente_cerbero')]),
                             pool([item('minecraft:gold_ingot', 6, 12)]),
                             pool([item('minecraft:netherite_scrap', 1, 2)])]},
     }
@@ -76,6 +102,15 @@ def itens():
     # Coroa do Submundo: na cabeça OU na mão esquerda; visão no escuro e os mortos-vivos não te machucam
     I['coroa_submundo'] = itm('coroa_submundo', '§5Coroa do Submundo', 'equipment', 1, {
         'minecraft:wearable': {'slot': 'slot.armor.head', 'protection': 2}, 'minecraft:allow_off_hand': True, 'minecraft:rarity': 'epic', 'minecraft:glint': True})
+    # Etapa 2 (Hades) ----------------------------------------------------------
+    # Romã do Submundo: 3 vitórias sobre Hades; troca a sua graça pela de Hades no Altar do Submundo
+    I['roma_submundo'] = itm('roma_submundo', '§5Romã do Submundo', 'items', 1, {'minecraft:rarity': 'epic', 'minecraft:glint': True})
+    # Selo de Hades: cada vitória de quem já tem a graça de Hades; no altar vira uma peça da armadura ou o Bidente
+    I['selo_hades'] = itm('selo_hades', '§5Selo de Hades', 'items', 16, {'minecraft:rarity': 'epic', 'minecraft:glint': True})
+    # Bidente de Hades, o Ceifador de Almas: Wither no golpe; usar abre a terra (o script faz os poderes)
+    I['bidente_hades'] = weapon('bidente_hades', '§5Bidente de Hades', 13, 2400, 'minecraft:netherite_scrap', 'sword', 'olimpo:bidente', 'epic')
+    I['bidente_hades']['minecraft:item']['components']['minecraft:cooldown'] = {'category': 'olimpo_bidente', 'duration': 8}
+    I['bidente_hades']['minecraft:item']['components']['minecraft:glint'] = True
     return I
 
 def altar():
@@ -119,7 +154,7 @@ def ajustar_mira(bp):
     pasta = os.path.join(bp, 'entities')
     n = 0
     for nome in sorted(os.listdir(pasta)):
-        if not nome.startswith('olimpo_') or nome in ('olimpo_cerberinho.json', 'olimpo_cerbero_amigo.json', 'olimpo_pedaco.json'): continue
+        if not nome.startswith('olimpo_') or nome in ('olimpo_cerberinho.json', 'olimpo_cerbero_amigo.json', 'olimpo_pedaco.json', 'olimpo_sombra_guerreiro.json'): continue
         p = os.path.join(pasta, nome)
         d = json.load(open(p, encoding='utf-8'))
         e = d.get('minecraft:entity', {})

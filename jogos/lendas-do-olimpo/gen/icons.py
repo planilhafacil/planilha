@@ -317,6 +317,7 @@ T['boots'] = """
 SYM = {  # símbolos 6x6 sobre o medalhão
     'zeus': ["..44..", ".44...", "4444..", "..44..", ".44...", "4....."],
     'poseidon': ["4.4.4.", "4.4.4.", "44444.", "..4...", "..4...", "..4..."],
+    'hades': ["4...4.", "4...4.", ".444..", "..4...", "..4...", "..4..."],
     'ares': ["....4.", "...4..", "..4...", "44....", "44....", "4....."],
     'atena': [".4444.", "4.44.4", "444444", ".4444.", "..44..", ".4..4."],
     'hermes': ["44..44", ".4444.", "..44..", "..44..", ".4444.", "..44.."],
@@ -376,7 +377,8 @@ def icons(outdir):
     I['oferenda_forja'] = draw(T['amphora'], {'1': '#6a6a70', '2': '#404046', '3': '#a0a0a8', '4': '#ff8a1a'})
     gold = {'1': '#e2b23a', '2': '#a87a1a', '3': '#fff0a0'}
     colors = {'zeus': ('#2a3a8a', '#ffe94a'), 'poseidon': ('#1f6fa8', '#bff0ff'), 'ares': ('#8a1a1a', '#ffd0a0'), 'atena': ('#6a6a80', '#ffffff'),
-              'hermes': ('#2f8a4a', '#fff0a0'), 'artemis': ('#5a3a8a', '#e8e8ff'), 'apolo': ('#d07a1a', '#fff6c0')}
+              'hermes': ('#2f8a4a', '#fff0a0'), 'artemis': ('#5a3a8a', '#e8e8ff'), 'apolo': ('#d07a1a', '#fff6c0'),
+              'hades': ('#3a1a4a', '#4fd6ff')}
     for g, (bg, fg) in colors.items():
         pal = dict(gold); pal['4'] = bg
         I['reliquia_' + g] = draw(T['medal'], pal, SYM[g], fg)

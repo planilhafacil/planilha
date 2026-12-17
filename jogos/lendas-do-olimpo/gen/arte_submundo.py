@@ -56,6 +56,75 @@ T2['coroa'] = """
 ................
 ................"""
 
+def _contorno(px, cel, cor='#0a0a10'):
+    """Pinta as células e põe um contorno escuro em volta (estilo dos ícones do Minecraft)."""
+    for (x, y), c in cel.items(): px[x, y] = hexc(c)
+    for (x, y) in list(cel):
+        for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+            q = (x + dx, y + dy)
+            if q not in cel and 0 <= q[0] < 16 and 0 <= q[1] < 16 and px[q][3] == 0: px[q] = hexc(cor)
+
+def icone_bidente():
+    """Bidente de Hades: cabo de ferro escuro com anéis de ouro e duas pontas de prata com fogo azul."""
+    im = Image.new('RGBA', (16, 16), (0, 0, 0, 0)); px = im.load()
+    cel = {}
+    for i, (x, y) in enumerate([(1, 14), (2, 13), (3, 12), (4, 11), (5, 10), (6, 9), (7, 8), (8, 7)]):
+        cel[(x, y)] = '#e2b23a' if i in (0, 3, 6) else ('#4a4a5a' if i % 2 else '#2a2a34')
+    for x, y in ((7, 4), (8, 5), (9, 6), (10, 7), (11, 8)): cel[(x, y)] = '#6a6a80'
+    for x, y in ((8, 3), (9, 2), (12, 7), (13, 6)): cel[(x, y)] = '#b8c4d4'
+    for x, y in ((10, 1), (14, 5)): cel[(x, y)] = '#4fd6ff'
+    for x, y in ((11, 0), (15, 4)): cel[(x, y)] = '#d8fbff'
+    _contorno(px, cel)
+    return im
+
+def icone_roma():
+    """Romã do Submundo: a fruta de Perséfone, vermelho-escura, com coroinha e brilho roxo."""
+    im = Image.new('RGBA', (16, 16), (0, 0, 0, 0)); px = im.load()
+    for y in range(16):
+        for x in range(16):
+            dx = (x - 7.5) / 5.6; dy = (y - 9.2) / 5.4
+            d = dx * dx + dy * dy
+            if d > 1: continue
+            if d > 0.78: c = '#3a0a16'
+            else:
+                t = (x - 7.5) * 0.12 + (y - 9.2) * 0.1
+                c = '#ff6a7a' if t < -0.55 else '#d0283e' if t < -0.05 else '#a01a30' if t < 0.4 else '#6a0e22'
+            px[x, y] = hexc(c)
+    # coroinha (cálice) no topo
+    for x, y in ((6, 2), (9, 2), (7, 3), (8, 3), (6, 3), (9, 3), (5, 3), (10, 3)):
+        px[x, y] = hexc('#7a1a2a' if y == 3 else '#a8323e')
+    for x, y in ((6, 1), (9, 1)): px[x, y] = hexc('#3a0a16')
+    # sementes (grãos de rubi) aparecendo numa rachadura
+    for x, y, c in ((9, 8, '#ff3a5a'), (10, 9, '#ffd0d8'), (9, 10, '#ff3a5a'), (10, 11, '#c0103a'), (11, 10, '#ff3a5a')):
+        px[x, y] = hexc(c)
+    # brilho do Submundo
+    for x, y in ((3, 6), (12, 13), (2, 11)): px[x, y] = hexc('#b06aff')
+    return im
+
+def icone_selo():
+    """Selo de Hades: lacre de cera roxa (borda irregular), com o bidente em fogo azul e duas fitas embaixo."""
+    im = Image.new('RGBA', (16, 16), (0, 0, 0, 0)); px = im.load()
+    # fitas (atrás do lacre)
+    for i in range(5):
+        for x, y in ((5 - i // 2, 10 + i), (6 - i // 2, 10 + i), (10 + i // 2, 10 + i), (9 + i // 2, 10 + i)):
+            px[x, y] = hexc('#1a5a8a' if i < 4 else '#0a2a4a')
+    for y in range(14):
+        for x in range(16):
+            a = math.atan2(y - 6.5, x - 7.5)
+            raio = 5.9 + 0.55 * math.sin(a * 7)  # borda ondulada de cera derretida
+            d = math.hypot(x - 7.5, y - 6.5)
+            if d > raio: continue
+            if d > raio - 0.9: c = '#1a0a24'
+            elif d > raio - 1.8: c = '#7a3aa0'
+            else:
+                t = (x - 7.5) * 0.1 + (y - 6.5) * 0.1
+                c = '#6a2a8a' if t < -0.3 else '#4a1a64' if t < 0.3 else '#36104a'
+            px[x, y] = hexc(c)
+    for j, linha in enumerate(['4...4', '4...4', '.444.', '..4..', '..4..']):
+        for i, ch in enumerate(linha):
+            if ch == '4': px[5 + i, 4 + j] = hexc('#4fd6ff' if j < 2 else '#a8f0ff')
+    return im
+
 def icones(outdir):
     os.makedirs(outdir, exist_ok=True)
     I = {}
@@ -69,6 +138,10 @@ def icones(outdir):
     px = I['elmo_hades'].load()
     for x in range(5, 11): px[x, 7] = hexc('#4fd6ff') if x in (5, 6, 9, 10) else px[x, 7]
     I['coroa_submundo'] = draw(T2['coroa'], {'1': '#2a2a34', '2': '#14141c', '3': '#e2b23a', '4': '#4fd6ff', '5': '#d8fbff', '6': '#7a3ab0', 'o': '#0a0a10'})
+    # Etapa 2 (Hades): prêmios do Hades e a arma dele
+    I['bidente_hades'] = icone_bidente()
+    I['roma_submundo'] = icone_roma()
+    I['selo_hades'] = icone_selo()
     for k, im in I.items():
         im.save(f'{outdir}/olimpo_{k}.png')
     return list(I.keys())
