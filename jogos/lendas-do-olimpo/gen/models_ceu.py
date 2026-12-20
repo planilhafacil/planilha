@@ -196,7 +196,7 @@ def zeus():
     ra.add([-10.5, 26, -2.2], [4.4, 14, 4.4], PELE_Z, 'pele')
     ra.add([-10.75, 33, -2.45], [4.9, 2, 4.9], OURO, 'metal')
     ra.add([-10, 23, -1.6], [3.4, 3, 3.2], PELE_Z, 'pele')
-    rm = segurar(m, ra, 30, [-8.3, 24.5, 0], 'raio', incl=65)
+    rm = segurar(m, ra, 20, [-8.3, 24.5, 0], 'raio', abre=16)   # raio em pé, do lado do corpo (não atravessa a toga)
     keraunos(rm, -8.3, 24.5, 0, 14)
     # braço esquerdo erguido para o céu, com faíscas na mão
     la = m.bone('left_arm', [8, 40, 0], 'body', rotation=[0, 0, -12])

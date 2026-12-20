@@ -11,6 +11,7 @@ from models_ceu import ALL_CEU
 ALL = {**_BASE, **ALL_NETHER, **ALL_SUBMUNDO, **ALL_CRONOS, **ALL_MONTARIAS, **ALL_MAR, **ALL_CEU}
 from anims import anims_for, PRE_MONTARIA
 import fisica
+import anims_deuses
 
 EGG = {
     'hoplita': ('#b5813f', '#e3dcc8'), 'centauro': ('#7a4e2c', '#d39b6a'), 'aracne': ('#2b1d35', '#7d4aa8'),
@@ -54,6 +55,9 @@ def build(rp, only=None):
         an = anims_for(mid, spec, names)
         extra, sempre = fisica.anims(mid, names)
         an['animations'].update(extra)
+        movs, sempre_d = anims_deuses.anims(mid)
+        an['animations'].update(movs)
+        do_script = {k.split('.')[-1] for k in movs} - set(sempre_d)
         geos, dados = fisica.pedacos(mid, geo, len(pecas_geo))
         if geos:
             pecas_geo += geos
@@ -73,7 +77,7 @@ def build(rp, only=None):
             anim_map[short] = full
             if short == 'walk': animate.append({'walk': 'query.modified_move_speed' + (' * (1 - variable.asa)' if spec.get('montaria') else '')})
             elif short == 'swell': animate.append('swell')
-            elif short in ('golpe', 'enrolar', 'agarrar', 'ventania'): pass  # tocadas pelo script na hora do ataque
+            elif short in ('golpe', 'enrolar', 'agarrar', 'ventania') or short in do_script: pass  # tocadas pelo script na hora do ataque
             elif short == 'senta': animate.append({'senta': 'query.is_sitting'})
             else: animate.append(short)
         if 'head' in names and mid not in ('pedra',):

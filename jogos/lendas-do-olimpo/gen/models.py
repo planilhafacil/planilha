@@ -4,12 +4,12 @@ from geo import Model
 BRONZE = '#b5813f'; BONE = '#e3dcc8'; LEATHER = '#6b4423'; WOOD = '#6e4a2a'; GOLD = '#d9b13a'
 DARK = '#140d06'
 
-def segurar(m, braco, ang, mao, nome, incl=0):
-    """Inclina o braço 'ang' graus para frente e cria, na mão, um osso para a arma.
+def segurar(m, braco, ang, mao, nome, incl=0, abre=0):
+    """Inclina o braço 'ang' graus para frente (e 'abre' graus para fora do corpo) e cria, na mão, um osso para a arma.
     O osso desfaz a inclinação do braço, então a arma fica em pé (ou inclinada 'incl' graus para frente)
     e passa por dentro da mão: o monstro segura a arma de verdade."""
-    braco.rotation = [-ang, 0, 0]
-    return m.bone(nome, mao, braco.name, rotation=[ang + incl, 0, 0])
+    braco.rotation = [-ang, 0, abre]
+    return m.bone(nome, mao, braco.name, rotation=[ang + incl, 0, -abre])
 
 def hoplita():
     m = Model('geometry.olimpo.hoplita', 64)

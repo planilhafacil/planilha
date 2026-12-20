@@ -1,0 +1,387 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<style>
+html,body{margin:0;overflow:hidden;background:#000;font-family:'DejaVu Sans',sans-serif}
+#cap{position:absolute;left:0;right:0;bottom:0;padding:16px 20px 20px;background:linear-gradient(rgba(0,0,0,0),rgba(0,0,0,.8) 35%);color:#fff}
+#cap b{display:block;font-size:30px;margin-bottom:4px}
+#cap span{font-size:19px;color:#e4e8f0;line-height:1.3}
+#tag{position:absolute;left:18px;top:14px;color:#fff;font-size:24px;font-weight:700;text-shadow:0 2px 4px #000}
+#lenta{position:absolute;right:18px;top:14px;color:#ffe680;font-size:22px;font-weight:700;text-shadow:0 2px 4px #000}
+#flash{position:absolute;inset:0;background:#fffbe8;opacity:0;pointer-events:none}
+</style></head><body>
+<canvas id="c"></canvas><div id="tag"></div><div id="lenta"></div><div id="cap"><b></b><span></span></div><div id="flash"></div>
+<script src="three.min.js"></script>
+<script src="data_player.js"></script>
+<script>
+// Prévia dos movimentos dos deuses: toca as animações do add-on (as mesmas do jogo) e a física das armas.
+const P = new URLSearchParams(location.search);
+const W = +(P.get('w') || 720), H = +(P.get('h') || 720);
+const D2R = Math.PI / 180;
+const cv = document.getElementById('c'); cv.width = W; cv.height = H;
+const R = new THREE.WebGLRenderer({ canvas: cv, antialias: true, preserveDrawingBuffer: true }); R.setSize(W, H, false);
+R.outputEncoding = THREE.sRGBEncoding;
+
+// ---------------------------------------------------------------- Molang e chaves
+function molang(expr, q) {
+  if (typeof expr === 'number') return expr;
+  let s = String(expr).toLowerCase()
+    .replace(/query\.property\('([^']+)'\)/g, (m, a) => 'q.prop("' + a + '")')
+    .replace(/math\.sin\(/g, 'S(').replace(/math\.cos\(/g, 'C(').replace(/math\.max\(/g, 'Math.max(').replace(/math\.min\(/g, 'Math.min(').replace(/math\.abs\(/g, 'Math.abs(')
+    .replace(/query\.([a-z_]+)/g, 'q.$1').replace(/variable\.([a-z_]+)/g, '(q.v.$1||0)');
+  const S = (a) => Math.sin(a * D2R), C = (a) => Math.cos(a * D2R);
+  try { return Function('q', 'S', 'C', 'return (' + s + ')')(q, S, C); } catch (e) { console.error('molang', expr, e); return 0; }
+}
+function chaves(obj, t, q) {
+  const ks = Object.keys(obj).map((k) => [+k, obj[k]]).sort((a, b) => a[0] - b[0]);
+  const val = (i) => { const v = ks[Math.max(0, Math.min(ks.length - 1, i))][1]; return (Array.isArray(v) ? v : (v.post || v.pre)).map((e) => molang(e, q)); };
+  if (t <= ks[0][0]) return val(0);
+  if (t >= ks[ks.length - 1][0]) return val(ks.length - 1);
+  let i = 0; while (i < ks.length - 2 && t > ks[i + 1][0]) i++;
+  const f = (t - ks[i][0]) / (ks[i + 1][0] - ks[i][0]);
+  const liso = !Array.isArray(ks[i][1]) && ks[i][1].lerp_mode === 'catmullrom';
+  const p1 = val(i), p2 = val(i + 1);
+  if (!liso) return p1.map((a, j) => a + (p2[j] - a) * f);
+  const p0 = val(i - 1), p3 = val(i + 2);
+  return p1.map((_, j) => 0.5 * (2 * p1[j] + (-p0[j] + p2[j]) * f + (2 * p0[j] - 5 * p1[j] + 4 * p2[j] - p3[j]) * f * f + (-p0[j] + 3 * p1[j] - 3 * p2[j] + p3[j]) * f * f * f));
+}
+
+// ---------------------------------------------------------------- modelos Bedrock
+function faceUV(geo, uv) { const w = geo.texture_width, h = geo.texture_height; const [u, v] = uv.uv, [sw, sh] = uv.uv_size; return [u / w, v / h, (u + sw) / w, (v + sh) / h]; }
+function makeCube(c, geo, mat) {
+  const sx = c.size[0], sy = c.size[1], sz = c.size[2], inf = c.inflate || 0;
+  const g = new THREE.BoxGeometry(Math.max(sx + 2 * inf, 0.001), Math.max(sy + 2 * inf, 0.001), Math.max(sz + 2 * inf, 0.001));
+  const order = ['west', 'east', 'up', 'down', 'south', 'north'];
+  const uvAttr = g.attributes.uv;
+  for (let f = 0; f < 6; f++) {
+    const fu = c.uv[order[f]];
+    if (!fu) { for (let k = 0; k < 4; k++) uvAttr.setXY(f * 4 + k, 0, 0); continue; }
+    const [u0, v0, u1, v1] = faceUV(geo, fu);
+    uvAttr.setXY(f * 4 + 0, u0, 1 - v0); uvAttr.setXY(f * 4 + 1, u1, 1 - v0); uvAttr.setXY(f * 4 + 2, u0, 1 - v1); uvAttr.setXY(f * 4 + 3, u1, 1 - v1);
+  }
+  const m = new THREE.Mesh(g, mat);
+  const cx = -(c.origin[0] + sx / 2), cy = c.origin[1] + sy / 2, cz = c.origin[2] + sz / 2;
+  if (c.rotation) {
+    const pv = c.pivot, piv = new THREE.Group(); piv.position.set(-pv[0], pv[1], pv[2]);
+    piv.rotation.set(-c.rotation[0] * D2R, -c.rotation[1] * D2R, c.rotation[2] * D2R, 'ZYX');
+    m.position.set(cx + pv[0], cy - pv[1], cz - pv[2]); piv.add(m); return piv;
+  }
+  m.position.set(cx, cy, cz); return m;
+}
+const IMGS = {};
+function build(id) {
+  const d = DATA[id], geo = d.geo['minecraft:geometry'][0], desc = geo.description;
+  const tex = new THREE.Texture(IMGS[id]); tex.needsUpdate = true; tex.magFilter = THREE.NearestFilter; tex.minFilter = THREE.NearestFilter; tex.encoding = THREE.sRGBEncoding; tex.flipY = true;
+  const mat = new THREE.MeshLambertMaterial({ map: tex, transparent: true, alphaTest: 0.1, side: THREE.DoubleSide });
+  const root = new THREE.Group(), bones = {};
+  for (const b of geo.bones) { const grp = new THREE.Group(); grp.userData = { b }; bones[b.name] = grp; }
+  for (const b of geo.bones) {
+    const grp = bones[b.name], par = b.parent ? bones[b.parent] : null, pp = par ? par.userData.b.pivot : [0, 0, 0];
+    grp.userData.pos0 = [-(b.pivot[0] - pp[0]), b.pivot[1] - pp[1], b.pivot[2] - pp[2]];
+    grp.position.set(...grp.userData.pos0);
+    grp.userData.base = b.rotation || [0, 0, 0];
+    for (const c of (b.cubes || [])) { const m = makeCube(c, desc, mat); m.position.x += b.pivot[0]; m.position.y -= b.pivot[1]; m.position.z -= b.pivot[2]; grp.add(m); }
+    (par || root).add(grp);
+  }
+  return { root, bones, anims: d.anims, id };
+}
+// pose: animações que rodam sempre + as tocadas (clips: [nome, tempo da animação])
+function pose(M, vida, clips) {
+  const q = { anim_time: 0, life_time: vida, prop: () => 0, v: {} };
+  const rot = {}, pos = {}, esc = {};
+  const soma = (alvo, bn, v) => { alvo[bn] = (alvo[bn] || [0, 0, 0]).map((a, i) => a + v[i]); };
+  const tocar = (a, t) => {
+    q.anim_time = t;
+    for (const [bn, ch] of Object.entries(a.bones || {})) {
+      for (const [k, alvo] of [['rotation', rot], ['position', pos]]) {
+        const c = ch[k]; if (!c) continue;
+        soma(alvo, bn, Array.isArray(c) ? c.map((e) => molang(e, q)) : chaves(c, t, q));
+      }
+      if (ch.scale) { const s = Array.isArray(ch.scale) ? ch.scale.map((e) => molang(e, q)) : chaves(ch.scale, t, q); esc[bn] = (esc[bn] || [1, 1, 1]).map((a, i) => a * s[i]); }
+    }
+  };
+  const A = M.anims, ns = 'animation.olimpo.' + M.id + '.';
+  for (const k of ['idle', 'respira']) if (A[ns + k]) tocar(A[ns + k], vida);
+  // como no jogo: cada playAnimation troca a anterior (só a última que começou toca)
+  const ativos = clips.filter(([, t]) => t >= 0).sort((a, b) => a[1] - b[1]).slice(0, 1);
+  for (const [nome, t] of ativos) {
+    const a = A[ns + nome]; if (!a) continue;
+    const len = a.animation_length || 1;
+    if (t < 0) continue;
+    if (t > len && a.loop !== 'hold_on_last_frame') continue;
+    tocar(a, Math.min(t, len));
+  }
+  for (const [bn, g] of Object.entries(M.bones)) {
+    const b = g.userData.base, r = rot[bn] || [0, 0, 0];
+    g.rotation.set(-(b[0] + r[0]) * D2R, -(b[1] + r[1]) * D2R, (b[2] + r[2]) * D2R, 'ZYX');
+    const p = pos[bn] || [0, 0, 0], p0 = g.userData.pos0;
+    g.position.set(p0[0] - p[0], p0[1] + p[1], p0[2] + p[2]);
+    const s = esc[bn] || [1, 1, 1]; g.scale.set(s[0], s[1], s[2]);
+  }
+}
+
+// ---------------------------------------------------------------- cena
+const LUGAR = {
+  zeus: { ceu: 0x1d1238, chao: ['#e6e2a8', '#d2cc8c'], neblina: 0x2a1d4a, luz: 0xfff4dd },
+  poseidon: { ceu: 0x0d4a63, chao: ['#d9c78f', '#c8b47a'], neblina: 0x13607a, luz: 0xbfeaff },
+  hades: { ceu: 0x120c18, chao: ['#3e2e28', '#33251f'], neblina: 0x1d1426, luz: 0xd8c8ff },
+};
+function texturaChao(c) {
+  const k = document.createElement('canvas'); k.width = k.height = 64; const x = k.getContext('2d');
+  x.fillStyle = c[0]; x.fillRect(0, 0, 64, 64);
+  let s = 7; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
+  for (let i = 0; i < 70; i++) { x.fillStyle = c[1]; x.fillRect(Math.floor(rnd() * 16) * 4, Math.floor(rnd() * 16) * 4, 4, 4); }
+  x.strokeStyle = 'rgba(0,0,0,0.12)'; x.strokeRect(0.5, 0.5, 63, 63);
+  const t = new THREE.CanvasTexture(k); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(125, 125); t.magFilter = THREE.NearestFilter; t.encoding = THREE.sRGBEncoding;
+  return t;
+}
+const cenas = {};
+function cena(deus) {
+  if (cenas[deus]) return cenas[deus];
+  const L = LUGAR[deus], sc = new THREE.Scene();
+  sc.background = new THREE.Color(L.ceu); sc.fog = new THREE.Fog(L.neblina, 260, 900);
+  sc.add(new THREE.HemisphereLight(0xffffff, 0x404858, 0.8));
+  const dl = new THREE.DirectionalLight(L.luz, 0.8); dl.position.set(-40, 80, -60); sc.add(dl);
+  const chao = new THREE.Mesh(new THREE.PlaneGeometry(2000, 2000), new THREE.MeshLambertMaterial({ map: texturaChao(L.chao) }));
+  chao.rotation.x = -Math.PI / 2; sc.add(chao);
+  const sombra = new THREE.Mesh(new THREE.CircleGeometry(11, 24), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.3 }));
+  sombra.rotation.x = -Math.PI / 2; sombra.position.y = 0.2; sc.add(sombra);
+  const M = build(deus), corpo = new THREE.Group(); corpo.add(M.root); sc.add(corpo);
+  const arma = { zeus: 'raio_voador', poseidon: 'tridente_voador', hades: null }[deus];
+  let voa = null;
+  if (arma) { const V = build(arma); V.root.position.y = -8; voa = new THREE.Group(); voa.add(V.root); voa.visible = false; sc.add(voa); voa.userData.V = V; }
+  return (cenas[deus] = { sc, M, corpo, sombra, voa, efeitos: new Map() });
+}
+const ARMA_OSSO = { zeus: 'raio', poseidon: 'tridente', hades: 'bidente' };
+
+// ---------------------------------------------------------------- efeitos
+let semente = 1;
+function rnd() { semente = (semente * 16807) % 2147483647; return semente / 2147483647; }
+const MAT = (cor, op = 1) => new THREE.MeshBasicMaterial({ color: cor, transparent: op < 1, opacity: op, depthWrite: op >= 1 });
+function caixaEntre(a, b, grossura, mat) {
+  const d = new THREE.Vector3().subVectors(b, a), m = new THREE.Mesh(new THREE.BoxGeometry(grossura, grossura, d.length()), mat);
+  m.position.copy(a).addScaledVector(d, 0.5); m.lookAt(b); return m;
+}
+function raio(de, para, grosso = 1.6, seed = 1) {
+  semente = seed * 7919 + 13;
+  const g = new THREE.Group(), n = Math.max(5, Math.round(de.distanceTo(para) / 12));
+  const pts = [de.clone()];
+  for (let i = 1; i < n; i++) { const p = de.clone().lerp(para, i / n); p.x += (rnd() - 0.5) * 14; p.y += (rnd() - 0.5) * 6; p.z += (rnd() - 0.5) * 14; pts.push(p); }
+  pts.push(para.clone());
+  const m1 = MAT(0xffffff), m2 = MAT(0xfff07a, 0.45);
+  for (let i = 0; i < pts.length - 1; i++) { g.add(caixaEntre(pts[i], pts[i + 1], grosso, m1)); g.add(caixaEntre(pts[i], pts[i + 1], grosso * 3.2, m2)); }
+  return g;
+}
+function anel(cor, op = 0.8) { const m = new THREE.Mesh(new THREE.RingGeometry(0.85, 1, 48), MAT(cor, op)); m.material.side = THREE.DoubleSide; m.rotation.x = -Math.PI / 2; m.position.y = 0.6; return m; }
+function nuvem(n, cor, tam, seed) {
+  semente = seed; const g = new THREE.Group(); const mat = MAT(cor, 0.9);
+  for (let i = 0; i < n; i++) { const c = new THREE.Mesh(new THREE.BoxGeometry(tam, tam, tam), mat); c.userData.v = [(rnd() - 0.5) * 2, rnd(), (rnd() - 0.5) * 2]; c.userData.r = rnd(); g.add(c); }
+  return g;
+}
+// cada efeito: [início, duração, criar(), atualizar(obj, u, t)]
+let shake = 0, flash = 0;
+
+// ---------------------------------------------------------------- física das armas arremessadas
+function arremesso(c, o) {
+  // o: {solta, vel(px/s), volta(px/s), dist, preso, g}
+  const M = c.M, osso = M.bones[ARMA_OSSO[c.deus]];
+  pose(M, o.solta, [['arremesso', 0.5]]); c.corpo.updateMatrixWorld(true);
+  const p0 = new THREE.Vector3(); osso.getWorldPosition(p0);
+  pose(M, 0, []); c.corpo.updateMatrixWorld(true);
+  const maoRep = new THREE.Vector3(); osso.getWorldPosition(maoRep);
+  const T = o.dist / o.vel, yChao = 3;
+  const vy = (yChao - p0.y + 0.5 * o.g * T * T) / T;
+  const crava = new THREE.Vector3(p0.x, yChao, p0.z - o.dist);
+  const dirCrava = new THREE.Vector3(0, vy - o.g * T, -o.vel).normalize();
+  const sai = crava.clone().addScaledVector(dirCrava, -12).add(new THREE.Vector3(0, 6, 0));
+  const tSai = o.solta + T + o.preso, tVolta = tSai + 0.12;
+  const chega = tVolta + sai.distanceTo(maoRep) / o.volta;
+  return { p0, T, vy, crava, dirCrava, sai, tSai, tVolta, chega, ...o };
+}
+function voo(c, A, t, mao) {
+  // devolve posição e direção da ponta, ou null se está na mão
+  if (t < A.solta || t >= A.chega) return null;
+  const s = t - A.solta;
+  if (s < A.T) {
+    const p = A.p0.clone().add(new THREE.Vector3(0, A.vy * s - 0.5 * A.g * s * s, -A.vel * s));
+    return { p, d: new THREE.Vector3(0, A.vy - A.g * s, -A.vel).normalize(), fase: 'ida' };
+  }
+  if (t < A.tSai) {
+    const u = t - A.solta - A.T, th = 9 * Math.exp(-7 * u) * Math.sin(u * 2 * Math.PI * 11) * D2R;
+    const d = A.dirCrava.clone().applyAxisAngle(new THREE.Vector3(1, 0, 0), th);
+    return { p: A.crava.clone(), d, fase: 'preso', u };
+  }
+  if (t < A.tVolta) {
+    const u = (t - A.tSai) / (A.tVolta - A.tSai);
+    return { p: A.crava.clone().lerp(A.sai, u * u), d: A.dirCrava.clone(), fase: 'sai' };
+  }
+  const u = (t - A.tVolta) / (A.chega - A.tVolta), e = u * u * (3 - 2 * u) * 0.35 + u * 0.65;
+  const p = A.sai.clone().lerp(mao, e);
+  const ida = new THREE.Vector3().subVectors(mao, A.sai).normalize();
+  return { p, d: ida.multiplyScalar(-1).lerp(A.dirCrava, Math.max(0, 1 - u * 4)).normalize(), fase: 'volta' };
+}
+
+// ---------------------------------------------------------------- roteiro
+const v3 = (x, y, z) => new THREE.Vector3(x, y, z);
+const CAM = {
+  frente: [v3(-62, 46, -118), v3(0, 30, 0)],
+  perto: [v3(-48, 42, -92), v3(0, 32, 0)],
+  lado: [v3(-290, 62, -70), v3(0, 30, -70)],
+  alto: [v3(-330, 120, -300), v3(0, 92, 0)],
+  ombro: [v3(-80, 78, 120), v3(-6, 26, -70)],
+  tresq: [v3(-112, 50, -64), v3(0, 28, -14)],
+  aberta: [v3(-118, 72, -150), v3(0, 30, 0)],
+};
+const S = [];
+function seg(o) { S.push(o); return o; }
+
+// ZEUS
+seg({ deus: 'zeus', dur: 2.4, cam: 'frente', tit: 'Parado', sub: 'Segura o Raio Mestre em pé, do lado do corpo: não atravessa mais a roupa. Respira e o peso do corpo mexe.' });
+seg({ deus: 'zeus', dur: 2.0, cam: 'tresq', tit: 'Golpe', sub: 'Ergue o raio por cima do ombro, gira o corpo, dá um passo e desce com o peso todo.',
+  clips: [['golpe', 0.3], ['golpe', 1.2]], fx: [[0.55, 0.5, 'poeira', v3(-6, 0, -30)], [1.45, 0.5, 'poeira', v3(-6, 0, -30)]] });
+const ZA = seg({ deus: 'zeus', dur: 3.7, cam: 'lado', tit: 'Arremesso do Raio Mestre', sub: 'Puxa o braço, mira com a outra mão e joga. O raio cai em curva com o peso, crava no chão, treme, volta e ele pega com o tranco.',
+  clips: [['arremesso', 0.3]], joga: { solta: 0.8, vel: 480, volta: 576, dist: 150, preso: 0.4, g: 256 } });
+seg({ deus: 'zeus', dur: 3.4, cam: 'ombro', lenta: 0.3, t0: 0.55, tit: 'Arremesso (câmera lenta)', sub: 'O raio sai da mão no fim do movimento e vai apontando para onde está indo.',
+  clips: [['arremesso', 0.3]], joga: ZA.joga });
+seg({ deus: 'zeus', dur: 2.2, cam: 'lado', tit: 'Corrente de raios', sub: 'Aponta a mão e o raio pula de um inimigo para outro; o braço treme com a força.',
+  clips: [['corrente', 0.3]], fx: [[0, 2.2, 'alvos', 0], [0.48, 0.14, 'corrente', 1], [0.64, 0.14, 'corrente', 2], [0.8, 0.14, 'corrente', 3]] });
+seg({ deus: 'zeus', dur: 4.6, cam: 'aberta', tit: 'Chuva de raios', sub: 'Os dois braços para o céu; a cada onda de raios o corpo dá um tranco.',
+  clips: [['chuva', 0.2]], fx: [1.2, 2.5, 3.8].flatMap((t, k) => [[t, 0.16, 'ceu', k * 3], [t + 0.02, 0.16, 'ceu', k * 3 + 1], [t + 0.04, 0.16, 'ceu', k * 3 + 2]]) });
+seg({ deus: 'zeus', dur: 3.6, cam: 'alto', tit: 'Salto do Trovão', sub: 'Agacha, pega impulso, sobe 9 blocos, para no ar, mergulha e cai com um anel de raios em volta.',
+  clips: [['salto', 0.2], ['mergulho', 1.75], ['pouso', 2.0]], voo: (t) => {
+    if (t < 0.5) return 0;
+    if (t < 1.05) { const u = (t - 0.5) / 0.55; return 144 * (1 - (1 - u) * (1 - u)); }
+    if (t < 1.75) return 144 + Math.sin((t - 1.05) * 9) * 1.5;
+    if (t < 2.0) { const u = (t - 1.75) / 0.25; return 144 * (1 - u * u); }
+    return 0;
+  }, fx: [[1.05, 0.95, 'aviso', 0], [2.0, 0.2, 'pouso', 0], [2.0, 0.7, 'poeira', v3(0, 0, 0)], [2.0, 0.45, 'choque', 0xfff07a]] });
+seg({ deus: 'zeus', dur: 2.4, cam: 'frente', tit: 'Trovão', sub: 'Junta a força com os braços para o alto (tremendo) e bate para baixo: a onda joga todo mundo longe.',
+  clips: [['trovao', 0.3]], fx: [[1.08, 0.5, 'choque', 0xfff07a], [1.08, 0.6, 'poeira', v3(0, 0, 0)]] });
+// POSEIDON
+seg({ deus: 'poseidon', dur: 2.2, cam: 'frente', tit: 'Parado', sub: 'Tridente em pé na mão, a concha na outra. Respira e a capa balança na água.' });
+seg({ deus: 'poseidon', dur: 1.9, cam: 'tresq', tit: 'Estocada', sub: 'Puxa o tridente para trás e enfia para a frente, deitado na altura da cintura, dando um passo.',
+  clips: [['golpe', 0.25], ['golpe', 1.1]] });
+const PA = seg({ deus: 'poseidon', dur: 3.9, cam: 'lado', tit: 'Arremesso do tridente', sub: 'Joga como um dardo: a ponta vai na frente, cai em curva, crava e treme; volta com o cabo na frente e ele pega.',
+  clips: [['arremesso', 0.3]], joga: { solta: 0.8, vel: 416, volta: 448, dist: 150, preso: 0.5, g: 230 } });
+seg({ deus: 'poseidon', dur: 2.1, cam: 'frente', tit: 'Onda de choque', sub: 'Ergue o tridente com as duas mãos e bate o cabo no chão: a onda sai em anel.',
+  clips: [['onda', 0.3]], fx: [[0.8, 0.9, 'onda', 0], [0.8, 0.5, 'poeira', v3(-8, 0, -20)]] });
+seg({ deus: 'poseidon', dur: 3.5, cam: 'frente', tit: 'Terremoto', sub: 'Três batidas pesadas do cabo no chão; a tela treme a cada batida.',
+  clips: [['terremoto', 0.3]], fx: [0.75, 1.75, 2.75].flatMap((t) => [[t, 0.5, 'poeira', v3(-8, 0, -18)], [t, 0.3, 'tremor', 0]]) });
+seg({ deus: 'poseidon', dur: 4.0, cam: 'aberta', tit: 'Redemoinho', sub: 'Gira o tridente deitado por cima da cabeça e a água roda em volta, puxando todo mundo.',
+  clips: [['redemoinho', 0.2]], fx: [[0.4, 3.4, 'espiral', 0]] });
+seg({ deus: 'poseidon', dur: 2.2, cam: 'perto', tit: 'Concha', sub: 'Leva a concha à boca e sopra para chamar os tritões.', clips: [['concha', 0.3]], fx: [[0.7, 1.2, 'bolhas', 0]] });
+seg({ deus: 'poseidon', dur: 2.6, cam: 'frente', tit: 'Escudo de bolhas', sub: 'Finca o tridente na frente, segura com as duas mãos e se protege atrás dele.',
+  clips: [['escudo', 0.2]], fx: [[0.5, 2.1, 'escudo', 0]] });
+// HADES
+seg({ deus: 'hades', dur: 2.2, cam: 'frente', tit: 'Parado', sub: 'Bidente em pé na mão, a chama azul na outra.' });
+seg({ deus: 'hades', dur: 1.9, cam: 'tresq', tit: 'Estocada', sub: 'Puxa o bidente e enfia para a frente com o corpo todo.', clips: [['golpe', 0.25], ['golpe', 1.1]] });
+seg({ deus: 'hades', dur: 2.0, cam: 'aberta', tit: 'Lança de almas', sub: 'Aponta o bidente para você, empurra com a mão aberta e a chama azul sai da ponta.',
+  clips: [['lanca', 0.3]], fx: [[0.58, 0.5, 'lanca', 0]] });
+seg({ deus: 'hades', dur: 2.6, cam: 'aberta', tit: 'Chamar as almas', sub: 'Levanta os braços, flutua um pouco e os guerreiros sobem do chão.', clips: [['almas', 0.2]], fx: [[0.5, 1.6, 'almas', 0]] });
+seg({ deus: 'hades', dur: 2.8, cam: 'frente', tit: 'Pulso de sombras', sub: 'Se encolhe tremendo, juntando a escuridão, e explode com os braços abertos.',
+  clips: [['pulso', 0.2]], fx: [[0.6, 1.0, 'sombra', 0], [1.6, 0.6, 'choque', 0x9a5cff]] });
+seg({ deus: 'hades', dur: 2.8, cam: 'aberta', tit: 'Sumir e aparecer', sub: 'Afunda na sombra girando e sobe do chão em outro lugar.',
+  clips: [['sumir', 0.3], ['surgir', 1.5]], anda: (t) => (t < 1.5 ? 0 : 60), fx: [[0.3, 0.9, 'fumaca', v3(0, 0, 0)], [1.5, 0.8, 'fumaca', v3(0, 0, 60)]] });
+
+// ---------------------------------------------------------------- efeitos por nome
+const ALVOS = [v3(0, 0, 0), v3(14, 18, -62), v3(-22, 18, -98), v3(10, 18, -134)];
+function criarFx(c, nome, arg) {
+  const g = new THREE.Group();
+  if (nome === 'poeira') { const n = nuvem(16, c.deus === 'hades' ? 0x55443a : 0xd9d0a8, 2.2, 3); n.position.copy(arg); g.add(n); }
+  if (nome === 'corrente') {
+    const de = arg === 1 ? (() => { const p = new THREE.Vector3(); c.M.bones.faisca.getWorldPosition(p); return p; })() : ALVOS[arg - 1];
+    g.add(raio(de, ALVOS[arg], 1.2, arg + 5)); flash = Math.max(flash, 0.25);
+  }
+  if (nome === 'ceu') {
+    semente = arg * 31 + 7; const ang = rnd() * Math.PI * 2, rr = 40 + rnd() * 70, x = Math.cos(ang) * rr, z = Math.sin(ang) * rr;
+    g.add(raio(v3(x, 320, z), v3(x, 0, z), 2.2, arg + 11)); const a = anel(0xfff07a, 0.6); a.position.set(x, 0.6, z); a.scale.setScalar(14); g.add(a); flash = Math.max(flash, 0.55); shake = Math.max(shake, 0.4);
+  }
+  if (nome === 'raioEm') { g.add(raio(v3(arg.x, 320, arg.z), v3(arg.x, 0, arg.z), 2.6, 17)); flash = 0.8; shake = 1; }
+  if (nome === 'pouso') {
+    g.add(raio(v3(0, 320, 0), v3(0, 0, 0), 2.6, 21));
+    for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2, r = 48; g.add(raio(v3(Math.cos(a) * r, 300, Math.sin(a) * r), v3(Math.cos(a) * r, 0, Math.sin(a) * r), 1.8, 30 + i)); }
+    flash = 0.9; shake = 1.2;
+  }
+  if (nome === 'alvos') for (let i = 1; i < ALVOS.length; i++) {
+    const b = new THREE.Mesh(new THREE.BoxGeometry(8, 20, 5), new THREE.MeshLambertMaterial({ color: 0x6a4a8a })); b.position.copy(ALVOS[i]).setY(14); g.add(b);
+    const h = new THREE.Mesh(new THREE.BoxGeometry(8, 8, 8), new THREE.MeshLambertMaterial({ color: 0x1f6f3a })); h.position.copy(ALVOS[i]).setY(28); g.add(h);
+  }
+  if (nome === 'aviso') { const a = anel(0xff4030, 0.7); a.scale.setScalar(48); g.add(a); }
+  if (nome === 'choque' || nome === 'onda') { const a = anel(nome === 'onda' ? 0x6fe0ff : arg, 0.8); g.add(a); if (nome === 'choque') shake = Math.max(shake, 0.8); }
+  if (nome === 'tremor') shake = Math.max(shake, 0.9);
+  if (nome === 'espiral' || nome === 'bolhas' || nome === 'almas' || nome === 'sombra' || nome === 'fumaca' || nome === 'lanca') {
+    const cor = { espiral: 0x8fe8ff, bolhas: 0xcff6ff, almas: 0x5fd6ff, sombra: 0x6a3a9a, fumaca: 0x2a1f30, lanca: 0x4fb8ff }[nome];
+    const n = nuvem(nome === 'espiral' ? 60 : nome === 'lanca' ? 30 : 26, cor, nome === 'espiral' ? 2.2 : 2.6, 9); g.add(n);
+    if (nome === 'fumaca') n.position.copy(arg);
+  }
+  if (nome === 'escudo') { const b = new THREE.Mesh(new THREE.SphereGeometry(34, 24, 16), MAT(0x9fe8ff, 0.22)); b.position.y = 30; g.add(b); }
+  c.sc.add(g); return g;
+}
+function atualizarFx(c, nome, g, u, t, arg) {
+  const n = g.children[0];
+  if (nome === 'poeira') n.children.forEach((k) => { const [vx, vy, vz] = k.userData.v; k.position.set(vx * 40 * u, Math.max(0, vy * 40 * u - 60 * u * u), vz * 40 * u); k.material.opacity = 1 - u; });
+  if (nome === 'choque' || nome === 'onda') { n.scale.setScalar(4 + u * (nome === 'onda' ? 150 : 120)); n.material.opacity = 0.85 * (1 - u); }
+  if (nome === 'aviso') n.material.opacity = 0.4 + 0.4 * Math.abs(Math.sin(t * 14));
+  if (nome === 'espiral') n.children.forEach((k, i) => { const a = t * 6 + i * 0.7, r = 14 + (i % 12) * 9; k.position.set(Math.cos(a) * r, 2 + (i % 12) * 2.5 + Math.sin(t * 3 + i) * 2, Math.sin(a) * r); });
+  if (nome === 'bolhas') n.children.forEach((k) => { const s = (u * 2 + k.userData.r) % 1; k.position.set(10 + k.userData.v[0] * 6, 40 + s * 40, -8 + k.userData.v[2] * 6); k.scale.setScalar(0.4 + s * 0.6); });
+  if (nome === 'almas') n.children.forEach((k) => { const a = k.userData.r * Math.PI * 2, r = 26 + k.userData.v[0] * 14, s = (u * 1.5 + k.userData.r) % 1; k.position.set(Math.cos(a) * r, s * 70, Math.sin(a) * r - 10); k.material.opacity = 1 - s; });
+  if (nome === 'sombra') n.children.forEach((k) => { const a = k.userData.r * Math.PI * 2 + t * 2, r = 50 * (1 - u) + 6; k.position.set(Math.cos(a) * r, 18 + k.userData.v[1] * 30, Math.sin(a) * r); });
+  if (nome === 'fumaca') n.children.forEach((k) => { k.position.set(k.userData.v[0] * 14 * (0.5 + u), 4 + u * 40 * k.userData.v[1], k.userData.v[2] * 14 * (0.5 + u)); });
+  if (nome === 'lanca') n.children.forEach((k, i) => { const s = Math.min(1, u * 1.6) * (i / n.children.length); k.position.set(-10 + k.userData.v[0] * 1.5, 34 + k.userData.v[1] * 2, -20 - s * 150); });
+}
+
+// ---------------------------------------------------------------- quadro
+const TOTAL = S.reduce((a, s) => a + s.dur, 0);
+let feitos = new Map();
+function quadro(T) {
+  let k = 0, ini = 0; while (k < S.length - 1 && T >= ini + S[k].dur) { ini += S[k].dur; k++; }
+  const s = S[k], c = cena(s.deus); c.deus = s.deus;
+  const real = T - ini, t = s.lenta ? s.t0 + real * s.lenta : real;
+  if (!s._A && s.joga) s._A = arremesso(c, s.joga);
+  const A = s._A;
+  const clips = (s.clips || []).map(([n, t0]) => [n, t - t0]);
+  if (A) clips.push(['pegar', t - (A.chega - 0.12)]);
+  pose(c.M, T, clips);
+  c.corpo.position.set(0, s.voo ? s.voo(t) : 0, s.anda ? s.anda(t) : 0);
+  c.sombra.position.x = c.corpo.position.x; c.sombra.position.z = c.corpo.position.z; c.sombra.scale.setScalar(1 / (1 + c.corpo.position.y / 60));
+  c.corpo.updateMatrixWorld(true);
+  const osso = c.M.bones[ARMA_OSSO[s.deus]];
+  if (osso) osso.visible = true;
+  if (c.voa) c.voa.visible = false;
+  if (A) {
+    const mao = new THREE.Vector3(); osso.getWorldPosition(mao);
+    const v = voo(c, A, t, mao);
+    if (v) {
+      osso.visible = false; c.voa.visible = true; c.voa.position.copy(v.p);
+      // a ponta aponta para onde vai (o tridente volta com o cabo na frente: a ponta continua para fora)
+      const d = v.d.clone(); if (s.deus === 'poseidon' && v.fase === 'volta') d.multiplyScalar(-1).multiplyScalar(-1);
+      c.voa.lookAt(v.p.clone().sub(d));
+      const giro = c.voa.userData.V.bones.giro; if (giro) giro.rotation.z = (s.deus === 'zeus' && v.fase !== 'preso') ? t * 4 : 0;
+      if (v.fase === 'preso' && v.u < 0.05) shake = Math.max(shake, 0.35);
+    } else if (t >= A.solta && t < A.chega + 0.05) { osso.visible = false; }
+    if (t > A.chega && t < A.chega + 0.06) shake = Math.max(shake, 0.4);
+  }
+  // efeitos
+  const vivos = new Set();
+  (s.fx || []).forEach(([t0, dur, nome, arg], i) => {
+    const key = k + ':' + i;
+    if (t >= t0 && t < t0 + dur) {
+      vivos.add(key);
+      if (!c.efeitos.has(key)) c.efeitos.set(key, criarFx(c, nome, arg));
+      atualizarFx(c, nome, c.efeitos.get(key), (t - t0) / dur, t, arg);
+    }
+  });
+  for (const [key, g] of c.efeitos) if (!vivos.has(key)) { c.sc.remove(g); c.efeitos.delete(key); }
+  // câmera (treme com os impactos)
+  const [cp, alvo] = CAM[s.cam];
+  const cam = new THREE.PerspectiveCamera(40, W / H, 0.5, 3000);
+  const tr = shake * 2.2; cam.position.copy(cp).add(v3((Math.random() - 0.5) * tr, (Math.random() - 0.5) * tr, 0)); cam.lookAt(alvo);
+  shake *= 0.82; if (shake < 0.02) shake = 0;
+  document.getElementById('flash').style.opacity = (flash * 0.6).toFixed(3); flash *= 0.7;
+  document.getElementById('tag').textContent = { zeus: 'ZEUS', poseidon: 'POSEIDON', hades: 'HADES' }[s.deus];
+  document.getElementById('lenta').textContent = s.lenta ? 'CÂMERA LENTA' : '';
+  document.querySelector('#cap b').textContent = s.tit; document.querySelector('#cap span').textContent = s.sub;
+  R.render(c.sc, cam);
+}
+window.TOTAL = TOTAL; window.quadro = quadro;
+Promise.all(Object.keys(DATA).map((id) => new Promise((r) => { const im = new Image(); im.onload = () => { IMGS[id] = im; r(); }; im.src = DATA[id].tex; }))).then(() => { window.ready = true; if (P.get('t')) quadro(+P.get('t')); });
+</script></body></html>

@@ -797,3 +797,30 @@ Testes: test_zeus 107 ok; test_poseidon 124; test_hades 73; test_poderes 65; tes
 test_combate 84; test_fisica 22; test_submundo 63; test_cronos 43; test_armas 18; test_equip 30; test_mapa 81; test_mobs 31;
 test_nether 25; test_covis_jogo 163. Validador: 0 erros; avisos novos só do mesmo tipo dos que já existiam.
 Falta antes da 2.3.0: perguntar o que mudar no mini mapa (pedido do usuário: "Só monta depois de fazer tudo").
+
+## Realismo das armas e dos movimentos (pedido de 20/12) — EM ANDAMENTO
+Pedidos: "Cuidado com a física das armas e de como eles pegam elas", "Faz mais realista", "E os movimentos como estão??".
+O usuário escolheu fazer TUDO, nesta ordem: (1) deuses e armas, (2) armas 3D na mão do jogador, (3) movimentos do
+jogador (tarefa antiga das animações), (4) monstros dos covis. Mostrar prévia antes de cada parte.
+
+### Parte 1 — deuses (Zeus, Poseidon, Hades): prévia APROVADA ("Aprovado")
+- Prévia em vídeo: `previa/Previa-Movimentos-Deuses.mp4` (gerada por `viewer/movimentos/player.html` + `grava.cjs`,
+  com as mesmas animações do add-on; `mkdata2.py <rp> data_player.js` monta os dados).
+- Feito (gerador): `gen/anims_deuses.py` (movimentos com chaves suaves; conta exata da arma na mão: `arma()`/`mao()`),
+  `segurar(..., abre=)` em `gen/models.py`, Zeus segura o raio em pé do lado do corpo (`models_ceu.py`),
+  `build_rp_entities.py` junta as animações (respira roda sempre; as outras o script toca).
+- Animações: Zeus golpe, arremesso (solta em 0,50 s), pegar (raio bate na mão em 0,12 s), corrente, chuva (trancos em
+  1,0/2,3/3,6 s = ondas da chuva), salto (segura), mergulho (segura), pouso, trovao (bate em 0,78 s).
+  Poseidon/Hades: golpe (estocada), arremesso, pegar; Poseidon onda (bate em 0,50 s), terremoto (0,45/1,45/2,45 s),
+  redemoinho (3,5 s), concha, escudo (5 s); Hades lanca (sai em 0,28 s), almas, pulso (explode em 1,40 s), sumir/surgir.
+- FALTA (scripts): tocar as animações nos poderes e esperar o quadro certo:
+  - zeus.js: arremessarRaio arma 10 ticks antes de soltar (Zeus ocupado); voo com peso (vel.y -= ~0,035/tick, mira
+    compensando); propriedade `olimpo:incl` (inclinação) e `olimpo:tremor` (treme cravado) no raio_voador; volta
+    acelerando; 'pegar' quando faltar ~4,5 blocos; tranco (applyImpulse) ao pegar; corrente +3 ticks; chuva/salto
+    (agachar ~5 ticks antes de subir)/mergulho/pouso/trovão (trovão em 16 ticks).
+  - poseidon.js: mesmo do raio para o tridente (volta com o cabo na frente); onda sai 10 ticks depois; terremoto,
+    redemoinho, concha (tritões ~14 ticks depois), escudo.
+  - main.js (Hades): almas (12 ticks), lança (6 ticks), pulso (28 ticks, já bate), sumir (teleporta em 16 ticks) + surgir.
+  - BP: propriedades `olimpo:incl` e `olimpo:tremor` no raio_voador e no tridente_voador; RP: animação de voo
+    (giro X = incl + tremor; o raio gira devagar, o tridente não gira).
+  - Testes (test_zeus, test_poseidon, test_hades, test.mjs) com os tempos novos; validador; NOTAS; commit.
