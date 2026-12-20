@@ -757,3 +757,43 @@ Poseidon"; templo aparece em cima de oceano fundo; conduíte para respirar.
 
 Testes: test_poseidon 124 ok; test_hades 73; test_submundo 63 (agora libera Poseidon antes de chamar Hades); test_poderes 65;
 test_montarias 60; test_combate 84; test_armaduras 130. Validador: nenhum aviso novo.
+
+### Etapa 4 — Zeus, feita (`scripts/zeus.js`, testes `teste/test_zeus.mjs` 107 ok) — ainda NÃO empacotada
+Desenhos escolhidos: Raio Mestre "Arremessável", Águia "Águia gigante dourada", Graça agachado = "Salto do trovão, mas
+quando cai tbm solta raios" (anel de raios no pouso, sem nada de Marvel). Física em tudo (peso, queda, empurrões).
+
+- **Zeus chega no End** (`olimpo:hades_vencido` precisa estar marcado): trovões e títulos, raio gigante mata os cristais
+  e o dragão (guarda o dragão por 60 s para não voltar), confere o portal de saída (`garantirPortalDeSaida`) e levanta o
+  **Templo de Zeus** por cima das nuvens, entre duas torres, no centro `CENTRO_TEMPLO = (21, 7)`: piso de quartzo liso,
+  raio de ouro no chão, 12 colunas de quartzo, friso com ouro, frontões, para-raios, trono de ouro, anel de nuvens e o
+  Altar do Céu. As torres de obsidiana viram mármore (`olimpo:torres_marmore`). Prévias `previa/Templo-de-Zeus*.png`
+  (`teste/preview_ceu.mjs` + `viewer/templo_ceu.html`).
+- **Águia de Zeus** (guardiã, uma vez por mundo): Rasante (agarra o jogador e sobe; só solta em cima de chão, em cima do
+  vazio volta para a ilha antes; 3 golpes nela soltam), Ventania (cone que empurra; agachado aguenta mais), Penas de raio
+  (5 penas, a última chama um raio), furiosa com 40% de vida. Vencida: Altar do Céu abre para sempre e deixa o Filhote de Águia.
+- **Vento de Zeus**: durante a luta com a Águia ou Zeus, quem cair no vazio do End perto do templo volta para o templo (4 de dano).
+- **Altar do Céu**: 8 pérolas do End chamam Zeus (6 raios e ele desce do céu com impacto). Menu: Chamar Zeus / Comer a
+  Ambrosia / Usar Selo. Relíquia de Zeus no altar = explicação.
+- **Zeus**: Raio arremessado (voa, acerta 6, explode, volta e machuca 4 no caminho), Corrente de raios (pula entre
+  jogadores e bichos domados: 7/5/3/2), Chuva de raios (3 ondas com aviso no chão), Salto (sobe 9, paira com anel de
+  aviso, despenca com 6 raios em volta), Trovão (onda em volta, náusea), tempestade; furioso com 30% (raios a cada 2 s,
+  tudo 40% mais rápido).
+- **Vitórias**: 3 vitórias (último golpe) dão a **Ambrosia** (qualquer graça, até Hades, pode subir para Zeus; dos Três
+  Grandes só se sobe). Filho de Zeus: cada vitória dá um Selo -> capacete, peitoral, calças, botas ou o Raio Mestre.
+- **Graça de Zeus agachado — Salto do Trovão**: pula alto, no topo mergulha sozinho e no chão solta um raio no meio e um
+  anel de raios (6, ou 10 com a armadura) que joga os monstros longe; sem dano de queda; não acerta outros jogadores. Recarga 20 s.
+- **Raio Mestre**: golpe = corrente em até 3 monstros; usar = arremessa (voa, explode onde bate: quem levou o golpe
+  direto leva tudo, os outros menos pela distância, depois volta para a mão). Dano 2x para filho de Zeus no lugar dele. Recarga 6 s.
+- **Filhote de Águia**: come carne 10x (até carne podre; cresce a cada 2) e vira a Águia de montar (domada, ganha sela);
+  voa e solta garras de raio nos monstros perto.
+- **Supremo de Zeus — Chuva de Raios**: tempestade, anel de 8 raios, voo sem limite enquanto dura (tag `olimpo_voo_livre`),
+  raio nos 2 monstros mais perto a cada segundo.
+
+**Decisões minhas (avisar o usuário, ele pode mudar):** preço = 8 pérolas do End; Vento de Zeus no vazio; a Águia só
+solta em cima de chão; Salto mergulha sozinho no topo; voo sem limite no supremo; templo entre duas torres em (21, 7);
+Ambrosia serve para qualquer graça; Filhote come qualquer carne.
+
+Testes: test_zeus 107 ok; test_poseidon 124; test_hades 73; test_poderes 65; test_armaduras 130; test_montarias 60;
+test_combate 84; test_fisica 22; test_submundo 63; test_cronos 43; test_armas 18; test_equip 30; test_mapa 81; test_mobs 31;
+test_nether 25; test_covis_jogo 163. Validador: 0 erros; avisos novos só do mesmo tipo dos que já existiam.
+Falta antes da 2.3.0: perguntar o que mudar no mini mapa (pedido do usuário: "Só monta depois de fazer tudo").

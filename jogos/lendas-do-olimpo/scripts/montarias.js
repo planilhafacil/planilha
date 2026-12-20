@@ -17,8 +17,10 @@ export const MONTARIAS = {
   'olimpo:grifo': { vel: 0.6, sobe: 0.35, voa: true },
   'olimpo:hipocampo': { vel: 0.75, sobe: 0.4, voa: false },
   'olimpo:ceto_montaria': { vel: 1.1, sobe: 0.45, voa: false },   // a serpente do mar (filhote de Ceto crescido)
+  'olimpo:aguia_montaria': { vel: 1.0, sobe: 0.5, voa: true },     // a Águia de Zeus (filhote de Águia crescido): a mais rápida no ar
 };
 const GARRA = { raio: 4.5, dano: 6, cada: 20, max: 3 }; // ataque do Grifo
+const CHOQUE = { raio: 6, dano: 7, cada: 30, max: 2 }; // garras de raio da Águia
 const ASAS = { recarga: 15, frente: 0.6, cima: 0.5, max: 2.0 }; // bater as Asas de Pégaso
 
 /** estado por jogador: o que monta, há quanto tempo no ar, pulo segurado... */
@@ -72,6 +74,32 @@ function garras(p, m, s, t) {
   }
 }
 
+/** Águia montada: garras de raio nos monstros perto (choque desenhado, sem raio de verdade perto de quem monta). */
+function garrasDeRaio(p, m, s, t) {
+  if (t < s.garra) return;
+  const dim = m.dimension;
+  const alvos = (safe(() => dim.getEntities({ location: m.location, maxDistance: CHOQUE.raio, families: ['monster'] })) ?? [])
+    .filter((e) => e.id !== m.id && e.id !== p.id && !safe(() => e.matches({ families: ['olimpo_aliado'] }))).slice(0, CHOQUE.max);
+  if (!alvos.length) return;
+  s.garra = t + CHOQUE.cada;
+  safe(() => m.playAnimation('animation.olimpo.aguia_montaria.golpe', { blendOutTime: 0.15 }));
+  somMob(m, 'ataque', 0.9);
+  safe(() => dim.playSound('mob.olimpo.zeus.zap', m.location, { volume: 0.8, pitch: 1.3 }));
+  for (const a of alvos) {
+    safe(() => a.applyDamage(CHOQUE.dano, { cause: EntityDamageCause.lightning, damagingEntity: p }));
+    safe(() => a.addEffect('slowness', 20, { amplifier: 1, showParticles: false }));
+    const de = m.location, para = a.location;
+    for (let k = 0; k <= 6; k++) {
+      const f = k / 6;
+      safe(() => dim.spawnParticle('minecraft:electric_spark_particle', { x: de.x + (para.x - de.x) * f + (Math.random() - 0.5) * 0.5, y: de.y + 0.8 + (para.y - de.y) * f + Math.random() * 0.5, z: de.z + (para.z - de.z) * f + (Math.random() - 0.5) * 0.5 }));
+    }
+    // o choque empurra o monstro para longe (com peso: chefões quase não saem do lugar)
+    const dx = para.x - de.x, dz = para.z - de.z, l = Math.hypot(dx, dz) || 1;
+    const peso = safe(() => a.matches({ families: ['olimpo_chefe'] })) ? 0.15 : 1;
+    safe(() => a.applyImpulse({ x: (dx / l) * 0.5 * peso, y: 0.3 * peso, z: (dz / l) * 0.5 * peso }));
+  }
+}
+
 function montado(p, m, s, t) {
   const info = MONTARIAS[m.typeId];
   const pulo = safe(() => p.inputInfo.getButtonState(InputButton.Jump)) === ButtonState.Pressed;
@@ -92,6 +120,7 @@ function montado(p, m, s, t) {
       ajudar(p, m, info, frente, pulo);
     }
     if (m.typeId === 'olimpo:grifo') garras(p, m, s, t);
+    else if (m.typeId === 'olimpo:aguia_montaria') garrasDeRaio(p, m, s, t);
     return;
   }
   // Hipocampo: quem monta respira embaixo d'água

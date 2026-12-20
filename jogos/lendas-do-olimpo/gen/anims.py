@@ -77,6 +77,31 @@ def anims_for(mid, spec, bone_names):
         idle['boca'] = {'scale': [1, 'query.is_charging ? 1.7 : 1', 1]}
     elif k == 'spin':
         idle['root'] = {'rotation': ['query.life_time * 720', 'query.life_time * 300', 0]}
+    elif k == 'aguia':
+        # águia gigante no ar: batida de asa lenta e pesada (a ponta vem atrasada, como pena de verdade), o corpo
+        # sobe e desce com cada batida, as patas recolhidas para trás e o rabo em leque se ajeitando
+        bate = 'math.sin(query.life_time * 150)'
+        idle['right_wing'] = {'rotation': [0, 0, '%s * 32 + 4' % bate]}
+        idle['left_wing'] = {'rotation': [0, 0, '-%s * 32 - 4' % bate]}
+        idle['right_wing2'] = {'rotation': [0, 0, 'math.sin(query.life_time * 150 - 55) * 22']}
+        idle['left_wing2'] = {'rotation': [0, 0, '-math.sin(query.life_time * 150 - 55) * 22']}
+        idle['root'] = {'position': [0, 'math.sin(query.life_time * 150 + 180) * 2.2', 0]}
+        idle['leg_bl'] = {'rotation': [55, 0, 0]}
+        idle['leg_br'] = {'rotation': [55, 0, 0]}
+        idle['tail'] = {'rotation': ['math.sin(query.life_time * 150 + 90) * 5', 'math.sin(query.life_time * 50) * 6', 0]}
+        idle['head'] = {'rotation': ['math.sin(query.life_time * 150 + 200) * -3', 0, 0]}
+        idle['bico'] = {'rotation': ['math.max(0, math.sin(query.life_time * 40)) * 6', 0, 0]}
+        walk['body'] = {'rotation': ['math.min(18, query.modified_move_speed * 40)', 0, 0]}
+    elif k == 'biped_ave':
+        # filhote de águia no chão: anda com as duas patas, cabeça balançando e as asinhas dobradas tremendo
+        walk['leg_bl'] = {'rotation': [cosw(35), 0, 0]}
+        walk['leg_br'] = {'rotation': [cosw(-35), 0, 0]}
+        walk['head'] = {'rotation': [cosw(6, 90), 0, 0]}
+        for lado, sg in (('right', 1), ('left', -1)):
+            idle[lado + '_wing'] = {'rotation': [ASA_DOBRA[0], ASA_DOBRA[1] * sg, '%g + math.sin(query.life_time * 500) * 4' % (ASA_DOBRA[2] * sg)]}
+            idle[lado + '_wing2'] = {'rotation': [0, ASA_DOBRA[3] * sg, ASA_DOBRA[4] * sg]}
+        idle['bico'] = {'rotation': ['math.max(0, math.sin(query.life_time * 90)) * 10', 0, 0]}
+        idle['tail'] = {'rotation': [0, 'math.sin(query.life_time * 200) * 10', 0]}
     elif k == 'serpente_mar':
         # serpente do mar: cada gomo vira um pouco depois do anterior (a onda corre do pescoço até o rabo);
         # nadando, a onda fica bem mais forte. A cabeça fica firme, olhando para frente.
@@ -161,11 +186,27 @@ def anims_for(mid, spec, bone_names):
             # Enrolar (tocada pelo script): o corpo dá uma volta em quem foi pego, aperta e solta
             kf = lambda v: {'0.00': [0, 0, 0], '0.35': [3, v, 0], '1.50': [6, v + 4, 0], '2.65': [3, v, 0], '3.00': [0, 0, 0]}
             out[ns + '.enrolar'] = {'loop': False, 'animation_length': 3.0, 'bones': {'seg%d' % i: {'rotation': kf(36)} for i in range(2, n + 1)}}
+    elif spec.get('senta') and k == 'biped_ave':
+        # filhote de águia sentado: as patas somem embaixo da penugem e o corpo desce até o chão
+        out[ns + '.senta'] = {'loop': True, 'bones': {'root': {'position': [0, -2.6, 0]}, 'leg_bl': {'scale': [1, 0.25, 1]},
+                                                      'leg_br': {'scale': [1, 0.25, 1]}, 'head': {'rotation': [-10, 0, 0]}}}
     elif spec.get('senta'):
         # sentado (bichinho): patas de trás dobradas e o corpo inclinado para trás
         out[ns + '.senta'] = {'loop': True, 'bones': {'root': {'position': [0, -1.5, 0]}, 'body': {'rotation': [-22, 0, 0]},
                                                       'leg_bl': {'rotation': [-68, 0, 0]}, 'leg_br': {'rotation': [-68, 0, 0]},
                                                       'leg_fl': {'rotation': [22, 0, 0]}, 'leg_fr': {'rotation': [22, 0, 0]}}}
+    if k == 'aguia':
+        # tocadas pelo script: agarrar (patas para frente, garras fechando) e a ventania (três batidas fortes)
+        out[ns + '.agarrar'] = {'loop': False, 'animation_length': 0.6, 'bones': {
+            'leg_bl': {'rotation': {'0.00': [0, 0, 0], '0.25': [-100, 0, 0], '0.60': [-80, 0, 0]}},
+            'leg_br': {'rotation': {'0.00': [0, 0, 0], '0.25': [-100, 0, 0], '0.60': [-80, 0, 0]}},
+            'garra_d': {'rotation': {'0.00': [0, 0, 0], '0.35': [40, 0, 0]}}, 'garra_e': {'rotation': {'0.00': [0, 0, 0], '0.35': [40, 0, 0]}}}}
+        bat = lambda a: {'0.00': [0, 0, 0], '0.25': [0, 0, a], '0.45': [0, 0, -a * 0.8], '0.70': [0, 0, a], '0.90': [0, 0, -a * 0.8],
+                         '1.15': [0, 0, a], '1.35': [0, 0, -a * 0.8], '1.60': [0, 0, 0]}
+        out[ns + '.ventania'] = {'loop': False, 'animation_length': 1.6, 'bones': {
+            'right_wing': {'rotation': bat(45)}, 'left_wing': {'rotation': bat(-45)},
+            'right_wing2': {'rotation': bat(30)}, 'left_wing2': {'rotation': bat(-30)},
+            'body': {'rotation': {'0.00': [0, 0, 0], '0.20': [-35, 0, 0], '1.40': [-35, 0, 0], '1.60': [0, 0, 0]}}}}
     if walk:
         out[ns + '.walk'] = {'loop': True, 'anim_time_update': 'query.modified_distance_moved', 'bones': walk}
     if idle:

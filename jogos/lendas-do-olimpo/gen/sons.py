@@ -726,15 +726,97 @@ def poseidon():
     reg(m, 'concha', eco(buzina_concha(1.8, 196, 120), 0.5, 1.8))
 
 
+# ------------------------------------------------------------------ Céu (Etapa 4): Águia de Zeus, filhote, montaria e Zeus
+def trovao(dur=3.2, seed=1, perto=True, peso=1.0):
+    """Trovão: (perto) um estalo seco e rasgado, depois o ronco grave que rola em pancadas e vai sumindo."""
+    n = int(dur * SR)
+    r = np.random.default_rng(seed)
+    partes = []
+    if perto:
+        ne = int(0.35 * SR); te = t_(0.35)[:ne]
+        rasgo = passa(ruido(ne, seed), 700, 11000) * np.exp(-te * 16) * (1 + 0.8 * np.sign(np.sin(2 * np.pi * 37 * te)))
+        partes.append((0, 1.3 * rasgo))
+        partes.append((0, 1.2 * baque(0.5, 48, 2.0, seed + 1)))
+    am = suave(np.abs(ruido(n, seed + 2)), 2600)
+    am = am / (am.max() + 1e-9)
+    am = am ** 1.6
+    ronco = passa(ruido(n, seed + 3), 22, 240) * am * curva([(0, 0), (0.05, 1), (0.35, 0.8), (1, 0)], n)
+    partes.append((0.04 if perto else 0.2, 2.2 * peso * ronco))
+    for i in range(5):   # pancadas soltas do ronco rolando nas nuvens
+        partes.append((r.uniform(0.15, dur * 0.6), r.uniform(0.3, 0.7) * peso * baque(0.6, r.uniform(32, 52), 2.2, seed + 10 + i)))
+    return junta(*partes)
+
+def zap(dur=0.5, seed=1):
+    """Choque elétrico: zumbido de faíscas que estala."""
+    n = int(dur * SR); t = t_(dur)[:n]
+    zz = np.sign(np.sin(2 * np.pi * 120 * t + 3 * np.sin(2 * np.pi * 9 * t))) * 0.4
+    zz = passa(zz + 0.6 * ruido(n, seed), 400, 9000) * curva([(0, 0), (0.05, 1), (0.6, 0.6), (1, 0)], n)
+    return junta((0, zz), (0, 0.8 * faiscas(dur, 18, seed + 1)))
+
+def vendaval(dur=1.4, seed=1):
+    """Ventania de asas gigantes: rajadas de vento que vêm e vão."""
+    n = int(dur * SR)
+    vento = varredura(ruido(n, seed), 180, 900, 0.7) * curva([(0, 0), (0.15, 1), (0.4, 0.6), (0.6, 1), (0.85, 0.7), (1, 0)], n)
+    return junta((0, vento), (0, 0.7 * batida_asa(seed + 1, 0.5, 0.6)), (0.45, 0.7 * batida_asa(seed + 2, 0.5, 0.6)), (0.9, 0.7 * batida_asa(seed + 3, 0.5, 0.6)))
+
+def aguia():
+    m = 'aguia'
+    grito = lambda d, f, sd, **k: grito_aguia(d, f, sd, escala=1.05, **k)
+    reg(m, 'ambient', *[eco(junta((0, grito(1.0, [(0, 1250 + 60 * s), (0.25, 1650), (1, 950)], s)), (0.8, 0.6 * batida_asa(s + 3, 0.5, 0.55))), 0.45, 1.6) for s in (1, 2, 3)])
+    reg(m, 'hurt', *[grito(0.4, [(0, 1700 + 120 * s), (1, 1100)], 10 + s, asp=0.9) for s in (1, 2)])
+    reg(m, 'death', eco(junta((0, grito(2.0, [(0, 1800), (0.2, 1900), (1, 420)], 20)), (1.2, batida_asa(21, 0.5, 0.5)), (1.6, 0.8 * batida_asa(22, 0.5, 0.5)),
+                              (2.1, baque(0.8, 40, 2.0, 23)), (1.0, 0.6 * trovao(2.0, 24, perto=False))), 0.5, 2.0))
+    reg(m, 'step', *[junta((0, 0.9 * batida_asa(30 + s, 0.45, 0.55)), (0.3, 0.6 * batida_asa(32 + s, 0.45, 0.55))) for s in (1, 2)])
+    reg(m, 'grito', eco(junta((0, grito(1.6, [(0, 1100), (0.3, 1900), (0.6, 1700), (1, 1000)], 40, asp=0.7)), (0.6, 0.7 * trovao(2.0, 41, perto=False))), 0.5, 1.8))
+    reg(m, 'asas', *[junta((0, batida_asa(50 + s, 0.55, 0.5)), (0.45, 0.85 * batida_asa(53 + s, 0.55, 0.5))) for s in (1, 2)])
+    reg(m, 'ataque', *[junta((0, grito(0.35, [(0, 1700), (1, 1300)], 60 + s, asp=0.7)), (0.05, sopro(0.4, 600, 3000, seed=62 + s)),
+                             (0.22, 0.7 * tique(64 + s, 1400)), (0.25, 0.6 * baque(0.3, 90, 1.0, 66 + s))) for s in (1, 2)])
+    reg(m, 'ventania', eco(vendaval(1.6, 70), 0.35, 1.2))
+    reg(m, 'rasante', junta((0, sopro(1.0, 300, 2600, seed=80)), (0.1, 0.8 * grito(0.8, [(0, 1300), (0.5, 2000), (1, 1500)], 81))))
+    reg(m, 'penas', *[junta((0, 0.7 * sopro(0.35, 2000, 4500, seed=90 + s)), (0.1, 0.6 * zap(0.3, 92 + s))) for s in (1, 2)])
+
+def filhote_aguia():
+    m = 'filhote_aguia'
+    piu = lambda d, f, s: voz(d, [(0, f), (0.4, f * 1.3), (1, f * 1.05)], ('i', 'i'), 0.1, escala=1.4, sopro=0.08, vibrato=(12, 0.03), seed=s, ataque=0.01, queda=0.4)
+    reg(m, 'ambient', *[junta((0, piu(0.18, 1900 + 100 * s, s)), (0.24, piu(0.16, 2100, s + 3)), (0.45, 0.8 * piu(0.2, 1800, s + 6))) for s in (1, 2, 3)])
+    reg(m, 'hurt', *[voz(0.25, [(0, 2400 + 100 * s), (1, 1600)], ('i', 'e'), 0.3, escala=1.4, seed=20 + s) for s in (1, 2)])
+    reg(m, 'death', voz(0.7, [(0, 2000), (0.3, 2200), (1, 900)], ('i', 'u'), 0.2, escala=1.4, seed=30, queda=0.5))
+    reg(m, 'step', *[0.5 * passo_leve(40 + s, 4000) for s in (1, 2)])
+    reg(m, 'ataque', *[junta((0, piu(0.14, 2300, 50 + s)), (0.08, 0.6 * tique(52 + s, 2200))) for s in (1, 2)])
+    reg(m, 'asas', *[junta((0, 0.6 * batida_asa(60 + s, 0.2, 1.6)), (0.15, 0.5 * batida_asa(62 + s, 0.2, 1.6))) for s in (1, 2)])
+
+def aguia_montaria(): variante('aguia', 'aguia_montaria', 1.12)
+
+def zeus():
+    m = 'zeus'
+    grave = dict(escala=0.62, aspereza=0.35, sub=0.6)
+    reg(m, 'ambient', *[eco(junta((0, voz(1.6, [(0, 82 + 4 * s), (0.5, 94), (1, 72)], ('o', 'a'), sopro=0.18, seed=s, ataque=0.15, queda=0.5, **grave)),
+                                  (0.8, 0.35 * trovao(2.0, 10 + s, perto=False, peso=0.6))), 0.5, 1.8) for s in (1, 2, 3)])
+    reg(m, 'hurt', *[eco(junta((0, voz(0.45, [(0, 140 + 10 * s), (1, 100)], ('a', 'o'), seed=20 + s, **grave)), (0, 0.4 * zap(0.3, 22 + s))), 0.3, 1.0) for s in (1, 2)])
+    reg(m, 'death', eco(junta((0, voz(3.0, [(0, 160), (0.25, 180), (1, 48)], ('a', 'u'), seed=30, queda=1.2, **grave)),
+                              (0.6, trovao(3.5, 31, perto=True, peso=1.3)), (2.0, 0.8 * trovao(3.0, 32, perto=False))), 0.55, 2.6))
+    reg(m, 'step', *[junta((0, baque(0.35, 60, 1.3, seed=40 + s)), (0.02, 0.25 * zap(0.15, 42 + s))) for s in (1, 2)])
+    # risada que vira trovão: "Ha... ha... HA!"
+    reg(m, 'grito', eco(junta((0, silabas([104, 98, 92, 128], 'a', 0.26, 0.1, seed=50, escala=0.62, asp=0.4, sopro_=0.2)), (0.95, trovao(2.6, 51, perto=True))), 0.5, 1.8))
+    reg(m, 'ataque', *[junta((0, voz(0.35, [(0, 125), (1, 95)], ('a', 'o'), seed=60 + s, **grave)), (0.05, sopro(0.45, 300, 2000, seed=62 + s)),
+                             (0.15, 0.5 * zap(0.4, 64 + s))) for s in (1, 2)])
+    reg(m, 'trovao', *[eco(trovao(3.2, 70 + s, perto=True), 0.4, 1.6) for s in (1, 2, 3)])
+    reg(m, 'trovao_longe', *[eco(trovao(3.0, 80 + s, perto=False, peso=0.8), 0.5, 1.8) for s in (1, 2)])
+    reg(m, 'raio', *[junta((0, sopro(0.8, 600, 3200, seed=90 + s)), (0, 0.7 * zap(0.8, 92 + s))) for s in (1, 2)])
+    reg(m, 'choque', *[zap(0.6, 100 + s) for s in (1, 2)])
+    reg(m, 'impacto', *[junta((0, 1.3 * baque(0.9, 38, 2.4, 110 + s)), (0, 0.8 * trovao(2.2, 112 + s, perto=True, peso=0.8))) for s in (1, 2)])
+
+
 TODOS = [hoplita, centauro, aracne, automato, sombra, harpia, feiticeira, tritao, filhote_hidra, minotauro, medusa, hidra, ciclope,
          furia, alma_penada, guerreiro_tartaro, salamandra, satiro, satiro_bruto, satiro_morto, javali, javali_morto,
-         cerbero, cerberinho, cerbero_amigo, hades, cronos, pegaso, grifo, hipocampo, ceto, filhote_ceto, ceto_montaria, poseidon, combate]
-CHEFES = {'minotauro', 'medusa', 'hidra', 'ciclope', 'alma_penada', 'cerbero', 'hades', 'cronos', 'ceto', 'poseidon'}
+         cerbero, cerberinho, cerbero_amigo, hades, cronos, pegaso, grifo, hipocampo, ceto, filhote_ceto, ceto_montaria, poseidon,
+         aguia, filhote_aguia, aguia_montaria, zeus, combate]
+CHEFES = {'minotauro', 'medusa', 'hidra', 'ciclope', 'alma_penada', 'cerbero', 'hades', 'cronos', 'ceto', 'poseidon', 'aguia', 'zeus'}
 
 if __name__ == '__main__':
     out = sys.argv[1]
     so = sys.argv[2:]
-    BASE = {'satiro_bruto': satiro, 'satiro_morto': satiro, 'javali_morto': javali, 'cerbero_amigo': cerbero, 'ceto_montaria': ceto}
+    BASE = {'satiro_bruto': satiro, 'satiro_morto': satiro, 'javali_morto': javali, 'cerbero_amigo': cerbero, 'ceto_montaria': ceto, 'aguia_montaria': aguia}
     feitos = set()
     for f in TODOS:
         if so and f.__name__ not in so: continue

@@ -139,6 +139,13 @@ def anim_golpe(mid, cfg, names):
         b['head'] = {'rotation': _kf((0, (0, 0, 0)), (0.1, (-22, 0, 0)), (0.2, (18, 0, 0)), (0.5, (0, 0, 0)))}
         b['mandibula'] = {'rotation': _kf((0, (0, 0, 0)), (0.1, (38, 0, 0)), (0.2, (-2, 0, 0)), (0.5, (0, 0, 0)))}
         if 'seg1' in names: b['seg1'] = {'rotation': _kf((0, (0, 0, 0)), (0.1, (8, 0, 0)), (0.2, (-6, 0, 0)), (0.5, (0, 0, 0)))}
+    elif tipo == 'garras_ave':
+        # águia: joga as patas para frente com as garras abertas, o corpo empina e o bico bate junto
+        for l in ('leg_bl', 'leg_br'):
+            b[l] = {'rotation': _kf((0, (0, 0, 0)), (0.12, (-115, 0, 0)), (0.3, (-70, 0, 0)), (0.55, (0, 0, 0)))}
+        b['body'] = {'rotation': _kf((0, (0, 0, 0)), (0.12, (-16, 0, 0)), (0.55, (0, 0, 0)))}
+        b['bico'] = {'rotation': _kf((0, (0, 0, 0)), (0.1, (28, 0, 0)), (0.2, (0, 0, 0)))}
+        dur = 0.55
     elif tipo == 'mordida':
         for h in g[1]:
             if h in names: b[h] = {'rotation': _kf((0, (0, 0, 0)), (0.06, (-18, 0, 0)), (0.16, (28, 0, 0)), (0.4, (0, 0, 0)))}
@@ -251,3 +258,12 @@ CFG['filhote_ceto'] = dict(k=0.5, t=1.0, voa=True, bal={}, golpe=('bote',), peda
 CFG['ceto_montaria'] = dict(k=0.3, t=0.5, voa=True, bal={}, pedacos=[])
 CFG['poseidon'] = dict(k=0.5, t=0.4, bal={'manto': 0.6, 'barba': 0.5, 'dress': 0.25, 'cabelo': 0.6}, golpe=('braco', 'right_arm'),
                        pedacos=[['head'], ['body'], ['dress'], ['manto'], ['right_arm'], ['left_arm']])
+
+# Céu (Etapa 4): a Águia de Zeus é enorme (inclina pouco) e ataca com as garras; Zeus balança a capa, a barba e o
+# cabelo; o filhote e a montaria não se desmancham.
+CFG['aguia'] = dict(k=0.3, t=0.4, voa=True, bal={'tail': 0.5, 'nuca': 0.7}, golpe=('garras_ave',),
+                    pedacos=[['head'], ['body'], ['right_wing'], ['left_wing'], ['tail']])
+CFG['filhote_aguia'] = dict(k=0.6, t=1.0, bal={'tail': 0.6}, golpe=('mordida', ['head']), pedacos=[])
+CFG['aguia_montaria'] = dict(k=0.35, t=0.5, voa=True, bal={'tail': 0.8}, golpe=('garras_ave',), pedacos=[])
+CFG['zeus'] = dict(k=0.45, t=0.35, bal={'manto': 0.6, 'barba': 0.5, 'dress': 0.25, 'cabelo': 0.6}, golpe=('braco', 'right_arm'),
+                   pedacos=[['head'], ['body'], ['dress'], ['manto'], ['right_arm'], ['left_arm']])

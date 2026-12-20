@@ -22,6 +22,8 @@ export const KEY_VITORIAS = 'olimpo:vitorias_hades';
 export const KEY_VITORIAS_TOTAL = 'olimpo:vitorias_hades_total';
 /** o Cérbero, guardião do templo, já foi vencido neste mundo (o altar de Hades fica aberto para sempre) */
 export const KEY_CERBERO_VENCIDO = 'olimpo:cerbero_vencido';
+/** alguém já venceu Hades neste mundo (aí Zeus desce no End) */
+export const KEY_HADES_VENCIDO = 'olimpo:hades_vencido';
 export const GUERREIRO = 'olimpo:sombra_guerreiro';
 export const ROMA = 'olimpo:roma_submundo';
 export const SELO = 'olimpo:selo_hades';
@@ -416,6 +418,12 @@ world.afterEvents.entityDie.subscribe((ev) => {
   const id = safe(() => morto.typeId);
   if (id === 'olimpo:cerbero') { cerberoVencido(); return; }
   if (id !== 'olimpo:hades') return;
+  if (!world.getDynamicProperty(KEY_HADES_VENCIDO)) {
+    world.setDynamicProperty(KEY_HADES_VENCIDO, true);
+    system.runTimeout(() => {
+      for (const q of world.getAllPlayers()) q.sendMessage('§5Hades foi vencido pela primeira vez! §fO Submundo se curvou. Agora falta só o rei dos deuses...');
+    }, 100);
+  }
   const k = ev.damageSource.damagingEntity;
   let p;
   if (k && ehJogador(k)) p = k;

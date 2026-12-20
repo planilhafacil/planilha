@@ -59,13 +59,15 @@ function E(p) {
   return s;
 }
 world.afterEvents.playerLeave.subscribe((ev) => { EST.delete(ev.playerId); });
+// saiu do jogo no meio da Chuva de Raios: o voo livre não fica para sempre
+world.afterEvents.playerSpawn.subscribe((ev) => { if (ev.initialSpawn) safe(() => ev.player.removeTag('olimpo_voo_livre')); });
 
 // ------------------------------------------------------------------ barra do poder supremo
 function barra(v, max) { const n = Math.round((v / max) * 10); return '§e' + '▮'.repeat(n) + '§8' + '▮'.repeat(10 - n); }
 /** Carga da barra (0 a 1) — para os testes e para a explicação. */
 export function cargaSupremo(p) { return E(p).carga / CARGA_MAX; }
-export const NOME_SUPREMO = { ares: 'Grito de Guerra', atena: 'Égide Divina', hermes: 'Tempo Lento', artemis: 'Caçada da Lua', apolo: 'Invocar o Sol', hades: 'Escuridão Eterna', poseidon: 'Onda Devastadora' };
-const COR = { ares: '§c', atena: '§7', hermes: '§a', artemis: '§d', apolo: '§6', hades: '§5', poseidon: '§b' };
+export const NOME_SUPREMO = { ares: 'Grito de Guerra', atena: 'Égide Divina', hermes: 'Tempo Lento', artemis: 'Caçada da Lua', apolo: 'Invocar o Sol', hades: 'Escuridão Eterna', poseidon: 'Onda Devastadora', zeus: 'Chuva de Raios' };
+const COR = { ares: '§c', atena: '§7', hermes: '§a', artemis: '§d', apolo: '§6', hades: '§5', poseidon: '§b', zeus: '§e' };
 const RAIO_ESCURIDAO = 32;
 
 system.runInterval(() => {
@@ -235,6 +237,38 @@ INICIO.poseidon = (p, s) => {   // Onda Devastadora
   actionbar(p, '§b§lONDA DEVASTADORA! §r§fO mar engole tudo em volta (os filhos de Poseidon ficam de pé).');
 };
 
+/** tag do voo de Zeus sem gastar energia (durante a Chuva de Raios) */
+export const VOO_LIVRE = 'olimpo_voo_livre';
+/** Raio de verdade em cima de um monstro (não cai perto de outros jogadores que não sejam filhos de Zeus). */
+function raioNoMonstro(p, m, dano) {
+  const dim = p.dimension;
+  const l = m.location;
+  const outros = (safe(() => dim.getPlayers({ location: l, maxDistance: 4 })) ?? []).filter((q) => q.id !== p.id && graca(q) !== 'zeus');
+  if (outros.length) return false;
+  safe(() => dim.spawnEntity('minecraft:lightning_bolt', l));
+  safe(() => m.applyDamage(dano, { cause: EntityDamageCause.lightning, damagingEntity: p }));
+  arremessar(m, add(l, { x: Math.random() - 0.5, y: 0, z: Math.random() - 0.5 }), 0.8, 0.5);
+  return true;
+}
+INICIO.zeus = (p, s) => {   // Chuva de Raios
+  const dim = p.dimension;
+  s.proxRaio = agora() + 10;
+  eff(p, 'fire_resistance', DURACAO + 200, 0, false); eff(p, 'resistance', DURACAO, 1); eff(p, 'strength', DURACAO, 1);
+  safe(() => p.addTag(VOO_LIVRE));   // voa sem gastar energia enquanto durar
+  safe(() => dim.setWeather(WeatherType.Thunder, DURACAO * 3));   // a tempestade vem junto (e na chuva Zeus fica mais forte)
+  sound(dim, 'mob.olimpo.zeus.trovao', p.location, 1.6, 0.8);
+  for (let i = 0; i < 8; i++) {   // um anel de raios abre em volta
+    const a = (i / 8) * Math.PI * 2;
+    const l = add(p.location, { x: Math.cos(a) * 6, y: 0, z: Math.sin(a) * 6 });
+    system.runTimeout(() => {
+      if ((safe(() => dim.getPlayers({ location: l, maxDistance: 3.5 })) ?? []).some((q) => q.id !== p.id && graca(q) !== 'zeus')) return;
+      safe(() => dim.spawnEntity('minecraft:lightning_bolt', l));
+    }, 2 + i * 2);
+  }
+  for (const m of monstros(dim, p.location, 10)) { safe(() => m.applyDamage(6, { cause: EntityDamageCause.lightning, damagingEntity: p })); arremessar(m, p.location, 2.0, 0.6); }
+  actionbar(p, '§e§lCHUVA DE RAIOS! §r§fOs raios caçam os monstros em volta e você voa sem cansar.');
+};
+
 function passoSupremo(p, s, t) {
   const dim = p.dimension;
   switch (s.supremo) {
@@ -261,6 +295,15 @@ function passoSupremo(p, s, t) {
     case 'poseidon':
       if (t >= (s.proxOnda ?? 0)) { s.proxOnda = t + 50; ondaGigante(p, 16, 0.6); sound(p.dimension, 'random.splash', p.location, 1, 0.6); }   // ondas menores a cada 2,5 s
       break;
+    case 'zeus':
+      if (t >= (s.proxRaio ?? 0)) {   // a cada segundo, raios nos 2 monstros mais perto (até 24 blocos)
+        s.proxRaio = t + 20;
+        const perto = monstros(dim, p.location, 24).sort((a, b) => len(sub(a.location, p.location)) - len(sub(b.location, p.location)));
+        let n = 0;
+        for (const m of perto) { if (n >= 2) break; if (raioNoMonstro(p, m, forcaDoLugar(p) ? 10 : 7)) n++; }
+      }
+      if (t % 10 === 0) for (let i = 0; i < 6; i++) { const a = (i / 6) * Math.PI * 2 + t * 0.08; particle(dim, 'minecraft:electric_spark_particle', add(p.location, { x: Math.cos(a) * 1.3, y: 0.3 + (i % 3) * 0.6, z: Math.sin(a) * 1.3 })); }
+      break;
     case 'hades':
       if (t % 20 === 0) {   // quem chega depois também fica cego e fraco
         const resta = Math.max(20, s.supremoAte - t);
@@ -273,6 +316,7 @@ function passoSupremo(p, s, t) {
 function fimSupremo(p, s) {
   const g = s.supremo;
   s.supremo = undefined;
+  if (g === 'zeus') safe(() => p.removeTag(VOO_LIVRE));
   actionbar(p, `${COR[g]}${NOME_SUPREMO[g]} acabou. §7A barra começa a encher de novo.`);
 }
 

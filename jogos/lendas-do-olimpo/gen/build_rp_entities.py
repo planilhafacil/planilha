@@ -7,7 +7,8 @@ from models_submundo import ALL_SUBMUNDO
 from models_cronos import ALL_CRONOS
 from models_montarias import ALL_MONTARIAS
 from models_mar import ALL_MAR
-ALL = {**_BASE, **ALL_NETHER, **ALL_SUBMUNDO, **ALL_CRONOS, **ALL_MONTARIAS, **ALL_MAR}
+from models_ceu import ALL_CEU
+ALL = {**_BASE, **ALL_NETHER, **ALL_SUBMUNDO, **ALL_CRONOS, **ALL_MONTARIAS, **ALL_MAR, **ALL_CEU}
 from anims import anims_for, PRE_MONTARIA
 import fisica
 
@@ -24,6 +25,7 @@ EGG = {
     'cronos': ('#1b2546', '#ffcc33'), 'sombra_guerreiro': ('#2a1f6a', '#6f9fe8'),
     'pegaso': ('#f4f2ec', '#d9b13a'), 'grifo': ('#c8964e', '#f7f2e6'), 'hipocampo': ('#2fa39a', '#6fe0ff'),
     'ceto': ('#14303e', '#ffd23a'), 'filhote_ceto': ('#2f8a9a', '#ffe46a'), 'ceto_montaria': ('#25697a', '#9ffcff'), 'poseidon': ('#1f7f8a', '#d9b13a'),
+    'aguia': ('#e0a81e', '#7ff3ff'), 'filhote_aguia': ('#f7e2a0', '#5fd8ff'), 'aguia_montaria': ('#b87a26', '#fbe6a0'), 'zeus': ('#f6f1e4', '#3a6fd0'),
 }
 
 def write(path, obj):
@@ -71,7 +73,7 @@ def build(rp, only=None):
             anim_map[short] = full
             if short == 'walk': animate.append({'walk': 'query.modified_move_speed' + (' * (1 - variable.asa)' if spec.get('montaria') else '')})
             elif short == 'swell': animate.append('swell')
-            elif short in ('golpe', 'enrolar'): pass  # tocadas pelo script na hora do ataque
+            elif short in ('golpe', 'enrolar', 'agarrar', 'ventania'): pass  # tocadas pelo script na hora do ataque
             elif short == 'senta': animate.append({'senta': 'query.is_sitting'})
             else: animate.append(short)
         if 'head' in names and mid not in ('pedra',):
@@ -104,6 +106,12 @@ def build(rp, only=None):
             rc['controller.render.olimpo.poseidon'] = {
                 'geometry': 'Geometry.default', 'materials': [{'*': 'Material.default'}], 'textures': ['Texture.default'],
                 'part_visibility': [{'*': 'query.is_alive'}, {'tridente': "query.is_alive && !query.property('olimpo:sem_tridente')"}]}
+        if mid == 'zeus':
+            # o Raio Mestre some da mão enquanto voa (arremessado)
+            desc['render_controllers'] = ['controller.render.olimpo.zeus']
+            rc['controller.render.olimpo.zeus'] = {
+                'geometry': 'Geometry.default', 'materials': [{'*': 'Material.default'}], 'textures': ['Texture.default'],
+                'part_visibility': [{'*': 'query.is_alive'}, {'raio': "query.is_alive && !query.property('olimpo:sem_raio')"}]}
         if mid == 'automato':
             desc['render_controllers'] = ['controller.render.olimpo.automato']
             rc['controller.render.olimpo.automato'] = {

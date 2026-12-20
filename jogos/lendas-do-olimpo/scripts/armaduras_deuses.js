@@ -482,12 +482,12 @@ system.runInterval(() => {
     if (segura && temEnergia) {
       const v = safe(() => p.getViewDirection()) ?? { x: 0, y: 0, z: 1 };
       safe(() => p.applyKnockback({ x: v.x * V.vel, z: v.z * V.vel }, v.y * V.vel + 0.06));
-      if (V.energia) s.energia--;
+      if (V.energia && !safe(() => p.hasTag('olimpo_voo_livre'))) s.energia--;   // na Chuva de Raios de Zeus o voo não cansa
       if (t % 2 === 0) particle(p.dimension, V.rastro, add(p.location, { x: -v.x, y: 0.3, z: -v.z }));
       if (t - s.ventoEm >= 12) { s.ventoEm = t; sound(p.dimension, 'mob.olimpo.combate.mergulho', p.location, 0.35, 1.2); }
       if (t - s.barraEm >= 5) {
         s.barraEm = t;
-        actionbar(p, V.energia ? `${V.cor}${V.nome}: ${barra(s.energia, V.energia)}` : `${V.cor}${V.nome}: §fsem limite`);
+        actionbar(p, V.energia && !safe(() => p.hasTag('olimpo_voo_livre')) ? `${V.cor}${V.nome}: ${barra(s.energia, V.energia)}` : `${V.cor}${V.nome}: §fsem limite`);
       }
     } else {
       eff(p, 'slow_falling', 6, 0);   // soltou (ou acabou a energia): plana até o chão
