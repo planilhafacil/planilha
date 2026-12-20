@@ -931,3 +931,25 @@ jogador (tarefa antiga das animações), (4) monstros dos covis. Mostrar prévia
   do `data_jogador.js` do `viewer/armas/dados_jogador.py` e do three.min.js (não vão no repositório).
 - Falta: monstros dos covis (#42), mini mapa (#38), armas dos 5 deuses do sorteio (#26). Montar a 2.3.0 só no fim,
   perguntando antes.
+
+### Parte 4 — chefões dos covis (escolhas do usuário em 20/12; PAUSADO às 16h, voltar a partir das 19h)
+- Escolhas: os 4 chefões + reações "Tonto e furioso" e "Hidra com fogo". Vídeo de prévia antes de colocar no jogo.
+- Hoje: cada um tem só o golpe simples de `gen/fisica.py` (`CFG[...]['golpe']`), tocado por `fisica.golpe()`.
+- Plano (ainda nada escrito): `gen/anims_covis.py` usando `Mov`/`mao()` de `anims_deuses.py` (BASE minotauro
+  right_arm (-40,0,0) machado (60,0,0); ciclope right_arm (-10,0,8) martelo (190,0,-8)); pernas são filhas do corpo
+  (desfazer a inclinação do corpo nelas). Ligar no `build_rp_entities.py` junto com `anims_deuses.anims`.
+  - Combo (2,4 s, toca no `comecarCombo`): golpes em 0,90 / 1,40 / 1,80 s (laço de 2 em 2 ticks: +18, +28, +36).
+  - Minotauro: golpe, combo (diagonal, volta, de cima com as duas mãos), investida 0,8 s (abaixa os chifres, raspa o
+    casco) + carga (laço) + recupera (main.js: preparo 16 ticks, corre até +44), tonto 3,5 s (parede, 70 ticks),
+    tonto_curto 1,5 s (defesa perfeita, 30 ticks), furia.
+  - Medusa: golpe (garra), combo (garra direita, esquerda, giro com chicotada do rabo no 3º), olhar (segura a pose
+    enquanto alguém olha) + olhar_fim, petrificar, furia, tonto_curto.
+  - Hidra: golpe/golpe2/golpe3 (uma cabeça de cada vez, sorteio no fisica.golpe), cuspe (cospe 6 ticks depois),
+    combo (cabeças 2+4, 3+5, todas), nasce4/nasce5 (pescoço cresce, controlador 'olimpo_reacao'), medo (fogo),
+    furia, tonto_curto.
+  - Ciclope: golpe, combo com o martelo (de lado, volta, de cima com as duas mãos), pisao (perna alta, bate em
+    1,20 s = pisarEm +24), investida/carga/recupera (combate.js: preparo 20, 12 passos), arremesso (pega a pedra em
+    0,30 s, solta em 0,75 s: a pedra do jogo é trocada por uma lançada da mão; osso novo `pedra_mao` no braço
+    esquerdo, mostrado pela propriedade `olimpo:pedra_na_mao`, fora dos pedaços), furia, tonto_curto.
+  - Script novo `scripts/movchefes.js` (controlador 'olimpo_acao', guarda o último movimento e até quando);
+    fúria espera o chefão ficar livre; teste novo; prévia em vídeo com `viewer/movimentos/player.html`.
