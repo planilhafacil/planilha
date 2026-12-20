@@ -1317,7 +1317,7 @@ definirChefeOcupado((b) => {
   const s = BOSS.get(b.id);
   if (poseidonOcupado(b)) return true; // Poseidon e a Ceto (poseidon.js)
   if (zeusOcupado(b)) return true; // Zeus e a Águia (zeus.js)
-  return !!s && (!!s.investida || !!s.sopro || !!s.pisarEm || !!s.pulsoEm || !!s.giroEm || !!s.pararEm || s.tontoAte > tick);
+  return !!s && (!!s.investida || !!s.sopro || !!s.pisarEm || !!s.pulsoEm || !!s.giroEm || !!s.pararEm || s.tontoAte > tick || s.sumindoAte > tick);
 });
 
 /** @param {import('@minecraft/server').Entity} b */
@@ -1613,11 +1613,17 @@ function uivar(b) {
 }
 
 // ------------------------------------------------------------------ Hades: lança de almas, pulso de sombras, guerreiros e sumiço
+/** toca um movimento do chefão (animation.olimpo.<nome do bicho>.<nome>) */
+function animar(e, nome, blend = 0.2) {
+  const id = safe(() => e.typeId);
+  if (id) safe(() => e.playAnimation(`animation.olimpo.${id.slice(7)}.${nome}`, { blendOutTime: blend }));
+}
 /** @param {import('@minecraft/server').Entity} b */
 function hades(b) {
   const s = BS(b);
   const dim = b.dimension;
   const furia = !!b.getDynamicProperty('olimpo:furia');
+  if (s.sumindoAte > tick) return; // afundando na sombra (some e aparece do outro lado)
   if (s.pulsoEm) {
     if (tick >= s.pulsoEm) { s.pulsoEm = 0; pulsoDeSombras(b); }
     else for (let i = 0; i < 4; i++) particle(dim, 'minecraft:soul_particle', add(b.location, { x: Math.random() * 3 - 1.5, y: Math.random() * 3, z: Math.random() * 3 - 1.5 }));
@@ -1630,6 +1636,7 @@ function hades(b) {
   if (alvo.d <= 7 && tick >= s.pulso) {
     s.pulso = tick + (furia ? 180 : 260);
     s.pulsoEm = tick + 28;
+    animar(b, 'pulso'); // se encolhe tremendo e explode com os braços abertos no quadro 28
     falar(b, 'pulso', { espera: 300 });
     eff(b, 'slowness', 28, 10);
     for (const q of nearbyPlayers(dim, b.location, 20)) actionbar(q, '§5Hades vai soltar um pulso de sombras! Afaste-se!');
@@ -1646,7 +1653,7 @@ function chamarAlmas(b, n, max) {
   if (quantos <= 0) return;
   falar(b, 'almas', { espera: 300 });
   somMob(b, 'almas', 1.6);
-  golpe(b, false);
+  animar(b, 'almas'); // ergue os dois braços; os guerreiros saem do chão quando as mãos chegam lá em cima
   for (let i = 0; i < quantos; i++) {
     const a = Math.random() * Math.PI * 2;
     const r = 3 + Math.random() * 2;
@@ -1655,15 +1662,20 @@ function chamarAlmas(b, n, max) {
     system.runTimeout(() => {
       const g = safe(() => dim.spawnEntity('olimpo:guerreiro_tartaro', pos));
       if (g) safe(() => g.addTag('olimpo_servo_hades'));
-    }, 10);
+    }, 12);
   }
 }
 
 const PASSA_LANCA = /(air|fire|grass|fern|lantern|chain|torch|carpet|vine|roots|fungus|button|sign)/;
 function lancaDeAlmas(b, p) {
+  // aponta o bidente e empurra com a outra mão: a chama só sai no quadro do empurrão (6 ticks)
+  animar(b, 'lanca');
+  safe(() => b.teleport(b.location, { facingLocation: p.location }));
+  system.runTimeout(() => { if (valid(b) && valid(p)) soltarLanca(b, p); }, 6);
+}
+function soltarLanca(b, p) {
   const dim = b.dimension;
   somMob(b, 'lanca', 1.3);
-  golpe(b, false);
   let pos = add(b.getHeadLocation(), { x: 0, y: -0.4, z: 0 });
   const dir = norm(sub(add(p.location, { x: 0, y: 1, z: 0 }), pos));
   let n = 0;
@@ -1690,7 +1702,6 @@ function lancaDeAlmas(b, p) {
 function pulsoDeSombras(b) {
   const dim = b.dimension;
   somMob(b, 'pulso', 2.0);
-  golpe(b, false);
   for (const r of [2, 4, 6, 8]) {
     for (let a = 0; a < 360; a += 360 / (r * 4)) {
       const t = (a * Math.PI) / 180;
@@ -1705,7 +1716,7 @@ function pulsoDeSombras(b) {
   }
 }
 
-/** some numa nuvem de almas e aparece atrás do jogador */
+/** afunda numa nuvem de almas e sobe do chão atrás do jogador */
 function sumirEAparecer(b, p) {
   const dim = b.dimension;
   const costas = mul(flat(p.getViewDirection()), -3);
@@ -1717,11 +1728,22 @@ function sumirEAparecer(b, p) {
     const cima2 = safe(() => dim.getBlock(add(d, { x: 0, y: 2, z: 0 })));
     const chaoB = safe(() => dim.getBlock(add(d, { x: 0, y: -1, z: 0 })));
     if (!pe || !cima || !cima2 || !chaoB || !pe.isAir || !cima.isAir || !cima2.isAir || chaoB.isAir || chaoB.isLiquid) continue;
-    for (let k = 0; k < 10; k++) particle(dim, 'minecraft:soul_particle', add(b.location, { x: Math.random() - 0.5, y: Math.random() * 3, z: Math.random() - 0.5 }));
+    // afunda girando na sombra (0,8 s) e só então troca de lugar
+    const s = BS(b);
+    s.sumindoAte = tick + 30; // 16 afundando + 14 subindo do chão: nada de poder no meio
+    s.lanca = Math.max(s.lanca ?? 0, tick + 40);
+    animar(b, 'sumir');
     somMob(b, 'teleporte', 1.4);
-    safe(() => b.teleport(d, { facingLocation: p.location }));
-    for (let k = 0; k < 10; k++) particle(dim, 'minecraft:soul_particle', add(d, { x: Math.random() - 0.5, y: Math.random() * 3, z: Math.random() - 0.5 }));
-    falar(b, 'teleporte', { espera: 400 });
+    eff(b, 'slowness', 16, 10);
+    for (let k = 0; k < 10; k++) particle(dim, 'minecraft:soul_particle', add(b.location, { x: Math.random() - 0.5, y: Math.random() * 3, z: Math.random() - 0.5 }));
+    system.runTimeout(() => {
+      if (!valid(b)) return;
+      for (let k = 0; k < 6; k++) particle(dim, 'minecraft:basic_smoke_particle', add(b.location, { x: Math.random() - 0.5, y: Math.random() * 0.5, z: Math.random() - 0.5 }));
+      safe(() => b.teleport(d, { facingLocation: valid(p) ? p.location : d }));
+      animar(b, 'surgir'); // sobe do chão do outro lado
+      for (let k = 0; k < 10; k++) particle(dim, 'minecraft:soul_particle', add(d, { x: Math.random() - 0.5, y: Math.random() * 3, z: Math.random() - 0.5 }));
+      falar(b, 'teleporte', { espera: 400 });
+    }, 16);
     return;
   }
 }

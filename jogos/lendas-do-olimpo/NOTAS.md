@@ -798,7 +798,7 @@ test_combate 84; test_fisica 22; test_submundo 63; test_cronos 43; test_armas 18
 test_nether 25; test_covis_jogo 163. Validador: 0 erros; avisos novos só do mesmo tipo dos que já existiam.
 Falta antes da 2.3.0: perguntar o que mudar no mini mapa (pedido do usuário: "Só monta depois de fazer tudo").
 
-## Realismo das armas e dos movimentos (pedido de 20/12) — EM ANDAMENTO
+## Realismo das armas e dos movimentos (pedido de 20/12) — EM ANDAMENTO (Parte 1 pronta)
 Pedidos: "Cuidado com a física das armas e de como eles pegam elas", "Faz mais realista", "E os movimentos como estão??".
 O usuário escolheu fazer TUDO, nesta ordem: (1) deuses e armas, (2) armas 3D na mão do jogador, (3) movimentos do
 jogador (tarefa antiga das animações), (4) monstros dos covis. Mostrar prévia antes de cada parte.
@@ -813,14 +813,23 @@ jogador (tarefa antiga das animações), (4) monstros dos covis. Mostrar prévia
   1,0/2,3/3,6 s = ondas da chuva), salto (segura), mergulho (segura), pouso, trovao (bate em 0,78 s).
   Poseidon/Hades: golpe (estocada), arremesso, pegar; Poseidon onda (bate em 0,50 s), terremoto (0,45/1,45/2,45 s),
   redemoinho (3,5 s), concha, escudo (5 s); Hades lanca (sai em 0,28 s), almas, pulso (explode em 1,40 s), sumir/surgir.
-- FALTA (scripts): tocar as animações nos poderes e esperar o quadro certo:
-  - zeus.js: arremessarRaio arma 10 ticks antes de soltar (Zeus ocupado); voo com peso (vel.y -= ~0,035/tick, mira
-    compensando); propriedade `olimpo:incl` (inclinação) e `olimpo:tremor` (treme cravado) no raio_voador; volta
-    acelerando; 'pegar' quando faltar ~4,5 blocos; tranco (applyImpulse) ao pegar; corrente +3 ticks; chuva/salto
-    (agachar ~5 ticks antes de subir)/mergulho/pouso/trovão (trovão em 16 ticks).
-  - poseidon.js: mesmo do raio para o tridente (volta com o cabo na frente); onda sai 10 ticks depois; terremoto,
-    redemoinho, concha (tritões ~14 ticks depois), escudo.
-  - main.js (Hades): almas (12 ticks), lança (6 ticks), pulso (28 ticks, já bate), sumir (teleporta em 16 ticks) + surgir.
-  - BP: propriedades `olimpo:incl` e `olimpo:tremor` no raio_voador e no tridente_voador; RP: animação de voo
-    (giro X = incl + tremor; o raio gira devagar, o tridente não gira).
-  - Testes (test_zeus, test_poseidon, test_hades, test.mjs) com os tempos novos; validador; NOTAS; commit.
+- FEITO (scripts, 20/12 à tarde): os poderes tocam as animações e esperam o quadro certo:
+  - zeus.js: `arremessarRaio` arma 10 ticks (`s.armando`, Zeus ocupado, vira para o alvo) e `soltarRaio` solta; o raio
+    voa com peso (`PESO_RAIO` 0,035/tick, mira compensando a queda), aponta para onde vai (`olimpo:incl`), treme cravado
+    (`olimpo:tremor` caindo ×0,72), volta acelerando (até 1,8/tick), Zeus estica o braço ('pegar') a 4,5 blocos e leva
+    um tranco ao pegar (applyImpulse 0,28). Corrente (+3 ticks por elo), chuva, salto (agacha 5 ticks antes de subir),
+    mergulho, pouso e trovão (bate em 16 ticks). O Raio Mestre do jogador também inclina no voo.
+  - poseidon.js: o mesmo para o tridente (freia na água, volta com o cabo na frente, tranco 0,25); onda sai 10 ticks
+    depois (`espera: 5` porque o laço dos chefões do mar roda a cada 2 ticks); terremoto com 3 batidas (9/29/49 ticks);
+    redemoinho; concha (tritões saem 16 ticks depois); escudo.
+  - main.js (Hades): `animar()`; almas (guerreiros em 12 ticks); lança (vira para o alvo, chama sai em 6 ticks:
+    `soltarLanca`); pulso (anim no começo, explode em 28 ticks); sumir (afunda 16 ticks, teleporta, 'surgir';
+    `s.sumindoAte = tick + 30` deixa ele ocupado até subir, senão soltava a lança no mesmo quadro em que reaparecia).
+  - BP: `olimpo:incl` (-90..90) e `olimpo:tremor` (0..20) no raio_voador e no tridente_voador (`VOO` em
+    build_bp_mar.py). RP: `voo` em anims.py (giro X = incl + tremor; o raio gira devagar no Z, o tridente não gira).
+  - Testes: test_zeus 111/111, test_poseidon 128/128, test_hades 73/73, test_submundo 64/64 (o uivo do Cérbero às
+    vezes falha por sorteio — já acontecia antes), todas as outras suítes ok, tsc limpo, validador = v400 (0 erros,
+    178 avisos).
+  - Decisões novas (avisar o usuário, oferecer mudar): os deuses armam 10 ticks (meio segundo) antes da arma sair da
+    mão; trovão de Zeus 16 ticks; Zeus agacha 5 ticks antes do salto; a onda de Poseidon sai 10 ticks depois; tritões
+    16 ticks depois; ao pegar a arma de volta o deus leva um pequeno tranco para trás.

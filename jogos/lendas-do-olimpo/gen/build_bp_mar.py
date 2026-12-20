@@ -20,6 +20,11 @@ def nadador(c, vel, anda=False):
     return c
 
 
+# arma voando: inclinação (a ponta vira para o chão com o peso) e o tremido quando crava
+VOO = {'olimpo:incl': {'type': 'float', 'range': [-90.0, 90.0], 'default': 0.0, 'client_sync': True},
+       'olimpo:tremor': {'type': 'float', 'range': [0.0, 20.0], 'default': 0.0, 'client_sync': True}}
+
+
 def efeito(nome, vida_s, props=None):
     """Entidade só de efeito (o script move e apaga): sem IA, sem gravidade, sem colisão e sem dano.
     O timer é a garantia de que some sozinha se o mundo fechar no meio."""
@@ -86,7 +91,7 @@ def entidades():
     E['filhote_ceto'] = f
     E['ceto_montaria'] = ceto_montaria()
     # efeitos: o tridente arremessado por Poseidon e a bolha
-    E['tridente_voador'] = efeito('tridente_voador', 6)
+    E['tridente_voador'] = efeito('tridente_voador', 6, props=VOO)
     E['bolha'] = efeito('bolha', 12, props={'olimpo:tam': {'type': 'float', 'range': [0.5, 4.0], 'default': 1.0, 'client_sync': True}})
     return E
 

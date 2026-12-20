@@ -4,7 +4,7 @@
 from build_bp import base, hostile, boss, entity, loot_for, walker, itm, pool, item, write, weapon
 import build_bp_submundo
 import build_bp_montarias
-from build_bp_mar import efeito
+from build_bp_mar import efeito, VOO
 
 SEM_RAIO = [{'cause': 'lightning', 'deals_damage': 'no'}, {'cause': 'fire', 'deals_damage': 'no'}, {'cause': 'fire_tick', 'deals_damage': 'no'}]
 
@@ -72,7 +72,7 @@ def entidades():
     E['filhote_aguia'] = f
     E['aguia_montaria'] = aguia_montaria()
     # o Raio Mestre voando (arremessado por Zeus ou por um filho de Zeus)
-    E['raio_voador'] = efeito('raio_voador', 6)
+    E['raio_voador'] = efeito('raio_voador', 6, props=VOO)
     return E
 
 

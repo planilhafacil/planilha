@@ -605,7 +605,7 @@ function estPoseidon(b) {
 /** Poseidon no meio de um poder (o combate novo espera) */
 export function poseidonOcupado(b) {
   const s = PS.get(b.id);
-  if (s) return !!s.redemoinho || !!s.ondaAtiva || !!s.terremoto;
+  if (s) return !!s.redemoinho || !!s.ondaAtiva || !!s.terremoto || !!s.armando;
   return cetoOcupada(b);
 }
 /** Para os testes: o estado do chefão. */
@@ -614,6 +614,18 @@ function mao(b) {
   const v = flat(b.getViewDirection());
   return add(b.location, { x: -v.z * 0.8, y: 2.7, z: v.x * 0.8 });
 }
+/** Toca um movimento do chefão (as animações ficam em gen/anims_deuses.py). */
+function anim(e, nome, blend = 0.2) {
+  const id = safe(() => e.typeId);
+  if (id) safe(() => e.playAnimation(`animation.olimpo.${id.slice(7)}.${nome}`, { blendOutTime: blend }));
+}
+/** Inclinação do tridente voando (a ponta aponta para onde ele vai). */
+function inclinar(e, dir) {
+  const g = Math.max(-89, Math.min(89, (-Math.asin(Math.max(-1, Math.min(1, dir.y))) * 180) / Math.PI));
+  safe(() => e.setProperty('olimpo:incl', Math.round(g * 10) / 10));
+}
+// tridente voando: velocidade (blocos por tick, a água segura), peso (quanto cai por tick) e a volta (acelera)
+const VEL_TRI = 1.3, VEL_TRI_AGUA = 0.95, PESO_TRI = 0.03, VOLTA_TRI = 1.5;
 
 function poseidonPasso(b, t) {
   const s = estPoseidon(b);
@@ -628,6 +640,13 @@ function poseidonPasso(b, t) {
   if (s.redemoinho) { passoRedemoinho(b, s, t); return; }
   if (s.ondaAtiva) { passoOnda(b, s); return; }
   if (s.terremoto) { passoTerremoto(b, s, t); return; }
+  if (s.armando) {
+    // braço armado: vira para o alvo e só solta no fim do movimento
+    const al = s.armando.alvo;
+    if (valid(al) && t % 2 === 0) safe(() => b.teleport(b.location, { facingLocation: al.location, keepVelocity: true }));
+    if (t >= s.armando.ate) soltarTridente(b, s);
+    return;
+  }
   if (chefeEmAtaque(b)) return;
   const alvo = maisPerto(b, 40);
   if (!alvo) return;
@@ -648,7 +667,7 @@ function comecarRedemoinho(b, s) {
   s.redemoinho = { ate: agora() + 70 };
   somMob(b, 'redemoinho', 1.6);
   falar(b, 'redemoinho', { espera: 300 });
-  golpe(b, false);
+  anim(b, 'redemoinho');
   eff(b, 'slowness', 70, 10);
   for (const q of jogadoresPerto(b.dimension, b.location, RAIO_REDEMOINHO + 4)) actionbar(q, '§bRedemoinho! §fNade para longe de Poseidon!');
 }
@@ -680,23 +699,40 @@ function passoRedemoinho(b, s, t) {
 
 // --- Tridente arremessado: voa, acerta e volta para a mão dele
 function arremessarTridente(b, s, p) {
+  // arma o braço como quem joga um dardo (0,5 s); o tridente sai no fim do movimento
+  s.armando = { ate: agora() + 10, alvo: p };
+  anim(b, 'arremesso');
+  eff(b, 'slowness', 12, 10);
+  falar(b, 'tridente', { espera: 400 });
+}
+function soltarTridente(b, s) {
+  const p = s.armando?.alvo;
+  s.armando = null;
   const dim = b.dimension;
-  const de = mao(b);
-  const dir = norm(sub(add(p.location, { x: 0, y: 1, z: 0 }), de));
+  const olhar = safe(() => b.getViewDirection()) ?? { x: 0, y: 0, z: 1 };
+  const peito = valid(p) ? add(p.location, { x: 0, y: 1, z: 0 }) : add(mao(b), mul(olhar, 12));
+  const de = add(mao(b), mul(norm({ x: peito.x - b.location.x, y: 0, z: peito.z - b.location.z }), 0.8));
+  const dir = norm(sub(peito, de));
+  const v0 = naAgua(dim, de) ? VEL_TRI_AGUA : VEL_TRI;
+  // mira um pouco para cima: o tridente é pesado e cai no caminho
+  const vel = mul(dir, v0);
+  vel.y += 0.5 * PESO_TRI * (dist(de, peito) / v0);
   const e = safe(() => dim.spawnEntity(TRIDENTE_VOADOR, de));
   if (!e) return;
   safe(() => b.setProperty('olimpo:sem_tridente', true));
-  golpe(b, false);
   somMob(b, 'tridente', 1.4);
-  falar(b, 'tridente', { espera: 400 });
-  s.tridente = { e, pos: de, dir, fase: 'ida', n: 0, espera: 0, atingidos: new Set() };
+  s.tridente = { e, pos: de, vel, dir: norm(vel), fase: 'ida', n: 0, espera: 0, atingidos: new Set() };
+  inclinar(e, s.tridente.dir);
+  safe(() => e.teleport(de, { facingLocation: add(de, s.tridente.dir), keepVelocity: false }));
 }
-function devolverTridente(b, s) {
+function devolverTridente(b, s, pegou = false) {
   const tr = s.tridente;
   s.tridente = null;
   if (tr && valid(tr.e)) safe(() => tr.e.remove());
   if (valid(b)) {
     safe(() => b.setProperty('olimpo:sem_tridente', false));
+    // o tridente bate na mão com o peso dele: o braço e o corpo vão um pouco para trás
+    if (pegou && tr) safe(() => b.applyImpulse({ x: tr.dir.x * 0.25, y: 0, z: tr.dir.z * 0.25 }));
     sound(b.dimension, 'item.trident.return', b.location, 1, 0.8);
   }
 }
@@ -707,16 +743,20 @@ function passoTridente(b, s) {
   const dim = b.dimension;
   tr.n++;
   if (tr.fase === 'preso') {
-    if (--tr.espera <= 0) { tr.fase = 'volta'; tr.atingidos.clear(); somMob(b, 'tridente', 0.8, 1.3); }
+    // cravado: treme e vai parando
+    tr.tremor = (tr.tremor ?? 12) * 0.74;
+    safe(() => tr.e.setProperty('olimpo:tremor', Math.round(tr.tremor * 10) / 10));
+    if (--tr.espera <= 0) { tr.fase = 'volta'; tr.atingidos.clear(); tr.vv = 0.3; somMob(b, 'tridente', 0.8, 1.3); safe(() => tr.e.setProperty('olimpo:tremor', 0)); }
     return;
   }
   if (tr.fase === 'ida') {
-    const vel = naAgua(dim, tr.pos) ? 0.95 : 1.3;   // a água segura o tridente
+    // a água segura o tridente (mais devagar dentro dela)
+    const freio = naAgua(dim, tr.pos) ? VEL_TRI_AGUA / VEL_TRI : 1;
     for (let k = 0; k < 3; k++) {
-      tr.dir = norm({ x: tr.dir.x, y: tr.dir.y - 0.006, z: tr.dir.z });   // cai um pouquinho com o peso
-      tr.pos = add(tr.pos, mul(tr.dir, vel / 3));
+      tr.pos = add(tr.pos, mul(tr.vel, freio / 3));
       if (solido(dim, tr.pos)) {
-        tr.fase = 'preso'; tr.espera = 10;
+        tr.fase = 'preso'; tr.espera = 10; tr.tremor = 12;
+        safe(() => tr.e.teleport(tr.pos, { facingLocation: add(tr.pos, tr.dir), keepVelocity: false }));
         sound(dim, 'item.trident.hit_ground', tr.pos, 1, 0.8);
         for (let i = 0; i < 5; i++) particle(dim, 'minecraft:basic_smoke_particle', tr.pos);
         break;
@@ -729,17 +769,24 @@ function passoTridente(b, s) {
         eff(q, 'slowness', 40, 1);
         tremor(q, 0.3, 0.4);
         sound(dim, 'item.trident.hit', q.location, 1, 0.8);
-        tr.fase = 'volta'; tr.atingidos.clear();
+        tr.fase = 'volta'; tr.atingidos.clear(); tr.vv = 0.5;
       }
       if (tr.fase !== 'ida') break;
     }
-    if (tr.fase === 'ida' && tr.n > 26) { tr.fase = 'volta'; tr.atingidos.clear(); }
+    if (tr.fase === 'preso') return;
+    // o peso puxa para baixo: a ponta vai virando para o chão
+    tr.vel = { x: tr.vel.x, y: tr.vel.y - PESO_TRI * freio, z: tr.vel.z };
+    tr.dir = norm(tr.vel);
+    if (tr.fase === 'ida' && tr.n > 26) { tr.fase = 'volta'; tr.atingidos.clear(); tr.vv = 0.5; }
   } else {
     const alvo = mao(b);
     const v = sub(alvo, tr.pos);
-    if (len(v) < 1.6) { devolverTridente(b, s); golpe(b, false); return; }
+    // Poseidon estica o braço um pouco antes de o tridente chegar
+    if (!tr.pegando && len(v) < 4.5) { tr.pegando = true; anim(b, 'pegar', 0.15); }
     tr.dir = norm(v);
-    tr.pos = add(tr.pos, mul(tr.dir, Math.min(1.4, len(v))));
+    if (len(v) < 1.6) { devolverTridente(b, s, true); return; }
+    tr.vv = Math.min(VOLTA_TRI, (tr.vv ?? 0.5) + 0.25);   // sai da pedra devagar e vai acelerando
+    tr.pos = add(tr.pos, mul(tr.dir, Math.min(tr.vv, len(v))));
     for (const q of jogadoresPerto(dim, tr.pos, 1.3)) {   // na volta também machuca quem estiver no caminho
       if (tr.atingidos.has(q.id)) continue;
       tr.atingidos.add(q.id);
@@ -748,24 +795,36 @@ function passoTridente(b, s) {
     }
     if (tr.n > 90) { devolverTridente(b, s); return; }
   }
-  safe(() => tr.e.teleport(tr.pos, { facingLocation: add(tr.pos, tr.dir), keepVelocity: false }));
+  // na ida a ponta vai na frente; na volta vem o cabo na frente (a ponta continua para fora, pronta na mão)
+  const frente = tr.fase === 'volta' ? mul(tr.dir, -1) : tr.dir;
+  safe(() => tr.e.teleport(tr.pos, { facingLocation: add(tr.pos, frente), keepVelocity: false }));
+  inclinar(tr.e, frente);
   agua(dim, tr.pos);
 }
 
 // --- Onda de choque: um anel de água que se espalha pelo chão (pule ou nade por cima!)
 function comecarOnda(b, s) {
   const dim = b.dimension;
-  s.ondaAtiva = { r: 0.5, centro: { ...b.location }, atingidos: new Set() };
-  golpe(b, false);
-  somMob(b, 'onda', 1.6);
+  // ergue o tridente com as duas mãos; a onda só sai quando o cabo bate no chão
+  // (10 ticks = 5 passos, porque o laço dos chefões roda a cada 2 ticks)
+  s.ondaAtiva = { r: 0.5, centro: { ...b.location }, atingidos: new Set(), espera: 5 };
+  anim(b, 'onda');
+  eff(b, 'slowness', 14, 10);
   falar(b, 'onda', { espera: 300 });
-  tremorEm(dim, b.location, 22, 0.4, 0.6);
-  for (let i = 0; i < 12; i++) particle(dim, 'minecraft:water_splash_particle', add(b.location, { x: aleat(-1, 1), y: 0.2, z: aleat(-1, 1) }));
   for (const q of jogadoresPerto(dim, b.location, 16)) actionbar(q, '§bOnda de choque! §fPule (ou nade para cima) para passar por cima!');
 }
 function passoOnda(b, s) {
   const o = s.ondaAtiva;
   const dim = b.dimension;
+  if (o.espera > 0) {
+    if (--o.espera > 0) return;
+    // a batida no chão
+    o.centro = { ...b.location };
+    somMob(b, 'onda', 1.6);
+    tremorEm(dim, b.location, 22, 0.4, 0.6);
+    for (let i = 0; i < 12; i++) particle(dim, 'minecraft:water_splash_particle', add(b.location, { x: aleat(-1, 1), y: 0.2, z: aleat(-1, 1) }));
+    return;
+  }
   o.r += 1.5;
   if (o.r > 15) { s.ondaAtiva = null; return; }
   const n = Math.max(10, Math.round(o.r * 4));
@@ -794,8 +853,18 @@ function comecarTerremoto(b, s) {
   const quedas = [];
   somMob(b, 'terremoto', 1.8);
   falar(b, 'terremoto', { espera: 400 });
-  golpe(b, false);
+  anim(b, 'terremoto');
   for (const q of todosPerto(dim, b.location, 32)) tremor(q, 0.45, 3);
+  // as três batidas do cabo no chão (no mesmo quadro do movimento)
+  for (const em of [9, 29, 49]) {
+    system.runTimeout(() => {
+      if (!valid(b)) return;
+      const l = b.location;
+      sound(dim, 'random.explode', l, 0.4, 0.5);
+      for (let i = 0; i < 8; i++) particle(dim, 'minecraft:falling_dust_gravel_particle', add(l, { x: aleat(-1.5, 1.5), y: 0.2, z: aleat(-1.5, 1.5) }));
+      tremorEm(dim, l, 24, 0.5, 0.4);
+    }, em);
+  }
   let i = 0;
   for (const q of jogadoresPerto(dim, b.location, 24).slice(0, 4)) {
     actionbar(q, '§bTerremoto! §fCuidado com as pedras que caem!');
@@ -837,7 +906,8 @@ function chamarTritoes(b) {
   const ja = (safe(() => dim.getEntities({ tags: [SERVO], location: b.location, maxDistance: 40 })) ?? []).length;
   const n = Math.min(2, 4 - ja);
   if (n <= 0) return;
-  somMob(b, 'concha', 1.6);
+  anim(b, 'concha');
+  system.runTimeout(() => { if (valid(b)) somMob(b, 'concha', 1.6); }, 7);   // o som sai quando a concha chega na boca
   falar(b, 'tritoes', { espera: 400 });
   for (let i = 0; i < n; i++) {
     const a = Math.random() * Math.PI * 2;
@@ -849,7 +919,7 @@ function chamarTritoes(b) {
       safe(() => g.addTag(SERVO));
       safe(() => g.applyImpulse({ x: 0, y: 0.45, z: 0 }));   // sai do fundo com tranco
       sound(dim, 'random.splash', pos, 0.8, 0.8);
-    }, 10);
+    }, 16);
   }
 }
 
@@ -864,6 +934,7 @@ function escudoDeBolhas(b, s) {
   const e = safe(() => dim.spawnEntity(BOLHA, b.location));
   if (e) { safe(() => e.setProperty('olimpo:tam', 3.8)); s.bolha = e; }
   somMob(b, 'escudo', 1.6);
+  anim(b, 'escudo');
   falar(b, 'escudo', { forcar: true });
   for (const q of jogadoresPerto(dim, b.location, 24)) actionbar(q, '§bEscudo de bolhas! §fOs golpes escorregam por 5 s...');
 }

@@ -215,7 +215,7 @@ def raio_voador():
     m.bone('root', [0, 0, 0])
     g = m.bone('giro', [0, 8, 0], 'root')
     keraunos(g, 0, 8, 0, 14, eixo='z')
-    return m, {'gira': {'giro': ('z', 900)}}
+    return m, {'voo': 200}   # aponta para onde vai e gira devagar; treme quando crava
 
 
 ALL_CEU = {'aguia': aguia_zeus, 'filhote_aguia': filhote_aguia, 'aguia_montaria': aguia_montaria, 'zeus': zeus, 'raio_voador': raio_voador}

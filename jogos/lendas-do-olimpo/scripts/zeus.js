@@ -803,11 +803,23 @@ function estZeus(b) {
 /** Zeus no meio de um poder (o combate novo espera) */
 export function zeusOcupado(b) {
   const s = ZS.get(b.id);
-  if (s) return !!s.salto || !!s.trovao || !!s.pouso;
+  if (s) return !!s.salto || !!s.trovao || !!s.pouso || !!s.armando;
   return aguiaOcupada(b);
 }
 /** Para os testes: o estado do chefão. */
 export function estadoZeus(b) { return ZS.get(b.id); }
+/** Toca um movimento do chefão (as animações ficam em gen/anims_deuses.py). */
+function anim(e, nome, blend = 0.2) {
+  const id = safe(() => e.typeId);
+  if (id) safe(() => e.playAnimation(`animation.olimpo.${id.slice(7)}.${nome}`, { blendOutTime: blend }));
+}
+/** Inclinação da arma voando (o modelo aponta para onde ela vai) e o tremido quando crava. */
+function inclinar(e, dir) {
+  const g = Math.max(-89, Math.min(89, (-Math.asin(Math.max(-1, Math.min(1, dir.y))) * 180) / Math.PI));
+  safe(() => e.setProperty('olimpo:incl', Math.round(g * 10) / 10));
+}
+// Raio Mestre de Zeus voando: velocidade (blocos por tick), peso (quanto cai por tick) e a volta (acelera)
+const VEL_RAIO = 1.5, PESO_RAIO = 0.035, VOLTA_RAIO = 1.8;
 function mao(b) {
   const v = flat(b.getViewDirection());
   return add(b.location, { x: -v.z * 0.9, y: 3.1, z: v.x * 0.9 });
@@ -821,6 +833,13 @@ function zeusPasso(b, t) {
   if (s.pouso) { passoPouso(b, s, t); return; }
   if (s.salto) { passoSalto(b, s, t); return; }
   if (s.trovao) { if (t >= s.trovao.em) trovao(b, s); else if (t % 2 === 0) choqueEm(dim, add(b.location, { x: 0, y: 1, z: 0 }), 4); return; }
+  if (s.armando) {
+    // braço armado: vira para o alvo e só solta no fim do movimento
+    const al = s.armando.alvo;
+    if (valid(al) && t % 2 === 0) safe(() => b.teleport(b.location, { facingLocation: al.location, keepVelocity: true }));
+    if (t >= s.armando.ate) soltarRaio(b, s);
+    return;
+  }
   if (t % 2 !== 0) return;
   // a tempestade em volta da luta (raios longe de todo mundo, só para assustar)
   if (t >= s.tempEm) {
@@ -879,7 +898,7 @@ function chuvaDeRaios(b, s) {
   const t = agora();
   somZeus(dim, 'trovao', b.location, 1.6, 0.9);
   falar(b, 'chuva', { espera: 300 });
-  golpe(b, false);
+  anim(b, 'chuva');
   const alvos = jogadoresPerto(dim, b.location, 30).slice(0, 4);
   for (const q of alvos) actionbar(q, '§eChuva de raios! §fSaia dos círculos de faíscas!');
   for (let onda = 0; onda < 3; onda++) {
@@ -897,23 +916,40 @@ function chuvaDeRaios(b, s) {
 
 // --- Raio Mestre arremessado: voa, explode em trovão onde acertar e volta para a mão dele
 function arremessarRaio(b, s, p) {
+  // arma o braço (0,5 s): inclina para trás, mira com a outra mão; o raio sai no fim do movimento
+  s.armando = { ate: agora() + 10, alvo: p };
+  anim(b, 'arremesso');
+  eff(b, 'slowness', 12, 10);
+  somZeus(b.dimension, 'choque', mao(b), 0.8, 1.3);
+  falar(b, 'raio', { espera: 400 });
+}
+function soltarRaio(b, s) {
+  const p = s.armando?.alvo;
+  s.armando = null;
   const dim = b.dimension;
-  const de = mao(b);
-  const dir = norm(sub(add(p.location, { x: 0, y: 1, z: 0 }), de));
+  const olhar = safe(() => b.getViewDirection()) ?? { x: 0, y: 0, z: 1 };
+  const peito = valid(p) ? add(p.location, { x: 0, y: 1, z: 0 }) : add(mao(b), mul(olhar, 12));
+  const de = add(mao(b), mul(norm({ x: peito.x - b.location.x, y: 0, z: peito.z - b.location.z }), 0.8));
+  const dir = norm(sub(peito, de));
+  // mira um pouco para cima: o raio tem peso e cai no caminho
+  const vel = mul(dir, VEL_RAIO);
+  vel.y += 0.5 * PESO_RAIO * (dist(de, peito) / VEL_RAIO);
   const e = safe(() => dim.spawnEntity(RAIO_VOADOR, de));
   if (!e) return;
   safe(() => b.setProperty('olimpo:sem_raio', true));
-  golpe(b, false);
   somZeus(dim, 'raio', de, 1.4, 1);
-  falar(b, 'raio', { espera: 400 });
-  s.raio = { e, pos: de, dir, fase: 'ida', n: 0, espera: 0, atingidos: new Set() };
+  s.raio = { e, pos: de, vel, dir: norm(vel), fase: 'ida', n: 0, espera: 0, atingidos: new Set() };
+  inclinar(e, s.raio.dir);
+  safe(() => e.teleport(de, { facingLocation: add(de, s.raio.dir), keepVelocity: false }));
 }
-function devolverRaio(b, s) {
+function devolverRaio(b, s, pegou = false) {
   const r = s.raio;
   s.raio = null;
   if (r && valid(r.e)) safe(() => r.e.remove());
   if (valid(b)) {
     safe(() => b.setProperty('olimpo:sem_raio', false));
+    // o raio bate na mão com força: o braço e o corpo vão um pouco para trás
+    if (pegou && r) safe(() => b.applyImpulse({ x: r.dir.x * 0.28, y: 0, z: r.dir.z * 0.28 }));
     somZeus(b.dimension, 'zap', b.location, 1, 0.8);
     choqueEm(b.dimension, mao(b), 5);
   }
@@ -936,15 +972,19 @@ function passoRaioZeus(b, s) {
   const dim = b.dimension;
   r.n++;
   if (r.fase === 'preso') {
-    if (--r.espera <= 0) { r.fase = 'volta'; r.atingidos.clear(); }
+    // cravado: treme e vai parando
+    r.tremor = (r.tremor ?? 10) * 0.72;
+    safe(() => r.e.setProperty('olimpo:tremor', Math.round(r.tremor * 10) / 10));
+    if (--r.espera <= 0) { r.fase = 'volta'; r.atingidos.clear(); r.vv = 0.35; safe(() => r.e.setProperty('olimpo:tremor', 0)); }
     return;
   }
   if (r.fase === 'ida') {
     for (let k = 0; k < 3; k++) {
-      r.pos = add(r.pos, mul(r.dir, 0.5));
+      r.pos = add(r.pos, mul(r.vel, 1 / 3));
       if (solido(dim, r.pos)) {
-        r.fase = 'preso'; r.espera = 8;
+        r.fase = 'preso'; r.espera = 8; r.tremor = 10;
         explodirRaio(b, r.pos);
+        safe(() => r.e.teleport(r.pos, { facingLocation: add(r.pos, r.dir), keepVelocity: false }));
         break;
       }
       for (const q of jogadoresPerto(dim, r.pos, 1.5)) {
@@ -954,17 +994,24 @@ function passoRaioZeus(b, s) {
         empurrar(q, r.dir, 1.6, 0.4);
         eff(q, 'slowness', 30, 1);
         explodirRaio(b, { ...q.location });
-        r.fase = 'volta'; r.atingidos.clear();
+        r.fase = 'volta'; r.atingidos.clear(); r.vv = 0.6;
       }
       if (r.fase !== 'ida') break;
     }
-    if (r.fase === 'ida' && r.n > 22) { r.fase = 'volta'; r.atingidos.clear(); }
+    if (r.fase === 'preso') return;
+    // o peso puxa para baixo: a ponta vai virando para o chão
+    r.vel = { x: r.vel.x, y: r.vel.y - PESO_RAIO, z: r.vel.z };
+    r.dir = norm(r.vel);
+    if (r.fase === 'ida' && r.n > 22) { r.fase = 'volta'; r.atingidos.clear(); r.vv = 0.6; }
   } else {
     const alvo = mao(b);
     const v = sub(alvo, r.pos);
-    if (len(v) < 1.6) { devolverRaio(b, s); golpe(b, false); return; }
+    // Zeus estica o braço um pouco antes de o raio chegar
+    if (!r.pegando && len(v) < 4.5) { r.pegando = true; anim(b, 'pegar', 0.15); }
     r.dir = norm(v);
-    r.pos = add(r.pos, mul(r.dir, Math.min(1.6, len(v))));
+    if (len(v) < 1.6) { devolverRaio(b, s, true); return; }
+    r.vv = Math.min(VOLTA_RAIO, (r.vv ?? 0.6) + 0.3);   // sai do chão devagar e vai acelerando
+    r.pos = add(r.pos, mul(r.dir, Math.min(r.vv, len(v))));
     for (const q of jogadoresPerto(dim, r.pos, 1.3)) {   // na volta também machuca quem estiver no caminho
       if (r.atingidos.has(q.id)) continue;
       r.atingidos.add(q.id);
@@ -975,6 +1022,7 @@ function passoRaioZeus(b, s) {
     if (r.n > 90) { devolverRaio(b, s); return; }
   }
   safe(() => r.e.teleport(r.pos, { facingLocation: add(r.pos, r.dir), keepVelocity: false }));
+  inclinar(r.e, r.dir);
   particle(dim, 'minecraft:electric_spark_particle', r.pos);
 }
 
@@ -982,7 +1030,7 @@ function passoRaioZeus(b, s) {
 const DANO_CORRENTE = [7, 5, 3, 2];
 function correnteDeRaios(b, p) {
   const dim = b.dimension;
-  golpe(b, false);
+  anim(b, 'corrente');
   somZeus(dim, 'choque', b.location, 1.4, 1);
   falar(b, 'corrente', { espera: 400 });
   const atingidos = new Set();
@@ -1002,7 +1050,7 @@ function correnteDeRaios(b, p) {
       choqueEm(dim, a.location, 6);
       somZeus(dim, 'zap', a.location, 1, 1 + i * 0.1);
       if (ehJogador(a)) tremor(a, 0.3, 0.3);
-    }, i * 3);
+    }, 3 + i * 3);
     de = para;
     // próximo: outro jogador (ou um bicho domado) a até 8 blocos
     let prox, md = 8;
@@ -1019,8 +1067,8 @@ function correnteDeRaios(b, p) {
 // --- Salto: sobe, paira em cima de quem ele quer esmagar (anel de aviso no chão) e cai com tudo
 function comecarSalto(b, s, p) {
   const l = b.location;
-  s.salto = { fase: 'sobe', alvo: p, mira: { ...p.location }, pico: l.y + 9, ate: agora() + 120 };
-  golpe(b, false);
+  s.salto = { fase: 'agacha', ateFase: agora() + 5, alvo: p, mira: { ...p.location }, pico: l.y + 9, ate: agora() + 125 };
+  anim(b, 'salto');
   somZeus(b.dimension, 'trovao', l, 1.2, 1.2);
   falar(b, 'salto', { espera: 300 });
   for (let i = 0; i < 10; i++) particle(b.dimension, 'minecraft:basic_smoke_particle', add(l, { x: aleat(-1.5, 1.5), y: 0.1, z: aleat(-1.5, 1.5) }));
@@ -1031,6 +1079,11 @@ function passoSalto(b, s, t) {
   const dim = b.dimension;
   const l = b.location;
   if (t >= sa.ate) { s.salto = null; return; }
+  if (sa.fase === 'agacha') {
+    // agachado pegando impulso (o chão racha embaixo dele)
+    if (t >= sa.ateFase) sa.fase = 'sobe';
+    return;
+  }
   if (sa.fase === 'sobe') {
     if (valid(sa.alvo)) sa.mira = { ...sa.alvo.location };
     const h = sub({ x: sa.mira.x, y: l.y, z: sa.mira.z }, l);
@@ -1047,7 +1100,7 @@ function passoSalto(b, s, t) {
     const chao = chaoEmbaixo(dim, sobre, 40);
     if (chao !== undefined && t % 2 === 0) { anelAviso(dim, { x: sobre.x, y: chao, z: sobre.z }, 7, 20); anelAviso(dim, { x: sobre.x, y: chao, z: sobre.z }, 3.5, 10); }
     if (t % 4 === 0) for (const q of jogadoresPerto(dim, sobre, 20)) actionbar(q, '§eZeus vai cair aí! §fSaia do círculo!');
-    if (t >= sa.ateFase) { sa.fase = 'desce'; sa.chao = chao; }
+    if (t >= sa.ateFase) { sa.fase = 'desce'; sa.chao = chao; anim(b, 'mergulho', 0.1); }
     return;
   }
   // desce com tudo
@@ -1057,6 +1110,7 @@ function passoSalto(b, s, t) {
     const pouso = chao !== undefined ? { x: l.x, y: chao, z: l.z } : l;
     safe(() => b.teleport(pouso, { keepVelocity: false }));
     s.salto = null;
+    anim(b, 'pouso', 0.1);
     impactoDeZeus(b, pouso, 7, 10);
     return;
   }
@@ -1092,8 +1146,10 @@ function impactoDeZeus(b, l, raioArea, dano) {
 function passoPouso(b, s, t) {
   const po = s.pouso;
   if (t < po.desde + 3) return;
+  if (!po.anim) { po.anim = true; anim(b, 'mergulho', 0.1); }
   if (safe(() => b.isOnGround) || t >= po.ate) {
     s.pouso = null;
+    anim(b, 'pouso', 0.1);
     impactoDeZeus(b, { ...b.location }, 6, 6);
     falar(b, 'chegada', { forcar: true });
   } else if (t % 2 === 0) particle(b.dimension, 'minecraft:electric_spark_particle', add(b.location, { x: aleat(-1, 1), y: aleat(0, 3), z: aleat(-1, 1) }));
@@ -1101,9 +1157,9 @@ function passoPouso(b, s, t) {
 
 // --- Trovão: junta as mãos (aviso) e o estrondo joga todo mundo longe
 function prepararTrovao(b, s) {
-  s.trovao = { em: agora() + 14 };
-  golpe(b, false);
-  eff(b, 'slowness', 14, 10);
+  s.trovao = { em: agora() + 16 };
+  anim(b, 'trovao');
+  eff(b, 'slowness', 16, 10);
   somZeus(b.dimension, 'choque', b.location, 1, 0.7);
   falar(b, 'trovao', { espera: 300 });
   for (const q of jogadoresPerto(b.dimension, b.location, 12)) actionbar(q, '§eZeus vai soltar um trovão! §fAfaste-se!');
@@ -1600,6 +1656,7 @@ export function arremessarRaioMestre(p) {
   const de = add(p.getHeadLocation(), mul(dir, 1.2));
   const e = safe(() => dim.spawnEntity(RAIO_VOADOR, de));
   VOANDO.set(p.id, { p, e, pos: de, dir, fase: 'ida', n: 0, forte: forcaDoLugar(p) });
+  inclinar(e, dir);
   somZeus(dim, 'raio', de, 1, 1.2);
   tremor(p, 0.15, 0.2);
   return true;
@@ -1659,6 +1716,7 @@ function passoRaiosMestres() {
       v.pos = add(v.pos, mul(v.dir, Math.min(1.8, len(d))));
     }
     if (valid(v.e)) safe(() => v.e.teleport(v.pos, { facingLocation: add(v.pos, v.dir), keepVelocity: false }));
+    inclinar(v.e, v.dir);   // a ponta aponta para onde ele vai (para cima, para baixo ou de volta para você)
     particle(dim, 'minecraft:electric_spark_particle', v.pos);
   }
 }

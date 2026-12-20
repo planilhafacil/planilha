@@ -208,7 +208,7 @@ def tridente_voador():
         g.add([x, 7.1, -20 - comp], [1.8, 1.8, comp], '#f0d060', 'metal', decor={'north': [(0, 0, 1, 1, '#fffbe0')]})
     g.add([-1.4, 6.6, -19.6], [2.8, 2.8, 2.2], AQUA, 'glow')
     g.add([-1, 7, 21], [2, 2, 2], AQUA, 'glow')
-    return m, {'gira': {'giro': ('z', 480)}}
+    return m, {'voo': 0}   # voa de ponta, sem girar (aponta para onde vai; treme quando crava)
 
 
 # ------------------------------------------------------------------ bolha (Prisão de Água e escudo de Poseidon)

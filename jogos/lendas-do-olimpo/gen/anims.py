@@ -162,6 +162,10 @@ def anims_for(mid, spec, bone_names):
             idle[cb] = {'rotation': ['math.sin(query.life_time * 130 + %d) * 7' % (i * 120), 'math.sin(query.life_time * 45 + %d) * 12 * %d' % (i * 90, sg), 0]}
     if spec.get('chama'):
         idle[spec['chama']] = {'scale': ['1 + math.sin(query.life_time * 900) * 0.08', '1 + math.sin(query.life_time * 700 + 40) * 0.15', '1 + math.sin(query.life_time * 900) * 0.08']}
+    if 'voo' in spec:
+        # arma voando: inclina com o peso (propriedade olimpo:incl), treme cravada (olimpo:tremor) e gira devagar
+        idle['giro'] = {'rotation': ["query.property('olimpo:incl') + math.sin(query.life_time * 4000) * query.property('olimpo:tremor')", 0,
+                                     'query.life_time * %g' % spec['voo'] if spec['voo'] else 0]}
     if spec.get('gira'):
         # partes que giram sem parar (o anel de relógio do Cronos): eixo e graus por segundo
         for osso, (eixo, vel) in spec['gira'].items():

@@ -254,10 +254,17 @@ const novoZeus = async (x = 100.5, zz = 100.5) => {
   s.raioEm = 0;
   let i = LOG.length;
   await espera(3);
-  t(!!s.raio && desde(i).some((l) => l[0] === 'prop' && l[1] === 'olimpo:zeus' && l[2] === 'olimpo:sem_raio' && l[3] === true) && vivos('olimpo:raio_voador').length === 1, 'Zeus arremessa o Raio Mestre (some da mão dele)');
+  t(!!s.armando && !s.raio && Z.zeusOcupado(z) && desde(i).some((l) => l[0] === 'anim' && /zeus\.arremesso$/.test(l[2])), 'Zeus arma o braço primeiro (movimento de arremesso, o raio ainda na mão)');
+  await espera(10);
+  t(!!s.raio && desde(i).some((l) => l[0] === 'prop' && l[1] === 'olimpo:zeus' && l[2] === 'olimpo:sem_raio' && l[3] === true) && vivos('olimpo:raio_voador').length === 1, 'no fim do movimento ele solta o Raio Mestre (some da mão dele)');
+  {
+    const inc = desde(i).filter((l) => l[0] === 'prop' && l[1] === 'olimpo:raio_voador' && l[2] === 'olimpo:incl').map((l) => l[3]);
+    t(inc.length >= 2 && inc[inc.length - 1] > inc[0], 'o raio voa com peso: a ponta vai virando para baixo', JSON.stringify(inc));
+  }
   await espera(40);
   t(danoEm(i, 'minecraft:player', 'projectile').some((l) => l[2] === 6) && raios(i).length >= 1, 'o raio acerta o jogador e explode em trovão');
   t(!s.raio && !vivos('olimpo:raio_voador').length && desde(i).some((l) => l[0] === 'prop' && l[2] === 'olimpo:sem_raio' && l[3] === false), 'o raio volta para a mão dele');
+  t(desde(i).some((l) => l[0] === 'anim' && /zeus\.pegar$/.test(l[2])) && desde(i).some((l) => l[0] === 'impulso' && l[1] === 'olimpo:zeus'), 'ele estica o braço, pega o raio e o tranco empurra ele para trás');
   // Corrente de raios (pula para o outro jogador)
   ({ z, s } = await novoZeus());
   p.location = { x: 100.5, y: 65, z: 110.5 };
@@ -282,7 +289,9 @@ const novoZeus = async (x = 100.5, zz = 100.5) => {
   p.location = { x: 100.5, y: 65, z: 115.5 };
   s.saltoEm = 0;
   i = LOG.length;
-  await espera(10);
+  await espera(3);
+  t(!!s.salto && s.salto.fase === 'agacha' && desde(i).some((l) => l[0] === 'anim' && /zeus\.salto$/.test(l[2])), 'salto: primeiro agacha para pegar impulso');
+  await espera(12);
   t(!!s.salto && z.location.y > 70, 'salto: Zeus sobe bem alto', String(z.location.y));
   let pairou;
   for (let k = 0; k < 30 && s.salto; k++) { await espera(1); if (s.salto && s.salto.fase === 'paira') pairou = { ...z.location }; }

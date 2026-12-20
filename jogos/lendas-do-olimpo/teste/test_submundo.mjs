@@ -130,8 +130,13 @@ ha.location = { x: 0.5, y: 65, z: 40 };
 p.view = { x: 0, y: 0, z: 1 };
 await espera(500);
 l = pega(() => true);
-const tp = l.find((x) => x[0] === 'tp' && x[1] === 'olimpo:hades');
+// (ele também vira de frente para o jogador antes da lança: esse giro fica no mesmo lugar e não conta)
+const tp = l.find((x) => x[0] === 'tp' && x[1] === 'olimpo:hades' && Math.abs(x[4] - 40) > 2);
+console.log('DBG2', JSON.stringify(tp), JSON.stringify(p.location));
 confere('some e aparece atrás do jogador', !!tp && tp[4] < p.location.z, JSON.stringify(tp));
+const iSome = l.findIndex((x) => x[0] === 'anim' && /hades\.sumir$/.test(x[2]));
+confere('primeiro afunda na sombra, depois sobe do chão do outro lado', iSome >= 0 && iSome < l.indexOf(tp) &&
+  l.findIndex((x) => x[0] === 'anim' && /hades\.surgir$/.test(x[2])) > l.indexOf(tp));
 world.afterEvents.entityDie.fire({ deadEntity: ha, damageSource: { cause: 'entityAttack', damagingEntity: p } });
 await espera(5);
 l = pega(() => true);
