@@ -1,5 +1,6 @@
 # Submundo (Parte 2, Etapa 4): Cérbero, Hades e o Filhote de Cérbero. Frente = norte (-Z). 16 unidades = 1 bloco.
 from geo import Model
+import armas3d as A3
 from models import segurar, GOLD
 
 PELO = '#2c2422'; PELO2 = '#4a2a1e'; FOCINHO = '#3e3230'; OLHO = '#ff3020'; BRILHO = '#ffd04a'
@@ -140,12 +141,7 @@ def hades():
     ra.add([-10.25, 23, -2.25], [4.5, 4, 4.5], FERRO, 'metal', decor={'all': [(0, 0, 4, 1, GOLD)]})
     ra.add([-9.5, 20, -1.5], [3, 3, 3], PELE, 'pele')
     bd = segurar(m, ra, 30, [-8, 21.5, 0], 'bidente')
-    bd.add([-8.75, -6, -0.75], [1.5, 54, 1.5], '#24242a', 'metal', decor={'all': [(0, 20, 1, 2, GOLD), (0, 32, 1, 2, GOLD)]})
-    bd.add([-11.5, 47, -0.9], [7, 1.6, 1.8], FERRO, 'metal')
-    bd.add([-11.5, 48.6, -0.75], [1.5, 7, 1.5], '#b8c4d4', 'metal', decor={'up': [(0, 0, 1, 1, AZUL_CLARO)]})
-    bd.add([-6, 48.6, -0.75], [1.5, 7, 1.5], '#b8c4d4', 'metal', decor={'up': [(0, 0, 1, 1, AZUL_CLARO)]})
-    bd.add([-11.75, 54, -1], [2, 2, 2], AZUL, 'glow')
-    bd.add([-6.25, 54, -1], [2, 2, 2], AZUL, 'glow')
+    A3.bidente(bd, [-8, 21.5, 0], 1.5, baixo=14, cima=17)
     # braço esquerdo com uma chama de alma na mão
     la = m.bone('left_arm', [7.5, 36, 0], 'body')
     la.add([6, 23, -2], [4, 13, 4], ROBE, 'cloth')
@@ -183,13 +179,10 @@ def sombra_guerreiro():
     la.add([4, 20, -2], [3, 3, 4], METAL, 'metal')
     # espada curta grega (xífos) de alma
     es = segurar(m, ra, 30, [-5, 13, 0], 'espada', incl=20)
-    es.add([-5.5, 11, -1.5], [1, 1, 3], METAL2, 'metal')
-    es.add([-5.5, 12, -0.5], [1, 12, 1], '#b8f0ff', 'glow', decor={'all': [(0, 0, 1, 2, '#e8fcff')]})
-    es.add([-5.5, 9, -0.5], [1, 2, 1], METAL2, 'metal')
+    A3.espada(es, [-5, 13, 0], 0.9, tipo='sombra', plano='x', comp=11)
     # escudo redondo (hóplon) com a marca de Hades
     sc = segurar(m, la, 20, [5, 13, 0], 'escudo')
-    sc.add([1, 10, -2.2], [8, 12, 1], METAL, 'metal', decor={'north': [(2, 3, 4, 6, METAL2), (3, 4, 2, 4, '#9fe8ff')]})
-    sc.add([-1, 12, -2], [12, 8, 1], METAL, 'metal', decor={'north': [(4, 1, 4, 6, METAL2), (5, 2, 2, 4, '#9fe8ff')]})
+    A3.aspis(sc, [5, 16, -2.2], r=6.0, cor=METAL, borda=METAL2, emblema='#9fe8ff', cor_emblema2=METAL2, figura='anel')
     # pernas que somem em fumaça (as pontas ficam transparentes)
     for side, x in (('right_leg', -3), ('left_leg', 1)):
         l = m.bone(side, [x + 1, 12, 0], 'body')

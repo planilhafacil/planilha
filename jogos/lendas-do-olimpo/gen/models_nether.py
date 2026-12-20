@@ -1,5 +1,6 @@
 # Monstros gregos do Nether (Parte 2). Frente = norte (-Z). 16 unidades = 1 bloco.
 from geo import Model, hexc, mul
+import armas3d as A3
 from models import segurar, BRONZE, BONE, LEATHER, WOOD, GOLD, DARK
 
 FOGO = '#ff7a1a'; BRASA = '#ffb020'; LUZ = '#fff0a0'
@@ -32,7 +33,7 @@ def furia():
     ra.add([-6.5, 13, -1], [2.5, 10, 2], SK, 'pele')
     ra.add([-6.75, 13, -1.25], [3, 3, 2.5], GOLD, 'metal')
     ch = segurar(m, ra, 25, [-5.25, 13.5, 0], 'chicote')
-    ch.add([-5.75, 11, -0.5], [1, 4, 1], '#3a2010', 'wood')
+    A3.cabo_chicote(ch, [-5.25, 13.5, 0], 0.9)
     cp = m.bone('chicote_ponta', [-5.25, 11, 0], 'chicote')
     cp.add([-5.65, 2, -0.4], [0.8, 9, 0.8], FOGO, 'glow')
     cp.add([-5.85, 1, -0.6], [1.2, 1.2, 1.2], LUZ, 'glow')
@@ -40,9 +41,7 @@ def furia():
     la.add([4, 13, -1], [2.5, 10, 2], SK, 'pele')
     la.add([3.75, 13, -1.25], [3, 3, 2.5], GOLD, 'metal')
     to = segurar(m, la, 20, [5.25, 13.5, 0], 'tocha')
-    to.add([4.75, 10, -0.5], [1, 8, 1], WOOD, 'wood')
-    to.add([4.25, 18, -1], [2, 3, 2], BRASA, 'glow')
-    to.add([4.5, 21, -0.75], [1.5, 1.5, 1.5], LUZ, 'glow')
+    A3.tocha(to, [5.25, 13.5, 0], 0.85)
     for nome, s in (('right_wing', -1), ('left_wing', 1)):
         w = m.bone(nome, [2 * s, 22, 2.5], 'body', rotation=[0, 0, -18 * s])
         # osso de cima, que vai até a garra da ponta
@@ -116,16 +115,12 @@ def guerreiro_tartaro():
     ra.add([-6, 12, -1], [2, 12, 2], OSSO, 'bone')
     ra.add([-7, 20, -2], [3, 3, 4], FERRO, 'metal')
     es = segurar(m, ra, 25, [-5, 13, 0], 'espada')
-    es.add([-5.5, 10, -0.5], [1, 4, 1], '#2a1a12', 'wood')
-    es.add([-6.5, 14, -1], [3, 1, 2], '#5a5d66', 'metal')
-    es.add([-5.75, 15, -1], [1, 14, 2.5], '#5b5f6a', 'metal')
-    es.add([-5.8, 15, -1.6], [1.1, 13, 0.6], '#c0391b', 'glow')
+    A3.espada(es, [-5, 13, 0], 1.0, tipo='tartaro', plano='x', comp=12)
     la = m.bone('left_arm', [5, 22, 0], 'body')
     la.add([4, 12, -1], [2, 12, 2], OSSO, 'bone')
     la.add([4, 20, -2], [3, 3, 4], FERRO, 'metal')
     ec = segurar(m, la, 20, [5, 13, 0], 'escudo')
-    ec.add([1, 10, -2.2], [8, 12, 1], '#2a2c33', 'metal', decor={'north': [(2, 3, 4, 6, RUBRO), (3, 4, 2, 4, '#ff4a1a')]})
-    ec.add([-1, 12, -2], [12, 8, 1], '#2a2c33', 'metal', decor={'north': [(4, 1, 4, 6, RUBRO), (5, 2, 2, 4, '#ff4a1a')]})
+    A3.aspis(ec, [5, 16, -2.2], r=6.0, cor='#2a2c33', borda='#1a1b20', emblema='#ff4a1a', cor_emblema2=RUBRO, figura='anel')
     for side, x in (('right_leg', -3), ('left_leg', 1)):
         l = m.bone(side, [x + 1, 12, 0], 'body')
         l.add([x, 0, -1], [2, 12, 2], OSSO, 'bone')
@@ -205,15 +200,10 @@ def satiro(var='satiro'):
     ra.add([-7, 12, -1.5], [3, 10, 3], SK, 'pele')
     ra.add([-7.25, 18, -1.75], [3.5, 1, 3.5], GOLD if not P.get('morto') else '#8a6a3a', 'metal')
     ar = segurar(m, ra, 25, [-5.5, 13, 0], 'arma')
-    ar.add([-6, 10, -0.5], [1, 4, 1], '#4a2a1a', 'wood')
     if P['arma'] == 'labris':
-        ar.add([-6, 14, -0.5], [1, 14, 1], '#4a2a1a', 'wood')
-        ar.add([-6.25, 22, -5], [1.5, 6, 4.5], GOLD, 'metal')
-        ar.add([-6.25, 22, 0.5], [1.5, 6, 4.5], GOLD, 'metal')
+        A3.labris(ar, [-5.5, 13, 0], 0.65, plano='z', baixo=4, cima=9, cor=GOLD, fio='#fff0a0', cabo='#4a2a1a')
     else:
-        lam = '#8a6a3a' if P['arma'] == 'xifos_velho' else '#e8c84a'
-        ar.add([-7, 14, -1], [3, 1, 2], GOLD if P['arma'] == 'xifos' else '#6a5030', 'metal')
-        ar.add([-6.25, 15, -0.75], [1.5, 9, 1.5], lam, 'metal')
+        A3.espada(ar, [-5.5, 13, 0], 0.8, tipo='velho' if P['arma'] == 'xifos_velho' else 'bronze', plano='x', comp=12)
     la = m.bone('left_arm', [5, 22, 0], 'body')
     la.add([4, 12, -1.5], [3, 10, 3], SK, 'pele')
     la.add([3.75, 18, -1.75], [3.5, 1, 3.5], GOLD if not P.get('morto') else '#8a6a3a', 'metal')

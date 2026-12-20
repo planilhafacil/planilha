@@ -4,6 +4,7 @@
 import math
 from PIL import Image
 from geo import Model, hexc
+import armas3d as A3
 from models import segurar, GOLD
 from models_montarias import sela
 
@@ -180,12 +181,7 @@ def poseidon():
     ra.add([-10.25, 30, -2.25], [4.5, 2, 4.5], GOLD, 'metal')   # bracelete
     ra.add([-9.5, 20, -1.5], [3, 3, 3], PELE_P, 'pele')
     td = segurar(m, ra, 30, [-8, 21.5, 0], 'tridente')
-    td.add([-8.75, -8, -0.75], [1.5, 56, 1.5], GOLD, 'metal', decor={'all': [(0, 22, 1, 2, '#8a6a1a'), (0, 34, 1, 2, '#8a6a1a')]})
-    td.add([-12.5, 47, -0.9], [9, 1.8, 1.8], GOLD, 'metal')
-    for x, alt in ((-12.5, 7), (-8.9, 10), (-5.3, 7)):
-        td.add([x, 48.8, -0.8], [1.6, alt, 1.6], '#f0d060', 'metal', decor={'up': [(0, 0, 1, 1, '#fffbe0')]})
-        td.add([x - 0.5, 48.8 + alt - 2.5, -0.8], [0.6, 1.4, 1.6], '#f0d060', 'metal')   # farpa
-    td.add([-9.5, 46.5, -1.1], [2.8, 2.4, 2.2], AQUA, 'glow')
+    A3.tridente(td, [-8, 21.5, 0], 1.6, baixo=13, cima=16.5, luz=AQUA)
     # braço esquerdo com a concha
     la = m.bone('left_arm', [7.5, 36, 0], 'body')
     la.add([6, 23, -2], [4, 13, 4], PELE_P, 'pele')
@@ -202,11 +198,9 @@ def tridente_voador():
     m = Model('geometry.olimpo.tridente_voador', 64)
     m.bone('root', [0, 0, 0])
     g = m.bone('giro', [0, 8, 0], 'root')
-    g.add([-0.75, 7.25, -18], [1.5, 1.5, 40], GOLD, 'metal', decor={'all': [(0, 16, 1, 2, '#8a6a1a')]})
-    g.add([-5.5, 7.1, -20], [11, 1.8, 1.8], GOLD, 'metal')
-    for x, comp in ((-5.5, 7), (-0.9, 10), (3.7, 7)):
-        g.add([x, 7.1, -20 - comp], [1.8, 1.8, comp], '#f0d060', 'metal', decor={'north': [(0, 0, 1, 1, '#fffbe0')]})
-    g.add([-1.4, 6.6, -19.6], [2.8, 2.8, 2.2], AQUA, 'glow')
+    # o mesmo tridente 3D da mão de Poseidon, deitado com as pontas para a frente (-z)
+    t3 = m.bone('tridente3d', [0, 8, 0], 'giro', rotation=[90, 0, 0])
+    A3.tridente(t3, [0, 8, 0], 1.6, baixo=13.5, cima=12, luz=AQUA)
     g.add([-1, 7, 21], [2, 2, 2], AQUA, 'glow')
     return m, {'voo': 0}   # voa de ponta, sem girar (aponta para onde vai; treme quando crava)
 

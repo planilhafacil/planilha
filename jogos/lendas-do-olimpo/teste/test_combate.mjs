@@ -344,6 +344,14 @@ console.log('Chefões: combo e investida');
   t(di.length === 1 && di[0][2] === 12 && di[0][4] === 'olimpo:ciclope', 'investida acerta uma vez (12)', JSON.stringify(di));
   t(c.location.z < 10, 'o Ciclope avançou', c.location.z);
   limpar();
+  // combo que fica para trás: o jogador foge para longe no meio do combo -> o chefão não fica travado
+  const b2 = mk('olimpo:minotauro', 0.5, 3.5, { x: 0, y: 0, z: -1 });
+  iA = await esperaAviso(/COMBO de O Minotauro/, 400);
+  t(iA > 0 && C.chefeEmAtaque(b2) === true, 'combo começou');
+  b2.location = { x: 0.5, y: b2.location.y, z: 60 };
+  await espera(80);
+  t(C.chefeEmAtaque(b2) === false, 'longe no meio do combo: o combo acaba e o chefão volta a usar os poderes');
+  limpar();
 }
 
 // ---------------------------------------------------------------- dica

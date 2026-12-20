@@ -237,6 +237,8 @@ def build():
     ids += arte_ceu.icones(f'{RP}/textures/items')
     ids += arte_deuses.recursos(RP, write)  # armaduras dos deuses: modelos, texturas, attachables e ícones
     for k, v in arte_deuses.itens(build_bp.armor).items(): write(f'{BP}/items/{k}.json', v)
+    import attach_armas  # armas e relíquias em 3D na mão do jogador (attachables, como o tridente e o escudo do jogo)
+    print('armas 3D na mão:', len(attach_armas.gerar(RP, write)))
     arte_asas.icones(f'{RP}/textures')  # Asas de Pégaso: por cima da élitra
     arte_submundo.armaduras(f'{RP}/textures/models/armor')
     arte_submundo.blocos(f'{RP}/textures/blocks')

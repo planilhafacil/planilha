@@ -1,5 +1,6 @@
 # Modelos das criaturas de "Lendas do Olimpo". Frente = norte (-Z). 16 unidades = 1 bloco.
 from geo import Model
+import armas3d as A3
 
 BRONZE = '#b5813f'; BONE = '#e3dcc8'; LEATHER = '#6b4423'; WOOD = '#6e4a2a'; GOLD = '#d9b13a'
 DARK = '#140d06'
@@ -31,11 +32,9 @@ def hoplita():
     la.add([4, 12, -1], [2, 12, 2], BONE, 'bone')
     la.add([4, 20, -2], [3, 3, 4], BRONZE, 'metal')
     lc = segurar(m, ra, 25, [-5, 13, 0], 'lanca')
-    lc.add([-6, 3, -0.5], [1, 30, 1], WOOD, 'wood')
-    lc.add([-6.5, 33, -1], [2, 5, 2], BRONZE, 'metal', decor={'all': [(0, 0, 2, 1, '#e8c27a')]})
+    A3.lanca(lc, [-5, 13, 0], 1.0, plano='x', baixo=8.5, cima=16)
     es = segurar(m, la, 20, [5, 13, 0], 'escudo')
-    es.add([1, 10, -2.2], [8, 12, 1], BRONZE, 'metal', decor={'north': [(2, 3, 4, 6, '#8a2a20'), (3, 4, 2, 4, '#e8b766')]})
-    es.add([-1, 12, -2], [12, 8, 1], BRONZE, 'metal', decor={'north': [(4, 1, 4, 6, '#8a2a20'), (5, 2, 2, 4, '#e8b766')]})
+    A3.aspis(es, [5, 16, -2.2], r=6.0)
     for side, x in (('right_leg', -3), ('left_leg', 1)):
         l = m.bone(side, [x + 1, 12, 0], 'body')
         l.add([x, 0, -1], [2, 12, 2], BONE, 'bone')
@@ -69,9 +68,7 @@ def centauro():
         a.add([x, 21, -9], [3, 11, 3], SKIN, 'pele')
         a.add([x, 21, -9], [3, 3, 3], LEATHER, 'cloth', inflate=.25)
     ar = segurar(m, a, 30, [5.5, 22.5, -7.5], 'arco')
-    ar.add([5, 13, -8], [1, 17, 1], '#5a3a1e', 'wood')
-    ar.add([5, 12, -7], [1, 2, 1], '#5a3a1e', 'wood')
-    ar.add([5, 29, -7], [1, 2, 1], '#5a3a1e', 'wood')
+    A3.arco(ar, [5.5, 22.5, -7.5], 0.8, plano='z')
     return m, {'walk': 'quad', 'arms': True, 'tail': 'tail'}
 
 def aracne():
@@ -186,8 +183,7 @@ def feiticeira():
         a.add([x, 14, -1.5], [3, 9, 3], PU, 'cloth')
         a.add([x, 11, -1.5], [3, 3, 3], SK, 'pele')
     st = segurar(m, m.bones[-2], 25, [-5.5, 12.5, 0], 'cajado')
-    st.add([-6.5, 0, -0.5], [1, 25, 1], '#5a3d22', 'wood')
-    st.add([-7.5, 25, -1.5], [3, 3, 3], '#3dff8a', 'glow')
+    A3.cajado(st, [-5.5, 12.5, 0], 1.0, baixo=12, cima=13)
     return m, {'walk': 'robe'}
 
 def tritao():
@@ -206,11 +202,7 @@ def tritao():
         a = m.bone(name, [piv, 22, 0], 'body')
         a.add([x, 12, -1.5], [3, 12, 3], SC, 'scales')
     tr = segurar(m, m.bones[-2], 25, [-5.5, 13, 0], 'tridente')
-    tr.add([-7, 2, -0.5], [1, 26, 1], GOLD, 'metal')
-    tr.add([-8.5, 28, -0.5], [4, 1, 1], GOLD, 'metal')
-    tr.add([-8.5, 29, -0.5], [1, 3, 1], GOLD, 'metal')
-    tr.add([-7, 29, -0.5], [1, 4, 1], GOLD, 'metal')
-    tr.add([-5.5, 29, -0.5], [1, 3, 1], GOLD, 'metal')
+    A3.tridente(tr, [-5.5, 13, 0], 1.0, baixo=11, cima=14, cabo=WOOD)
     for name, x in (('right_leg', -4), ('left_leg', 0)):
         l = m.bone(name, [x + 2, 12, 0], 'body')
         l.add([x, 0, -2], [4, 12, 4], SC, 'scales')
@@ -261,12 +253,7 @@ def minotauro():
         a.add([x, 30, -3], [6, 2, 6], GOLD, 'metal', inflate=.3)
     # machado duplo (lábris): as lâminas abrem para frente e para trás, como uma arma segurada de verdade
     mc = segurar(m, m.bones[-2], 40, [-11, 19.5, 0], 'machado', incl=20)
-    mc.add([-12, 4, -1], [2, 36, 2], WOOD, 'wood')
-    mc.add([-12.5, 27.5, -1.5], [3, 1, 3], GOLD, 'metal')
-    mc.add([-11.75, 28.5, -6], [1.5, 9, 5], '#b8bcc4', 'metal')
-    mc.add([-11.75, 28.5, 1], [1.5, 9, 5], '#b8bcc4', 'metal')
-    mc.add([-11.75, 27.5, -7], [1.5, 11, 1], '#e8ecf0', 'metal')
-    mc.add([-11.75, 27.5, 6], [1.5, 11, 1], '#e8ecf0', 'metal')
+    A3.labris(mc, [-11, 19.5, 0], 1.3, plano='z', baixo=12, cima=11)
     for name, x in (('right_leg', -8), ('left_leg', 1)):
         l = m.bone(name, [x + 3.5, 24, 0], 'body')
         l.add([x, 4, -3.5], [7, 13, 7], FUR, 'fur')
@@ -353,6 +340,12 @@ def ciclope():
         a.add([x, 25, -4], [7, 23, 8], SK, 'pele')
         a.add([x, 20, -4], [7, 5, 8], '#9e8468', 'flat')
         a.add([x, 40, -4], [7, 3, 8], '#6e4b2c', 'fur', inflate=.3)
+        if name == 'right_arm':
+            ra = a
+    # martelo de forja na mão direita, pesado: seguro pelo fim do cabo, com a cabeça para baixo perto do chão
+    # (o olho do ciclope gravado na cabeça olha para fora); o braço abre um pouco para o martelo não bater na perna
+    mt = segurar(m, ra, 10, [-13.5, 22.5, 0], 'martelo', incl=180, abre=8)
+    A3.martelo(mt, [-13.5, 22.5, 0], 2.0, plano='z', baixo=3, cima=5)
     for name, x in (('right_leg', -10), ('left_leg', 1)):
         l = m.bone(name, [x + 4.5, 26, 0], 'body')
         l.add([x, 3, -5], [9, 23, 10], SK, 'pele')

@@ -848,3 +848,41 @@ jogador (tarefa antiga das animações), (4) monstros dos covis. Mostrar prévia
   Referências baixadas (só para conferir, não vão no pacote): bedrock-samples player.animation.json,
   player_firstperson.animation.json, trident/shield attachables; Bedrock Wiki attachables (guia: braço em 1ª pessoa
   = rotação (95,-45,115), posição (13.5,-10,12)). Prévia em vídeo antes de colocar no jogo.
+
+#### Parte 2 — feito (20/12 à noite; prévia `previa/Previa-Armas-3D.mp4` aprovada: "Aprovado")
+- **Biblioteca** `gen/armas3d.py`: classe `Arma(osso, g, e, plano, vira)` (ponto da mão `g`, escala `e`; arma cresce
+  para +y; `plano='x'` lâmina larga vista de frente, `'z'` fio para frente) e as peças: `espada` (9 tipos: bronze,
+  ferro, fogo, gelo, raio, veneno, tartaro, sombra, velho), `lanca`, `aspis` (figura 'lambda' ou 'anel'), `egide`,
+  `arco`, `cajado`, `tridente`, `bidente`, `labris`, `martelo`, `foice` (com `raio` da lâmina e `vira`),
+  `cabo_chicote`, `tocha`, `medalhao` (símbolo de cada deus). `geo.py` ganhou `liso=True` (metal sem listras).
+- **Bichos** (mesmos nomes de osso de antes, então as animações continuam valendo): hoplita (lança + aspis Λ),
+  centauro (arco recurvo, plano z), feiticeira (cajado), tritão (tridente com cabo de madeira), minotauro (lábris
+  e=1.3 plano z), fúria (cabo do chicote + tocha; a ponta `chicote_ponta` ficou), guerreiro do Tártaro (espada
+  'tartaro' + aspis 'anel'), sátiro (espada bronze/velha; bruto: lábris de ouro pequeno), sombra guerreira (espada
+  'sombra' + aspis de alma), Hades (bidente e=1.5, o pé do cabo encosta no chão), Poseidon (tridente e=1.6 com luz;
+  o `tridente_voador` usa o mesmo tridente deitado no osso `tridente3d`), Cronos (foice e=2, raio 10, lâmina para
+  fora), Zeus (keraunos, sem mudança). **Ciclope**: osso novo `martelo` no braço direito (segurar ang 10, abre 8,
+  incl 180): seguro pela ponta do cabo, cabeça perto do chão, olho gravado para fora.
+- **Jogador** `gen/attach_armas.py` (`gerar(RP, write)` chamado no build_addon): 21 attachables (12 armas, Égide,
+  8 relíquias) do jeito do tridente/escudo do jogo — osso `arma` com `binding` para a mão do slot, geometria 1.16.0,
+  `controller.render.item_default`, animações `animation.olimpo.mao.<pose>.<primeira|terceira>`. No jogo o ponto
+  (0,24,0) do modelo cai no pivô do osso da mão (no emulador: âncora em (0,-24,0)); a mão fecha em `PEGA=[0,22.5,-1]`.
+  Poses (ajustadas no emulador `viewer/armas/sim.html`, calibrado com o tridente e o escudo do jogo):
+  espada/haste/pesada/raio 1ª pessoa rotação (95,12,15); 3ª pessoa espada 60, haste 30, pesada 40, raio 60;
+  medalhão 3ª 60 e 1ª (0,45,0) posição (0,-7,-2) (seguro pela argola, símbolo para você). **Égide**: modelo no
+  mesmo lugar da geometria do escudo do jogo (pivô (1,15.5,3), placa em z≈-1..0) e os mesmos números do escudo
+  em cada mão (`c.item_slot`), espelhada na esquerda. Limite do emulador: em 1ª pessoa ele não mostra a mão
+  esquerda (nem o escudo do jogo), por isso a Égide na esquerda em 1ª pessoa não aparece na prévia.
+- **Validação**: igual à anterior + só avisos informativos (21 FORMATVER da geometria 1.16.0, 21 UNLINK por usar a
+  textura de brilho do jogo `textures/misc/enchanted_item_glint`, como o tridente do jogo). Nenhum erro novo.
+- **Correção achada nos testes** (`scripts/combate.js`, `chefeEmAtaque`): se o jogador fugia para mais de 24 blocos
+  no meio do combo/investida de um chefão, o passo do combate parava de rodar e o combo ficava pendurado — o chefão
+  (Hades, Cérbero...) parava de usar os poderes até o jogador voltar. Agora combo velho (passou 20 ticks do último
+  golpe) e investida velha (60 ticks depois do preparo) acabam sozinhos. Era isso que fazia o teste "some e aparece"
+  do Hades e o do uivo do Cérbero falharem às vezes; teste novo em `teste/test_combate.mjs` (falha no código antigo).
+- Ferramentas da prévia: `viewer/armas/` (emulador do jogador `sim.html` + `dados_jogador.py`, `tune.cjs`,
+  `fotos.cjs`, `grava_jogador.cjs`, galeria) e `viewer/armas/mobs/` (`video_mobs.html`, `segs.js`,
+  `grava_mobs.cjs`, `mkdata.py`). Os dados (`data_*.js`) e o three.min.js não vão no repositório: gerar de novo
+  (o `dados_jogador.py` usa arquivos do jogo baixados só para calibrar; eles não vão no pacote nem no repositório).
+- Falta (depois): movimentos do jogador (#31), monstros dos covis (#42), mini mapa (#38), armas dos 5 deuses do
+  sorteio (#26). Montar a 2.3.0 só no fim, perguntando antes.

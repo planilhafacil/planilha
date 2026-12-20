@@ -4,6 +4,7 @@
 # capa e saia escuras, pés descalços, foice com pedra roxa e a ampulheta presa numa corrente.
 import math
 from geo import Model
+import armas3d as A3
 from models import segurar, GOLD
 
 PELE = '#d9a673'; PELE2 = '#b07a4c'; PELE3 = '#ecc497'
@@ -104,21 +105,8 @@ def cronos():
            decor={'all': [(0, 0, 10, 1, METAL3), (0, 9, 10, 1, METAL2)], 'north': _gema(3, 3), 'west': _gema(3, 3)})
     ra.add([-21.5, 33, -4], [8, 5, 8], PELE, 'pele')
     f = segurar(m, ra, 35, [-17.5, 35.5, 0], 'foice')
-    f.add([-18.5, -4, -1], [2, 96, 2], CABO, 'metal', decor={'all': [(0, 30, 2, 2, METAL3), (0, 52, 2, 2, METAL3), (0, 70, 2, 2, METAL3)]})
-    f.add([-18.75, -7, -1.25], [2.5, 3, 2.5], METAL, 'metal')
-    # cabeça da foice: peça de metal enfeitada, com a pedra roxa e espinhos para trás
-    f.add([-20.5, 86, -2], [6, 8, 4], METAL, 'metal', decor={'north': _gema(1, 2) + [(0, 0, 6, 1, METAL3)], 'south': _gema(1, 2)})
-    f.add([-18.75, 94, -0.75], [1.5, 5, 1.5], METAL3, 'metal')
-    f.add([-14.5, 91, -0.75], [6, 1.5, 1.5], METAL3, 'metal')
-    f.add([-14.5, 87, -0.75], [4, 1.5, 1.5], METAL3, 'metal')
-    # lâmina comprida e curva: sai da cabeça para o lado e vai descendo, cada vez mais fina
-    for i in range(22):
-        s = i / 21
-        x = -20.5 - i * 2.1
-        y = 93 - s ** 1.6 * 24
-        alt = 7.5 - s * 5.5
-        f.add([round(x - 2.8, 2), round(y - alt, 2), -1], [2.8, round(alt, 2), 2], LAMINA, 'metal', decor={'all': [(0, 0, 2, 1, LAMINA2)]})
-        f.add([round(x - 2.8, 2), round(y - alt - 0.8, 2), -1.2], [2.8, 0.8, 2.4], LAMINA2, 'glow')   # fio brilhando
+    # foice grande de titã (armas3d): lâmina curva para fora do corpo, fio brilhando
+    A3.foice(f, [-17.5, 35.5, 0], 2.0, plano='x', baixo=20, cima=26, cor=LAMINA, fio=LAMINA2, cabo=CABO, luz='#b06aff', raio=10, vira=-1)
     # ---------------- braço esquerdo, musculoso, com a ampulheta pendurada numa corrente
     la = m.bone('left_arm', [15.5, 62, 0], 'body')
     la.add([13, 40, -4.5], [9, 22, 9], PELE, 'pele', decor={'north': [(2, 4, 5, 6, PELE3), (1, 11, 7, 1, PELE2)], 'east': [(2, 4, 5, 6, PELE3)]})

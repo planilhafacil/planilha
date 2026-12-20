@@ -131,7 +131,16 @@ export function estaTonto(m) { return (MOB.get(m.id)?.tontoAte ?? 0) > agora(); 
 /** O monstro está preparando ou dando o golpe forte (o Hoplita não ergue o escudo nessa hora). */
 export function emGolpeForte(m) { return !!MOB.get(m.id)?.forte; }
 /** O chefão está no combo ou na investida do combate (main.js não começa outro poder). */
-export function chefeEmAtaque(b) { const s = MOB.get(b.id); return !!s && (!!s.combo || !!s.investida); }
+export function chefeEmAtaque(b) {
+  const s = MOB.get(b.id);
+  if (!s) return false;
+  // combo ou investida que ficou para trás (o jogador saiu de perto no meio e o passo parou de rodar):
+  // acaba aqui, senão o chefão fica parado sem usar os poderes até o jogador voltar
+  const t = agora();
+  if (s.combo && t > s.combo.golpes[s.combo.golpes.length - 1] + 20) s.combo = null;
+  if (s.investida && t > s.investida.preparo + 60) s.investida = null;
+  return !!s.combo || !!s.investida;
+}
 /** main.js conta se o chefão está no meio de um poder dele (investida, sopro, pisão...). */
 let ocupadoFora = (b) => false;
 export function definirChefeOcupado(f) { ocupadoFora = f; }

@@ -14,8 +14,9 @@ def mix(a, b, t):
 FACES = ['north', 'south', 'east', 'west', 'up', 'down']
 
 class Cube:
-    def __init__(self, origin, size, color, style='flat', decor=None, inflate=0, rotation=None, pivot=None, color2=None, seed=0):
+    def __init__(self, origin, size, color, style='flat', decor=None, inflate=0, rotation=None, pivot=None, color2=None, seed=0, liso=False):
         self.origin, self.size = list(origin), list(size)
+        self.liso = liso  # liso: sem contorno nem degradê por face (peças que se juntam, como discos e lâminas)
         self.color = hexc(color) if isinstance(color, str) else color
         self.color2 = hexc(color2) if isinstance(color2, str) else (color2 or mul(self.color, .75))
         self.style, self.decor, self.inflate = style, decor or {}, inflate
@@ -178,6 +179,9 @@ def paint(px, c, f, x0, y0, w, h, E=1):
             col = base
             if st == 'flat':
                 col = mul(base, .9 + sn * .12 + fino * .05 + n * .03)
+            elif st == 'metal' and c.liso:
+                risco = suave(I * .3, J * 2.6, seed + 7, 1.5)
+                col = mul(base, 1.02 * (.92 + risco * .1 + n * .03))
             elif st == 'metal':
                 g = 1.14 - .3 * t
                 if H >= 4 * E and .16 <= t <= .3: g *= 1.18  # reflexo
@@ -236,7 +240,9 @@ def paint(px, c, f, x0, y0, w, h, E=1):
                 col = mix(base, c.color2, t)
                 col = mul(col, .92 + sn * .1 + n * .03)
             # luz e sombra (o que brilha não leva sombra)
-            if st != 'glow':
+            if st != 'glow' and c.liso:
+                col = mul(col, 1.0 if lado else (1.06 if f == 'up' else .8))
+            elif st != 'glow':
                 if lado: g = 1.08 - .22 * t
                 elif f == 'up': g = 1.08
                 else: g = .76
