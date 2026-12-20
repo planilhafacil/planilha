@@ -6,6 +6,7 @@ export const EquipmentSlot = { Mainhand: 'Mainhand', Offhand: 'Offhand', Head: '
 export const GameMode = { Adventure: 'Adventure', Creative: 'Creative', Spectator: 'Spectator', Survival: 'Survival' };
 export const WeatherType = { Clear: 'Clear', Rain: 'Rain', Thunder: 'Thunder' };
 export const InputButton = { Jump: 'Jump', Sneak: 'Sneak' };
+export const EntitySwingSource = { Attack: 'Attack', Build: 'Build', DropItem: 'DropItem', Event: 'Event', Interact: 'Interact', Mine: 'Mine', None: 'None' };
 export const ButtonState = { Pressed: 'Pressed', Released: 'Released' };
 export const ItemLockMode = { inventory: 'inventory', none: 'none', slot: 'slot' };
 export const InputPermissionCategory = { Movement: 2 };
@@ -50,7 +51,7 @@ export class Entity {
   applyKnockback(h, v) { LOG.push(['knock', this.typeId, +h.x.toFixed(2), +h.z.toFixed(2), v]); }
   applyImpulse(v) { if (this instanceof Player) throw new Error('no impulse on players'); LOG.push(['impulso', this.typeId, +v.x.toFixed(2), +v.y.toFixed(2), +v.z.toFixed(2)]); }
   clearVelocity() {}
-  playAnimation(n, o) { LOG.push(['anim', this.typeId, n]); }
+  playAnimation(n, o) { LOG.push(['anim', this.typeId, n, o?.controller, o?.stopExpression, o?.blendOutTime]); }
   setRotation(r) { this.rot = { ...r }; }
   getRotation() { return this.rot ?? { x: 0, y: 0 }; }
   setOnFire(s) { LOG.push(['fogo', this.typeId, s]); return true; }

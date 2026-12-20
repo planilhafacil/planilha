@@ -798,7 +798,7 @@ test_combate 84; test_fisica 22; test_submundo 63; test_cronos 43; test_armas 18
 test_nether 25; test_covis_jogo 163. Validador: 0 erros; avisos novos só do mesmo tipo dos que já existiam.
 Falta antes da 2.3.0: perguntar o que mudar no mini mapa (pedido do usuário: "Só monta depois de fazer tudo").
 
-## Realismo das armas e dos movimentos (pedido de 20/12) — EM ANDAMENTO (Parte 1 pronta)
+## Realismo das armas e dos movimentos (pedido de 20/12) — EM ANDAMENTO (Partes 1, 2 e 3 prontas)
 Pedidos: "Cuidado com a física das armas e de como eles pegam elas", "Faz mais realista", "E os movimentos como estão??".
 O usuário escolheu fazer TUDO, nesta ordem: (1) deuses e armas, (2) armas 3D na mão do jogador, (3) movimentos do
 jogador (tarefa antiga das animações), (4) monstros dos covis. Mostrar prévia antes de cada parte.
@@ -886,3 +886,48 @@ jogador (tarefa antiga das animações), (4) monstros dos covis. Mostrar prévia
   (o `dados_jogador.py` usa arquivos do jogo baixados só para calibrar; eles não vão no pacote nem no repositório).
 - Falta (depois): movimentos do jogador (#31), monstros dos covis (#42), mini mapa (#38), armas dos 5 deuses do
   sorteio (#26). Montar a 2.3.0 só no fim, perguntando antes.
+
+### Parte 3 — movimentos do jogador (20/12; prévia `previa/Previa-Movimentos-Jogador.mp4` aprovada: "Aprovado")
+- Escolhas do usuário: tudo — andar e correr, pulo/queda/pouso, golpes das armas, esquiva e defesa.
+- Regra: **não mexer no modelo nem no player.entity.json do jogador** (para não brigar com outros add-ons de
+  animação que o usuário usa e com qualquer skin). Tudo é animação **somada** por cima das do jogo, tocada pelo
+  script com `player.playAnimation(nome, { controller, stopExpression, blendOutTime })`. Cada tipo tem o seu
+  controlador (`olimpo_passo`, `olimpo_corrida`, `olimpo_corpo`, `olimpo_golpe`, `olimpo_golpe_fp`), então um não
+  corta o outro.
+- Gerador `gen/anims_jogador.py` (chamado no `build_addon.py`; grava `animations/olimpo_jogador.animation.json`,
+  31 animações `animation.olimpo.jogador.*`). Classe `Mov(dur, loop, gate, olhar, cat)` com `chave(t, arma=(az,el),
+  **ossos)`: chaves suaves (catmullrom), a cabeça compensa 85% da inclinação do corpo (você continua olhando para
+  onde mira). `arma=(az, el)` = para onde a arma aponta (az 0 frente, +90 direita; el para cima): a conta `pulso()`
+  gira o osso `rightItem` (pulso) para a lâmina apontar ali, e `_arco()` põe chaves no meio para a lâmina varrer em
+  arco em vez de pular.
+- Liga/desliga no Molang de cada canal: 3ª pessoa `(1 - v.is_first_person)`, 1ª pessoa `v.is_first_person`, e
+  desliga montado, nadando, planando, dormindo, no inventário (paperdoll); andar/correr desligam também agachado,
+  rastejando e fazendo emote. O passo sabe se a arma na mão é pesada (machado duplo, martelo, machados do jogo).
+- Animações: passo (sempre ligado: passada um pouco mais curta e mais pesada, corpo sobe e desce sem tirar o pé do
+  chão), corrida (inclina para frente, entra suave), pulo, queda (braços se equilibram), mergulho (pancada no chão:
+  arma erguida com as duas mãos), pouso_leve, pouso_forte (agacha e levanta em 1 s), pancada; golpes por categoria
+  (`COMBO`): espada = corte, volta, forte; haste (lança, tridentes, bidente) = estocada, estocada, investida;
+  pesada (machado duplo, martelo, machados e maça do jogo) = pesado, pesado2, esmaga; foice = ceifa, ceifa2, esmaga;
+  agachado = para_cima. Esquiva direita/esquerda/frente/trás, defesa (firma atrás do escudo). 1ª pessoa (`*_fp`):
+  só um acompanhamento pequeno depois do balanço normal do jogo (o do jogo já sai da tela).
+- Script `scripts/movimentos.js` (ligado no `combate.js`): o golpe toca no `playerSwingStart` (só Attack/None, não
+  quebrando/colocando bloco), seguindo a conta do combo do combate quando acerta (`marcarGolpe`), senão a própria
+  (janela 30 ticks); pulo ao sair do chão subindo, queda com vel.y < -0,55, pouso leve/forte pela velocidade
+  mais forte da queda (< -0,3 / < -0,62); corrida quando começa a correr; passo toca 2 s depois de aparecer/renascer
+  e de novo a cada 30 s (caso o jogo tenha limpado). Esquiva, defesa perfeita e pancada chamam `aoEsquivar`,
+  `aoDefender`, `aoMergulho`/`aoImpacto` direto do `combate.js`.
+- Decisões (avisar o usuário): espadas, machados, tridente e maça do Minecraft também ganham os golpes; a lança nova
+  do Minecraft NÃO (ela já tem movimentos próprios no jogo); graveto/mão vazia não.
+- Incertezas (não dá para testar o jogo de verdade aqui; o simulador usa as mesmas contas do jogo): a ordem em que o
+  jogo soma as animações tocadas pelo script com as dele (o "segurando item" do jogo); a escala exata do
+  `q.modified_move_speed` no Bedrock; 1ª pessoa pode atrasar 1 tick. Se algo ficar estranho no celular, os números
+  estão todos no `anims_jogador.py`.
+- Testes: `teste/test_movimentos.mjs` 64/64 (nomes existem no pacote, Molang só com consultas do jogo, parênteses,
+  ossos, quando cada animação toca); mock agora tem `EntitySwingSource` e guarda as opções do `playAnimation`.
+  Todas as outras suítes iguais a antes; tsc limpo; validador = v420 + só avisos informativos do arquivo novo
+  (formato 1.8.0, igual às animações do jogo).
+- Ferramentas da prévia: `viewer/movimentos/jogador/` (`sim_mov.html` antes/depois + 1ª pessoa, `grava_mov.cjs` grava
+  o vídeo, `tune.cjs`/`fotos.cjs`/`mosaico.py` para ajustar poses, `dados_mov.py <saida> ` gera `data_mov.js`). Precisa
+  do `data_jogador.js` do `viewer/armas/dados_jogador.py` e do three.min.js (não vão no repositório).
+- Falta: monstros dos covis (#42), mini mapa (#38), armas dos 5 deuses do sorteio (#26). Montar a 2.3.0 só no fim,
+  perguntando antes.

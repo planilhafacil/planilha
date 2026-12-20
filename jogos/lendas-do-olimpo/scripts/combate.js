@@ -12,6 +12,7 @@
 import { world, system, EntityDamageCause, EquipmentSlot, GameMode, InputButton } from '@minecraft/server';
 import { golpe, somMob } from './fisica.js';
 import { conjuntoDeus } from './armaduras_deuses.js';
+import { marcarGolpe, aoBalancar, aoMergulho, aoImpacto, aoEsquivar, aoDefender } from './movimentos.js'; // movimentos do jogador (Parte 3)
 
 const PLAYER = 'minecraft:player';
 const sub = (a, b) => ({ x: a.x - b.x, y: a.y - b.y, z: a.z - b.z });
@@ -198,6 +199,7 @@ function aparar(p, m, dano) {
   try { safe(() => m.applyDamage(volta, { cause: EntityDamageCause.entityAttack, damagingEntity: p })); } finally { aplicando--; }
   safe(() => m.applyImpulse({ x: d.x * (grande ? 0.15 : 0.7), y: grande ? 0.05 : 0.25, z: d.z * (grande ? 0.15 : 0.7) }));
   avisar(p, 'defesa', `§b§lDEFESA PERFEITA! §r§f${nomeDe(m)} ficou tonto. Ataque agora!`, 20);
+  safe(() => aoDefender(p)); // firma atrás do escudo e aguenta o tranco
 }
 
 // ------------------------------------------------------------------ jogador: esquiva (2 toques no agachar)
@@ -226,6 +228,7 @@ function esquivar(p, s, d) {
   const noChao = !!safe(() => p.isOnGround);
   const F = noChao ? 1.6 : 0.9;
   safe(() => p.applyKnockback({ x: d.x * F, z: d.z * F }, noChao ? 0.12 : 0.05));
+  safe(() => aoEsquivar(p, d)); // o corpo se joga para o lado da esquiva
   const dim = p.dimension;
   som(dim, 'esquiva', meio(p), 0.9);
   for (let i = 0; i < 4; i++) particle(dim, 'minecraft:basic_smoke_particle', add(p.location, { x: (Math.random() - 0.5) * 0.8, y: 0.2, z: (Math.random() - 0.5) * 0.8 }));
@@ -254,6 +257,7 @@ function tentarPancada(p) {
   CAINDO.add(p);
   safe(() => p.applyKnockback({ x: v.x * 0.3, z: v.z * 0.3 }, -1.6));
   som(p.dimension, 'mergulho', meio(p), 0.9);
+  safe(() => aoMergulho(p)); // ergue a arma com as duas mãos até o chão
   return true;
 }
 function impacto(p) {
@@ -261,6 +265,7 @@ function impacto(p) {
   const queda = Math.max(0, s.pancada.y0 - p.location.y);
   s.pancada = null;
   s.impactoEm = agora();
+  safe(() => aoImpacto(p)); // crava a arma no chão com o corpo todo
   const dim = p.dimension;
   const raio = 3.5 + Math.min(2, queda * 0.25);
   const dano = 5 + Math.min(7, queda * 1.2);
@@ -295,7 +300,9 @@ system.runInterval(() => {
 }, 1);
 
 world.afterEvents.playerSwingStart.subscribe((ev) => {
-  safe(() => tentarPancada(ev.player));
+  const mergulhou = safe(() => tentarPancada(ev.player));
+  // golpe do combo com a arma (a pancada no chão já tem o movimento dela)
+  if (!mergulhou) safe(() => aoBalancar(ev.player, ev.heldItemStack, ev.swingSource));
 });
 
 // ------------------------------------------------------------------ dano: combo, para cima, defesa, desvio, guarda, esquiva
@@ -337,6 +344,7 @@ world.beforeEvents.entityHurt.subscribe((ev) => {
   const n = s.combo.ate >= t ? s.combo.n + 1 : 1;
   const cima = !!safe(() => quem.isSneaking) && t >= s.cimaProx;
   const especial = n >= 3 || cima;
+  marcarGolpe(quem, n, cima); // o movimento do jogador segue o combo do combate (o 3º é o forte)
   if (especial) ESPECIAL.set(quem.id, t);
   const grande = chefe(alvo);
   const id = alvo.typeId;

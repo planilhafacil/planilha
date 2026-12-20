@@ -1,0 +1,224 @@
+<!doctype html><html><head><meta charset="utf-8"><style>html,body{margin:0;background:#000;overflow:hidden;font-family:DejaVu Sans,sans-serif}
+#cap{position:absolute;left:0;right:0;bottom:0;padding:12px 18px 16px;background:linear-gradient(rgba(0,0,0,0),rgba(0,0,0,.8) 35%);color:#fff}
+#cap b{display:block;font-size:26px;margin-bottom:3px}#cap span{font-size:17px;color:#e4e8f0}
+.tag{position:absolute;top:10px;color:#fff;font-size:19px;font-weight:700;text-shadow:0 2px 4px #000;padding:3px 9px;border-radius:6px}
+#t0{left:12px;background:rgba(90,90,90,.65)}#t1{left:calc(50% + 12px);background:rgba(170,120,20,.8)}
+#sep{position:absolute;top:0;bottom:0;left:50%;width:3px;margin-left:-1px;background:#fff8}
+#vis{position:absolute;top:44px;left:0;right:0;text-align:center;color:#fff;font-size:16px;font-weight:700;text-shadow:0 2px 4px #000}</style></head><body>
+<canvas id="c"></canvas><div id="sep"></div><div class="tag" id="t0">ANTES · Minecraft</div><div class="tag" id="t1">DEPOIS · Lendas do Olimpo</div><div id="vis"></div>
+<div id="cap"><b></b><span></span></div>
+<script src="three.min.js"></script><script src="data_jogador.js"></script><script src="data_mov.js"></script><script>
+// Simulador dos movimentos do jogador: as animações do Minecraft (1ª e 3ª pessoa) e, do lado direito, as mesmas
+// MAIS as animações novas do add-on (somadas, como no jogo). Chaves interpoladas como no Bedrock (catmull-rom).
+const P = new URLSearchParams(location.search);
+const W = +(P.get('w') || 960), H = +(P.get('h') || 540), D2R = Math.PI / 180;
+const cv = document.getElementById('c'); cv.width = W; cv.height = H;
+const R = new THREE.WebGLRenderer({ canvas: cv, antialias: true, preserveDrawingBuffer: true }); R.setSize(W, H, false); R.outputEncoding = THREE.sRGBEncoding;
+function faceUV(geo, uv) { const w = geo.texture_width, h = geo.texture_height; const [u, v] = uv.uv, [sw, sh] = uv.uv_size; return [u / w, v / h, (u + sw) / w, (v + sh) / h]; }
+function makeCube(c, geo, mat) {
+  const sx = c.size[0], sy = c.size[1], sz = c.size[2], inf = c.inflate || 0;
+  const g = new THREE.BoxGeometry(Math.max(sx + 2 * inf, 0.001), Math.max(sy + 2 * inf, 0.001), Math.max(sz + 2 * inf, 0.001));
+  const order = ['west', 'east', 'up', 'down', 'south', 'north'];
+  const uvAttr = g.attributes.uv;
+  for (let f = 0; f < 6; f++) {
+    const fu = c.uv[order[f]];
+    if (!fu) { for (let k = 0; k < 4; k++) uvAttr.setXY(f * 4 + k, 0, 0); continue; }
+    const [u0, v0, u1, v1] = faceUV(geo, fu);
+    uvAttr.setXY(f * 4 + 0, u0, 1 - v0); uvAttr.setXY(f * 4 + 1, u1, 1 - v0); uvAttr.setXY(f * 4 + 2, u0, 1 - v1); uvAttr.setXY(f * 4 + 3, u1, 1 - v1);
+  }
+  const m = new THREE.Mesh(g, mat);
+  const cx = -(c.origin[0] + sx / 2), cy = c.origin[1] + sy / 2, cz = c.origin[2] + sz / 2;
+  if (c.rotation) {
+    const pv = c.pivot, piv = new THREE.Group(); piv.position.set(-pv[0], pv[1], pv[2]);
+    piv.rotation.set(-c.rotation[0] * D2R, -c.rotation[1] * D2R, c.rotation[2] * D2R, 'ZYX');
+    m.position.set(cx + pv[0], cy - pv[1], cz - pv[2]); piv.add(m); return piv;
+  }
+  m.position.set(cx, cy, cz); return m;
+}
+// ---------------------------------------------------------------- Molang
+const M = { sin: (a) => Math.sin(a * D2R), cos: (a) => Math.cos(a * D2R), pow: Math.pow, sqrt: Math.sqrt, abs: Math.abs, min: Math.min, max: Math.max,
+  clamp: (x, a, b) => Math.min(b, Math.max(a, x)), lerp: (a, b, t) => a + (b - a) * t, pi: Math.PI, floor: Math.floor, mod: (a, b) => a % b };
+const zero = (o) => new Proxy(o, { get: (t, k) => (k in t ? t[k] : 0) });
+const CACHE = {};
+function molang(expr, Q, V, C, THIS) {
+  if (typeof expr === 'number') return expr;
+  let f = CACHE[expr];
+  if (!f) {
+    const s = String(expr).toLowerCase().replace(/\bmath\./g, 'M.').replace(/\b(variable|v)\./g, 'V.').replace(/\b(query|q)\./g, 'Q.')
+      .replace(/\b(context|c)\./g, 'C.').replace(/\b(temp|t)\./g, 'V.').replace(/\bthis\b/g, 'THIS').replace(/;\s*$/, '');
+    try { f = Function('M', 'Q', 'V', 'C', 'THIS', 'return (' + s + ');'); } catch (e) { console.error('molang', expr); f = () => 0; }
+    CACHE[expr] = f;
+  }
+  try { const r = f(M, Q, V, C, THIS); return typeof r === 'boolean' ? +r : (r || 0); } catch (e) { console.error('molang run', expr, e.message); return 0; }
+}
+// ---------------------------------------------------------------- modelos
+const IMGS = {};
+function montar(geoJson, texId) {
+  const geo = geoJson['minecraft:geometry'][0], desc = geo.description;
+  const tex = new THREE.Texture(IMGS[texId]); tex.needsUpdate = true; tex.magFilter = THREE.NearestFilter; tex.minFilter = THREE.NearestFilter; tex.encoding = THREE.sRGBEncoding;
+  const mat = new THREE.MeshLambertMaterial({ map: tex, transparent: true, alphaTest: 0.1, side: THREE.DoubleSide });
+  const root = new THREE.Group(), bones = {};
+  for (const b of geo.bones) { const grp = new THREE.Group(); grp.userData = { b }; bones[b.name.toLowerCase()] = grp; }
+  for (const b of geo.bones) {
+    const grp = bones[b.name.toLowerCase()], par = b.parent ? bones[b.parent.toLowerCase()] : null, pp = par ? par.userData.b.pivot : [0, 0, 0];
+    grp.userData.pos0 = [-(b.pivot[0] - pp[0]), b.pivot[1] - pp[1], b.pivot[2] - pp[2]];
+    grp.position.set(...grp.userData.pos0); grp.userData.base = b.rotation || [0, 0, 0];
+    for (const c of (b.cubes || [])) { const m = makeCube(c, desc, mat); m.position.x += b.pivot[0]; m.position.y -= b.pivot[1]; m.position.z -= b.pivot[2]; m.userData.osso = b.name.toLowerCase(); grp.add(m); }
+    (par || root).add(grp);
+  }
+  return { root, bones };
+}
+// valor de um canal no tempo t: chaves com "post"/"pre" e lerp_mode (linear ou catmullrom), como no Bedrock
+function canal(c, t, Q, V, C, THIS) {
+  const ev = (arr) => { if (!Array.isArray(arr)) arr = [arr, arr, arr]; return arr.map((x) => molang(x, Q, V, C, THIS)); };
+  if (Array.isArray(c) || typeof c !== 'object') return ev(c);
+  const ks = Object.entries(c).map(([k, v]) => [Number(k), v]).sort((a, b) => a[0] - b[0]);
+  const val = (i, lado) => { const v = ks[i][1]; if (Array.isArray(v) || typeof v !== 'object') return ev(v); return ev(lado === 'pre' ? (v.pre || v.post) : (v.post || v.pre)); };
+  if (t <= ks[0][0]) return val(0, 'pre');
+  const n = ks.length;
+  if (t >= ks[n - 1][0]) return val(n - 1, 'post');
+  let i = 0; while (i < n - 2 && t >= ks[i + 1][0]) i++;
+  const t1 = ks[i][0], t2 = ks[i + 1][0], u = (t - t1) / (t2 - t1);
+  const p1 = val(i, 'post'), p2 = val(i + 1, 'pre');
+  const modo = (ks[i][1] && ks[i][1].lerp_mode) || 'linear';
+  if (modo !== 'catmullrom') return p1.map((a, k) => a + (p2[k] - a) * u);
+  const p0 = i > 0 ? val(i - 1, 'post') : p1, p3 = i + 2 < n ? val(i + 2, 'pre') : p2;
+  return p1.map((_, k) => 0.5 * (2 * p1[k] + (-p0[k] + p2[k]) * u + (2 * p0[k] - 5 * p1[k] + 4 * p2[k] - p3[k]) * u * u + (-p0[k] + 3 * p1[k] - 3 * p2[k] + p3[k]) * u * u * u));
+}
+// lista: [anim, anim_time, peso]
+function aplicar(bones, lista, Q, V, C) {
+  const rot = {}, pos = {}, esc = {};
+  for (const [a, t, w0] of lista) {
+    if (!a) continue;
+    const w = w0 === undefined ? 1 : w0;
+    Q.anim_time = t;
+    for (const [bn0, ch] of Object.entries(a.bones || {})) {
+      const bn = bn0.toLowerCase();
+      for (const [k, alvo] of [['rotation', rot], ['position', pos]]) {
+        const c = ch[k]; if (c === undefined) continue;
+        const at = alvo[bn] || [0, 0, 0];
+        const v = canal(c, t, Q, V, C, 0);
+        alvo[bn] = at.map((x, i) => x + v[i] * w);
+      }
+      if (ch.scale !== undefined) { const s = canal(ch.scale, t, Q, V, C, 1); esc[bn] = (esc[bn] || [1, 1, 1]).map((x, i) => x * (1 + (s[i] - 1) * w)); }
+    }
+  }
+  for (const [bn, g] of Object.entries(bones)) {
+    const b = g.userData.base, r = rot[bn] || [0, 0, 0], p = pos[bn] || [0, 0, 0], p0 = g.userData.pos0, s = esc[bn] || [1, 1, 1];
+    g.rotation.set(-(b[0] + r[0]) * D2R, -(b[1] + r[1]) * D2R, (b[2] + r[2]) * D2R, 'ZYX');
+    g.position.set(p0[0] - p[0], p0[1] + p[1], p0[2] + p[2]); g.scale.set(s[0], s[1], s[2]);
+  }
+}
+const A = DATA.anims, an = (n) => A[n], mov = (n) => MOV['animation.olimpo.jogador.' + n];
+// ---------------------------------------------------------------- cenas (uma para cada lado)
+function cena() {
+  const sc = new THREE.Scene(); sc.background = new THREE.Color(0x8fc4ee); sc.fog = new THREE.Fog(0x8fc4ee, 200, 900);
+  sc.add(new THREE.AmbientLight(0xffffff, 0.6)); const dl = new THREE.DirectionalLight(0xfff4dd, 0.7); dl.position.set(-40, 90, -60); sc.add(dl);
+  const cvx = document.createElement('canvas'); cvx.width = cvx.height = 64; const g = cvx.getContext('2d');
+  for (let i = 0; i < 16; i++) for (let j = 0; j < 16; j++) { g.fillStyle = ((i * 7 + j * 13) % 5) ? '#6aa84a' : '#5e9a40'; g.fillRect(i * 4, j * 4, 4, 4); }
+  // linhas de bloco (16 px) para ver o chão andando
+  g.fillStyle = '#4f8a36'; g.fillRect(0, 0, 64, 1); g.fillRect(0, 0, 1, 64);
+  const tx = new THREE.CanvasTexture(cvx); tx.magFilter = THREE.NearestFilter; tx.wrapS = tx.wrapT = THREE.RepeatWrapping; tx.repeat.set(100, 100);
+  const chao = new THREE.Mesh(new THREE.PlaneGeometry(1600, 1600), new THREE.MeshLambertMaterial({ map: tx })); chao.rotation.x = -Math.PI / 2; sc.add(chao);
+  // degrau para as quedas (aparece só quando pedido)
+  const cvd = document.createElement('canvas'); cvd.width = cvd.height = 16; const gd = cvd.getContext('2d');
+  for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) { gd.fillStyle = ((i + j) % 2) ? '#a89c84' : '#9a8f7a'; gd.fillRect(i * 4, j * 4, 4, 4); }
+  gd.fillStyle = '#7d735f'; gd.fillRect(0, 0, 16, 1); gd.fillRect(0, 0, 1, 16);
+  const txd = new THREE.CanvasTexture(cvd); txd.magFilter = THREE.NearestFilter; txd.wrapS = txd.wrapT = THREE.RepeatWrapping;
+  const deg = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshLambertMaterial({ map: txd })); deg.visible = false; sc.add(deg);
+  const J = montar(DATA.jogador.geo, 'jogador'); sc.add(J.root);
+  // anel de poeira (pancada/pouso forte)
+  const anel = new THREE.Mesh(new THREE.RingGeometry(6, 9, 40), new THREE.MeshBasicMaterial({ color: 0xd8cbb0, transparent: true, opacity: 0, side: THREE.DoubleSide }));
+  anel.rotation.x = -Math.PI / 2; anel.position.y = 0.3; sc.add(anel);
+  return { sc, J, tx, deg, anel, itens: {} };
+}
+let LADOS = [];
+function segurar(L, item, mao) {
+  const d = DATA.itens[item]; const md = montar(d.geo, item);
+  md.root.traverse((o) => { if (o.isMesh) o.userData.item = item; });
+  const ancora = new THREE.Group(); ancora.position.set(0, -24, 0); ancora.add(md.root);
+  L.J.bones[mao === 'off_hand' ? 'leftitem' : 'rightitem'].add(ancora);
+  const C = { item_slot: mao, is_first_person: 0 }, V = {};
+  for (const s of (d.att.scripts && d.att.scripts.initialize) || []) { const m = s.match(/variable\.([a-z_]+)\s*=\s*([^;]+);/i); if (m) V[m[1].toLowerCase()] = +m[2]; }
+  return { md, d, C, V: zero(V), ancora, item };
+}
+function animsItem(it, fp) {
+  const d = it.d, a = d.att.animations, C = it.C; C.is_first_person = fp ? 1 : 0;
+  const L = [];
+  for (const e of d.att.scripts.animate) {
+    if (typeof e === 'string') { const nome = a[e]; if (nome && !nome.startsWith('controller.')) L.push(an(nome)); }
+    else for (const [k, cond] of Object.entries(e)) if (molang(cond, zero({}), it.V, C, 0)) L.push(an(a[k]));
+  }
+  return L.map((x) => [x, 0, 1]);
+}
+// o: { fp, t, vel (0..1), dist (posição da passada), corre, atk, y, x, z, novos: [[nome, tempo, peso]], main, off }
+function posar(L, o, comNovos) {
+  const fp = o.fp, t = o.t, J = L.J;
+  const vel = o.vel || 0, fase = (o.dist || 0) * 38.17;
+  const mainId = o.main ? (o.main.startsWith('mc_') ? 'minecraft:' + o.main.slice(3) : 'olimpo:' + o.main) : '';
+  const Q = zero({ life_time: t, target_x_rotation: 0, target_y_rotation: 0, is_on_ground: o.y > 0.01 ? 0 : 1, is_alive: 1, modified_move_speed: vel,
+    is_sprinting: o.corre ? 1 : 0, get_default_bone_pivot: (b, i) => (J.bones[b.toLowerCase()] ? J.bones[b.toLowerCase()].userData.b.pivot[i] : 0),
+    get_equipped_item_name: () => '', is_item_name_any: (slot, ...nomes) => nomes.includes(mainId), equipped_item_any_tag: () => 0 });
+  const V = zero({ attack_time: Math.max(0, o.atk === undefined ? -1 : o.atk), is_holding_right: L.itens.main_hand ? 1 : 0, is_holding_left: 0, player_arm_height: 1,
+    bob_animation: 1, hand_bob: vel ? 0.1 : 0, short_arm_offset_right: 0, short_arm_offset_left: 0, is_first_person: fp ? 1 : 0,
+    tcos0: Math.cos(fase * D2R) * vel * 57.3 });
+  V.first_person_item_rotation_factor = Math.sin((1 - V.attack_time) * Math.PI);
+  V.attack_body_rot_y = Math.sin(2 * Math.PI * Math.sqrt(V.attack_time)) * 10;
+  const atk = o.atk !== undefined && o.atk > 0;
+  let lista;
+  if (fp) lista = ['animation.player.first_person.base_pose', 'animation.player.first_person.breathing_bob', 'animation.player.first_person.swap_item',
+    atk ? 'animation.player.first_person.attack_rotation' : null, 'animation.player.first_person.empty_hand', vel ? 'animation.player.first_person.walk' : null];
+  else lista = ['animation.player.move.arms', 'animation.player.move.legs', 'animation.player.holding', 'animation.player.bob', atk ? 'animation.player.attack.rotations' : null];
+  lista = lista.filter(Boolean).map((n) => [an(n), t, 1]);
+  if (comNovos) {
+    lista.push([mov('passo'), t, 1]);
+    for (const [nome, tt, w] of (o.novos || [])) lista.push([mov(nome), tt, w === undefined ? 1 : w]);
+  }
+  aplicar(J.bones, lista, Q, V, zero({}));
+  for (const it of Object.values(L.itens)) aplicar(it.md.bones, animsItem(it, fp), Q, it.V, it.C);
+  J.root.traverse((m) => { if (m.isMesh && m.userData.osso) m.visible = !fp || m.userData.osso === 'rightarm' || !!m.userData.item; });
+  J.root.position.set(-(o.x || 0) * 16, (o.y || 0) * 16, (o.z || 0) * 16);
+}
+function quadro(o) {
+  const w2 = W / 2;
+  R.setScissorTest(true);
+  LADOS.forEach((L, i) => {
+    posar(L, o, i === 1);
+    L.J.root.rotation.y = o.fp ? Math.PI : 0;
+    // chão andando (esteira): a passada anda junto com o chão
+    L.tx.offset.y = (o.chao || 0) * 16 * (100 / 1600);
+    // degrau de pedra (queda): o.degrau = altura em blocos, o.degrauZ = onde fica a borda da frente (em blocos, + = atrás)
+    L.deg.visible = !!o.degrau;
+    if (o.degrau) { const h = o.degrau * 16; L.deg.scale.set(96, h, 96); L.deg.position.set(0, h / 2, (o.degrauZ || 0) * 16 + 48);
+      L.deg.material.map.repeat.set(6, o.degrau); }
+    L.anel.material.opacity = o.poeira || 0; const s = 1 + (1 - (o.poeira || 0)) * 1.5; L.anel.scale.set(s, s, s);
+    let cam;
+    if (o.fp) {
+      // a tela inteira do celular é larga (16:9): cada lado mostra a metade direita dela, onde fica o braço
+      cam = new THREE.PerspectiveCamera(o.fov || 70, (2 * w2) / H, 0.5, 2000); cam.setViewOffset(2 * w2, H, w2 * 0.85, 0, w2, H);
+      const y = (o.y || 0) * 16 + (o.olho || 24); cam.position.set(0, y, 0); cam.lookAt(0, y, -100);
+    } else {
+      const [x, y, z, tx, ty, tz, fov] = o.cam || [-40, 30, -55, 0, 16, 0, 40];
+      cam = new THREE.PerspectiveCamera(fov || 40, w2 / H, 0.5, 2000); cam.position.set(x, y, z); cam.lookAt(tx, ty, tz);
+    }
+    R.setViewport(i * w2, 0, w2, H); R.setScissor(i * w2, 0, w2, H);
+    R.render(L.sc, cam);
+  });
+  document.getElementById('vis').textContent = o.vis || '';
+  document.querySelector('#cap b').textContent = o.tit || ''; document.querySelector('#cap span').textContent = o.sub || '';
+}
+window.pegar = (main, off) => {
+  for (const L of LADOS) {
+    for (const it of Object.values(L.itens)) it.ancora.parent.remove(it.ancora);
+    L.itens = {};
+    if (main) L.itens.main_hand = segurar(L, main, 'main_hand');
+    if (off) L.itens.off_hand = segurar(L, off, 'off_hand');
+  }
+};
+window.quadro = quadro;
+const ids = ['jogador', ...Object.keys(DATA.itens)];
+Promise.all(ids.map((id) => new Promise((r) => { const im = new Image(); im.onload = () => { IMGS[id] = im; r(); }; im.src = id === 'jogador' ? DATA.jogador.tex : DATA.itens[id].tex; }))).then(() => {
+  LADOS = [cena(), cena()]; window.ready = true;
+  if (P.get('q')) { const o = JSON.parse(P.get('q')); window.pegar(o.main, o.off); quadro(o); }
+});
+</script></body></html>

@@ -239,6 +239,8 @@ def build():
     for k, v in arte_deuses.itens(build_bp.armor).items(): write(f'{BP}/items/{k}.json', v)
     import attach_armas  # armas e relíquias em 3D na mão do jogador (attachables, como o tridente e o escudo do jogo)
     print('armas 3D na mão:', len(attach_armas.gerar(RP, write)))
+    import anims_jogador  # movimentos do jogador (andar, correr, pulo, queda, golpes, esquiva, defesa), somados aos do Minecraft
+    print('movimentos do jogador:', len(anims_jogador.gerar(RP, write)['animations']))
     arte_asas.icones(f'{RP}/textures')  # Asas de Pégaso: por cima da élitra
     arte_submundo.armaduras(f'{RP}/textures/models/armor')
     arte_submundo.blocos(f'{RP}/textures/blocks')
