@@ -16,6 +16,7 @@ export const MONTARIAS = {
   'olimpo:pegaso': { vel: 0.9, sobe: 0.45, voa: true },
   'olimpo:grifo': { vel: 0.6, sobe: 0.35, voa: true },
   'olimpo:hipocampo': { vel: 0.75, sobe: 0.4, voa: false },
+  'olimpo:ceto_montaria': { vel: 1.1, sobe: 0.45, voa: false },   // a serpente do mar (filhote de Ceto crescido)
 };
 const GARRA = { raio: 4.5, dano: 6, cada: 20, max: 3 }; // ataque do Grifo
 const ASAS = { recarga: 15, frente: 0.6, cima: 0.5, max: 2.0 }; // bater as Asas de Pégaso

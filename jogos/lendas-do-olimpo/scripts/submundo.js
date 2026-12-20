@@ -10,6 +10,7 @@ import { ActionFormData } from '@minecraft/server-ui';
 import { anel } from './equipamentos.js';
 import { golpe, somMob } from './fisica.js';
 import { KEY_CERBERO_VENCIDO, KEY_VITORIAS, VITORIAS_ROMA, ROMA, SELO, quantos, comerRoma, usarSelo, podeVirarHades } from './hades.js';
+import { KEY_POSEIDON_VENCIDO, KEY_TEMPLO_MAR } from './poseidon.js';
 
 /** main.js põe aqui a função que chama o chefão (raio, partículas e o chefão aparecendo). */
 export const ganchos = { invocar: undefined, explicar: undefined };
@@ -190,7 +191,7 @@ function tentarTemplo(p, tentativa = 0) {
         if (q.dimension.id !== NETHER) continue;
         title(q, '§4O Templo do Submundo surgiu!', `§fPerto de você: X ${altar.x}  Y ${altar.y}  Z ${altar.z}`, 90);
         q.sendMessage(`§4O Templo do Submundo §fapareceu em §eX ${altar.x}, Y ${altar.y}, Z ${altar.z}§f (siga o corredor com lanternas azuis).`);
-        q.sendMessage('§4O Cérbero guarda o templo! §fVença o guardião (só uma vez por mundo) e o §4Altar do Submundo§f abre: lá você chama §5Hades§f com §e32 lingotes de ouro§f.');
+        q.sendMessage('§4O Cérbero guarda o templo! §fVença o guardião (só uma vez por mundo) e o §4Altar do Submundo§f abre: lá você chama §5Hades§f com §e32 lingotes de ouro§f (depois que alguém vencer §bPoseidon§f).');
       }
       sound(dim, 'ambient.weather.thunder', altar, 0.6, 0.6);
     } finally {
@@ -294,6 +295,14 @@ function chefeLutando(dim, c) {
   return (safe(() => dim.getEntities({ families: ['olimpo_chefe'], location: c, maxDistance: 80 })) ?? []).length > 0;
 }
 
+/** Hades ainda não aceita: falta vencer Poseidon (e onde fica o templo dele). */
+function avisarOrdem(p) {
+  actionbar(p, '§5Hades só aceita ser chamado depois que alguém vencer Poseidon.');
+  const t = lerJSON(KEY_TEMPLO_MAR);
+  if (t) p.sendMessage(`§5Hades só aceita ser chamado depois que alguém vencer §bPoseidon§5. §fO Templo de Poseidon fica no fundo do mar: §eX ${t.x}, Y ${t.y}, Z ${t.z}§f (mundo normal).`);
+  else p.sendMessage('§5Hades só aceita ser chamado depois que alguém vencer §bPoseidon§5. §fO Templo de Poseidon aparece no fundo de um §boceano fundo§f: navegue por cima do mar fundo no mundo normal.');
+}
+
 /** O toque pode chegar duas vezes (o bloco e o item): só vale um a cada meio segundo. */
 const TOQUE = new Map();
 /** @param {import('@minecraft/server').Block} block @param {import('@minecraft/server').Player} p */
@@ -318,7 +327,8 @@ export function tocarAltarSubmundo(block, p) {
   const romas = quantos(p, ROMA);
   const selos = quantos(p, SELO);
   const v = /** @type {number} */ (safe(() => p.getDynamicProperty(KEY_VITORIAS))) ?? 0;
-  const opcoes = [['hades', `§5Chamar Hades\n§8${PRECO.hades} lingotes de ouro`, 'textures/items/olimpo_coroa_submundo']];
+  const ordemOk = !!world.getDynamicProperty(KEY_POSEIDON_VENCIDO);
+  const opcoes = [['hades', ordemOk ? `§5Chamar Hades\n§8${PRECO.hades} lingotes de ouro` : '§8Chamar Hades\n§8primeiro alguém tem que vencer Poseidon', 'textures/items/olimpo_coroa_submundo']];
   if (romas > 0 && g !== 'hades') opcoes.push(['roma', '§5Comer a Romã do Submundo\n§8troca a sua graça pela de Hades', 'textures/items/olimpo_roma_submundo']);
   if (selos > 0) opcoes.push(['selo', `§5Usar um Selo de Hades\n§8você tem ${selos}`, 'textures/items/olimpo_selo_hades']);
   const progresso = g === 'hades' ? '§5Filho de Hades:§r cada vitória sobre Hades (último golpe) dá um Selo de Hades.'
@@ -334,6 +344,8 @@ export function tocarAltarSubmundo(block, p) {
     if (acao === 'roma') { comerRoma(p); return; }
     if (acao === 'selo') { usarSelo(p); return; }
     if (acao !== 'hades') return;
+    // ordem dos Três Grandes: Hades só aceita ser chamado depois que alguém vencer Poseidon
+    if (!world.getDynamicProperty(KEY_POSEIDON_VENCIDO)) { avisarOrdem(p); return; }
     const preco = PRECO.hades;
     const bloco = safe(() => dim.getBlock(onde));
     if (!bloco || bloco.typeId !== 'olimpo:altar_submundo') return;

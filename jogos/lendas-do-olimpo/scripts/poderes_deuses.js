@@ -7,7 +7,7 @@
 //   Hermes atropela os monstros na disparada e tem sorte de ladrão; Ártemis tem flechas que perseguem, metade das
 //   flechas volta e a Loba de Prata; Apolo tem flechas de sol (de dia) e a luz da relíquia queima os monstros.
 // - Física: os empurrões usam peso (chefões quase não saem do lugar), com som, partículas e tremor de câmera.
-import { world, system, ItemStack, EquipmentSlot, EntityDamageCause, GameMode } from '@minecraft/server';
+import { world, system, ItemStack, EquipmentSlot, EntityDamageCause, GameMode, WeatherType } from '@minecraft/server';
 import { conjuntoDeus, emBatalha, ceuTemporario, forcaDoLugar } from './armaduras_deuses.js';
 
 const PLAYER = 'minecraft:player';
@@ -64,8 +64,8 @@ world.afterEvents.playerLeave.subscribe((ev) => { EST.delete(ev.playerId); });
 function barra(v, max) { const n = Math.round((v / max) * 10); return '§e' + '▮'.repeat(n) + '§8' + '▮'.repeat(10 - n); }
 /** Carga da barra (0 a 1) — para os testes e para a explicação. */
 export function cargaSupremo(p) { return E(p).carga / CARGA_MAX; }
-export const NOME_SUPREMO = { ares: 'Grito de Guerra', atena: 'Égide Divina', hermes: 'Tempo Lento', artemis: 'Caçada da Lua', apolo: 'Invocar o Sol', hades: 'Escuridão Eterna' };
-const COR = { ares: '§c', atena: '§7', hermes: '§a', artemis: '§d', apolo: '§6', hades: '§5' };
+export const NOME_SUPREMO = { ares: 'Grito de Guerra', atena: 'Égide Divina', hermes: 'Tempo Lento', artemis: 'Caçada da Lua', apolo: 'Invocar o Sol', hades: 'Escuridão Eterna', poseidon: 'Onda Devastadora' };
+const COR = { ares: '§c', atena: '§7', hermes: '§a', artemis: '§d', apolo: '§6', hades: '§5', poseidon: '§b' };
 const RAIO_ESCURIDAO = 32;
 
 system.runInterval(() => {
@@ -188,6 +188,53 @@ const INICIO = {
   },
 };
 
+// Onda Devastadora (Poseidon): uma onda gigante sai de você e engole tudo em volta — monstros e jogadores,
+// menos os filhos de Poseidon. Quem a onda pega é arrastado para fora e para cima, se machuca e fica tonto.
+const RAIO_ONDA = 24;
+function ondaGigante(p, raio, forca) {
+  const dim = p.dimension;
+  const centro = { ...p.location };
+  const pegos = new Set([p.id]);
+  for (let k = 1; k <= raio; k++) {
+    system.runTimeout(() => {
+      if (!valid(p)) return;
+      const r = k;
+      const n = Math.max(10, Math.round(r * 3));
+      for (let i = 0; i < n; i++) {   // a parede de água: mais alta no começo, baixa no fim
+        const a = (i / n) * Math.PI * 2;
+        const alto = Math.max(1, 5 - r * 0.15);
+        for (let h = 0; h < alto; h += 1.2) particle(dim, 'minecraft:water_splash_particle', add(centro, { x: Math.cos(a) * r, y: h, z: Math.sin(a) * r }));
+      }
+      const quem = (safe(() => dim.getEntities({ location: centro, maxDistance: r + 1.5, excludeTypes: ['minecraft:item', 'minecraft:xp_orb'], excludeFamilies: ['olimpo_efeito', 'inanimate'] })) ?? []);
+      for (const e of quem) {
+        if (pegos.has(e.id) || !safe(() => e.hasComponent('minecraft:health'))) continue;
+        const d = Math.hypot(e.location.x - centro.x, e.location.z - centro.z);
+        if (d < r - 1.5) continue;
+        if (ehJogador(e) && (graca(e) === 'poseidon' || safe(() => e.getGameMode()) === GameMode.Creative)) continue;
+        const monstro = !!safe(() => e.matches({ families: ['monster'] }));
+        if (!monstro && !ehJogador(e)) continue;   // bichos e amigos não
+        pegos.add(e.id);
+        safe(() => e.applyDamage(monstro ? 8 * forca : 4 * forca, { cause: EntityDamageCause.drowning, damagingEntity: p }));
+        safe(() => e.extinguishFire());
+        arremessar(e, centro, 2.6 * forca, 0.7 * forca);   // arrastado para fora e para cima (chefões quase nada)
+        if (ehJogador(e)) { eff(e, 'nausea', 100, 0, false); tremor(e, 0.5, 0.8); } else eff(e, 'slowness', 60, 2);
+      }
+    }, k);
+  }
+}
+INICIO.poseidon = (p, s) => {   // Onda Devastadora
+  const dim = p.dimension;
+  s.proxOnda = agora() + 50;
+  eff(p, 'water_breathing', DURACAO + 200, 0); eff(p, 'resistance', DURACAO, 1); eff(p, 'strength', DURACAO, 1);
+  safe(() => dim.setWeather(WeatherType.Rain, DURACAO * 3));   // a chuva vem junto (e na chuva Poseidon fica mais forte)
+  ondaGigante(p, RAIO_ONDA, 1);
+  sound(dim, 'mob.olimpo.poseidon.onda', p.location, 1.5, 0.7);
+  sound(dim, 'mob.olimpo.poseidon.concha', p.location, 1.2, 0.9);
+  sound(dim, 'ambient.weather.thunder', p.location, 0.7, 0.6);
+  for (const q of jogadoresPerto(dim, p.location, RAIO_ONDA + 8)) tremor(q, q.id === p.id ? 0.5 : 0.4, 1.2);
+  actionbar(p, '§b§lONDA DEVASTADORA! §r§fO mar engole tudo em volta (os filhos de Poseidon ficam de pé).');
+};
+
 function passoSupremo(p, s, t) {
   const dim = p.dimension;
   switch (s.supremo) {
@@ -210,6 +257,9 @@ function passoSupremo(p, s, t) {
       break;
     case 'hermes':
       if (t % 10 === 0) for (const m of monstros(dim, p.location, 24)) particle(dim, 'minecraft:villager_happy', add(m.location, { x: 0, y: 1, z: 0 }));
+      break;
+    case 'poseidon':
+      if (t >= (s.proxOnda ?? 0)) { s.proxOnda = t + 50; ondaGigante(p, 16, 0.6); sound(p.dimension, 'random.splash', p.location, 1, 0.6); }   // ondas menores a cada 2,5 s
       break;
     case 'hades':
       if (t % 20 === 0) {   // quem chega depois também fica cego e fraco

@@ -19,6 +19,7 @@ import { turbinada, transformarArmadura, PODER_ARMADURA, RELIQUIA_TURBINADA, FOR
 import { usarSupremo, NOME_SUPREMO, cargaSupremo, furiaAres, disparadaHermes, flechasGuiadas, luzQueima, registrarFlecha, chamarLoba } from './poderes_deuses.js'; // reforço dos deuses e poderes supremos // armaduras dos deuses, poderes e voo
 import { toqueDaMorte, exercitoDosMortos, ganchosHades, KEY_VITORIAS, VITORIAS_ROMA, podeVirarHades } from './hades.js'; // Etapa 2: graça de Hades, exército, Bidente, Romã e Selos
 import { tocarAltarSubmundo } from './submundo.js';
+import { tocarAltarMar, prisaoDeAgua, ganchosPoseidon, poseidonOcupado, podeVirarPoseidon, KEY_VITORIAS_POSEIDON, VITORIAS_CONCHA } from './poseidon.js'; // Etapa 3: Templo de Poseidon, Ceto, Poseidon, Tridente e Prisão de Água
 
 // ------------------------------------------------------------------ utilidades
 const KEY_GRACA = 'olimpo:graca';
@@ -92,7 +93,7 @@ const GODS = {
   zeus: { nome: 'Zeus', cor: '§e', peso: 0, cd: 15,
     poder: 'Raio onde você mirar', sempre: 'Imune a raios, pula mais alto e plana segurando PULAR no ar' },
   poseidon: { nome: 'Poseidon', cor: '§b', peso: 0, cd: 12,
-    poder: 'Onda que empurra os inimigos', sempre: 'Respira debaixo d\'água e nada mais rápido' },
+    poder: 'Onda que empurra os inimigos (agachado: Prisão de Água)', sempre: 'Respira debaixo d\'água e nada mais rápido' },
   ares: { nome: 'Ares', cor: '§c', peso: 20, cd: 20,
     poder: 'Fúria de Ares: Força II, Velocidade II e Resistência por 12 s; os golpes jogam os monstros longe', sempre: 'Bate mais forte com pouca vida e cada monstro derrotado cura 1 coração' },
   atena: { nome: 'Atena', cor: '§7', peso: 20, cd: 25,
@@ -166,9 +167,17 @@ function explicar(p) {
     const v = /** @type {number} */ (safe(() => p.getDynamicProperty(KEY_VITORIAS))) ?? 0;
     if (v > 0) p.sendMessage(`§5Vitórias sobre Hades: §f${v}/${VITORIAS_ROMA} §7(com ${VITORIAS_ROMA} você ganha a Romã do Submundo, que troca a sua graça pela de Hades)`);
   }
+  if (g === 'poseidon') {
+    p.sendMessage(`§6Prisão de Água: §fagachado, use a relíquia: os monstros a até ${turbinada(p, 'poseidon') ? 12 : 8} blocos ficam presos em bolhas que sobem, flutuam 4 s e estouram (a queda machuca); chefões só ficam lentos (recarga 25 s).`);
+    p.sendMessage('§6Selos de Poseidon: §fcada vitória sobre Poseidon (dando o último golpe) dá um Selo; no §bAltar do Mar§f ele vira capacete, peitoral, calças, botas ou o §bTridente de Poseidon§f.');
+  } else if (podeVirarPoseidon(g)) {
+    const v = /** @type {number} */ (safe(() => p.getDynamicProperty(KEY_VITORIAS_POSEIDON))) ?? 0;
+    if (v > 0) p.sendMessage(`§bVitórias sobre Poseidon: §f${v}/${VITORIAS_CONCHA} §7(com ${VITORIAS_CONCHA} você ganha a Concha de Poseidon, que troca a sua graça pela de Poseidon)`);
+  }
   if (NOME_SUPREMO[g]) p.sendMessage(`§6Poder supremo (com a armadura completa): §f${NOME_SUPREMO[g]}§7 — a barra enche sozinha em 20 s (lutando em 10 s); cheia, olhe para o céu e use a relíquia.${turbinada(p, g) ? ` Barra: ${Math.round(cargaSupremo(p) * 100)}%` : ''}`);
   if (turbinada(p, g)) p.sendMessage(`§6Armadura de ${d.nome}: §f${PODER_ARMADURA[g]}\n§6Relíquia turbinada: §f${RELIQUIA_TURBINADA[g]}, recarga 30% mais rápida.`);
   else if (g === 'hades') p.sendMessage('§6Armadura de Hades: §fnão nasce do Adamante: cada Selo de Hades vira uma peça no Altar do Submundo.');
+  else if (g === 'poseidon') p.sendMessage('§6Armadura de Poseidon: §fnão nasce do Adamante: cada Selo de Poseidon vira uma peça no Altar do Mar.');
   else p.sendMessage(`§6Armadura de ${d.nome}: §fvista as 4 peças de Adamante e toque no altar principal do Olimpo segurando a sua relíquia.`);
 }
 
@@ -231,7 +240,7 @@ const PODERES = {
     const dir = flat(p.getViewDirection());
     const o = p.location;
     const forte = turbinada(p, 'poseidon'); // armadura de Poseidon: onda 2x mais longe e mais forte
-    const ents = safe(() => dim.getEntities({ location: o, maxDistance: forte ? 16 : 8, excludeTypes: [PLAYER, 'minecraft:item', 'minecraft:xp_orb'] })) ?? [];
+    const ents = safe(() => dim.getEntities({ location: o, maxDistance: forte ? 16 : 8, excludeTypes: [PLAYER, 'minecraft:item', 'minecraft:xp_orb'], excludeFamilies: ['olimpo_efeito'] })) ?? [];
     for (const e of ents) {
       if (!safe(() => e.hasComponent('minecraft:health'))) continue;
       const to = sub(e.location, o);
@@ -317,12 +326,14 @@ function usarReliquia(p, item) {
   const mirado = safe(() => p.getBlockFromViewDirection({ maxDistance: 6 })?.block);
   if (mirado && mirado.typeId === 'olimpo:altar') { if (altarPrincipal(mirado, p)) transformarArmadura(p, item); return; }
   if (mirado && mirado.typeId === 'olimpo:altar_submundo') { tocarAltarSubmundo(mirado, p); return; } // Altar do Submundo (explicação de Hades e menu)
+  if (mirado && mirado.typeId === 'olimpo:altar_mar') { tocarAltarMar(mirado, p); return; } // Altar do Mar (explicação de Poseidon e menu)
   const olhar = safe(() => p.getViewDirection().y) ?? 0;
   if (olhar > 0.75 && usarSupremo(p, g)) return; // olhando para o céu: poder supremo (armadura completa)
   if (olhar < -0.8) { explicar(p); return; }      // olhando para o chão: explicação da graça
   if (p.isSneaking) {
     if (g === 'artemis') chamarLoba(p);
     else if (g === 'hades') exercitoDosMortos(p, turbinada(p, 'hades')); // Exército dos Mortos (armadura: 5 guerreiros)
+    else if (g === 'poseidon') prisaoDeAgua(p, turbinada(p, 'poseidon')); // Prisão de Água (armadura: 12 blocos)
     else explicar(p);
     return;
   }
@@ -996,7 +1007,7 @@ const OFERENDAS = {
   'olimpo:oferenda_tita': { boss: 'olimpo:cronos', msg: 'O Titã Cronos despertou!', soNoMonte: true },
 };
 const NOMES_CHEFE = { 'olimpo:minotauro': 'O Minotauro', 'olimpo:medusa': 'A Medusa', 'olimpo:hidra': 'A Hidra', 'olimpo:ciclope': 'O Ciclope',
-  'olimpo:cerbero': 'O Cérbero', 'olimpo:hades': 'Hades', 'olimpo:cronos': 'O Titã Cronos' };
+  'olimpo:cerbero': 'O Cérbero', 'olimpo:hades': 'Hades', 'olimpo:cronos': 'O Titã Cronos', 'olimpo:ceto': 'A Ceto', 'olimpo:poseidon': 'Poseidon' };
 
 /** @param {import('@minecraft/server').Player} p */
 function gastarItemNaMao(p) {
@@ -1081,7 +1092,10 @@ function invocarChefe(dim, c, spot, of) {
 ganchos.invocar = invocarChefe;
 ganchos.explicar = explicar; // relíquia de Hades no Altar do Submundo: explicação da graça
 ganchosHades.explicar = explicar;
-ganchosHades.novaReliquia = (p) => { // depois da Romã: a relíquia velha some e chega a de Hades
+ganchosPoseidon.explicar = explicar;
+ganchosPoseidon.falar = (b, ev, opcoes) => falar(b, ev, opcoes);
+ganchosPoseidon.novaReliquia = (p) => ganchosHades.novaReliquia?.(p); // depois da Concha: mesma troca de relíquia
+ganchosHades.novaReliquia = (p) => { // depois da Romã (ou da Concha): a relíquia velha some e chega a nova
   const c = inventory(p);
   if (c) for (let i = 0; i < c.size; i++) { const it = c.getItem(i); if (it && it.typeId.startsWith('olimpo:reliquia_') && it.typeId !== RELIC(graca(p))) c.setItem(i, undefined); }
   const off = equip(p, EquipmentSlot.Offhand);
@@ -1155,6 +1169,25 @@ const FALAS = {
     furia: ['Eu sou o senhor dos mortos!'],
     vitoria: ['Mais uma alma para o meu reino.'],
     derrota: ['Impossível... o Submundo... se curva a você...'] },
+  'olimpo:ceto': { nome: 'Ceto', cor: '§3',
+    chegada: ['SSSSHHH... ninguém toca no templo de Poseidon!'],
+    enrolar: ['Vou te apertar até virar espuma!', 'Daqui você não sai!'],
+    tinta: ['Agora você não vê nada!'],
+    investida: ['SAIA DO MEU MAR!'],
+    furia: ['GRRRAAAH! O mar vai ferver!'],
+    vitoria: ['Mais um para o fundo do mar.'],
+    derrota: ['O mar... ficou... quieto...'] },
+  'olimpo:poseidon': { nome: 'Poseidon', cor: '§b',
+    chegada: ['Quem ousa entrar no meu templo?', 'O mar inteiro obedece a mim!'],
+    redemoinho: ['O mar vai te engolir!', 'Gire, gire... até o fundo!'],
+    tridente: ['Meu tridente nunca erra!', 'Ele sempre volta para mim!'],
+    onda: ['Sinta a força das marés!'],
+    terremoto: ['Eu sou aquele que faz a terra tremer!', 'O fundo do mar vai desabar!'],
+    tritoes: ['Tritões! Defendam o seu rei!'],
+    escudo: ['As águas me protegem!'],
+    furia: ['Agora você conhece a fúria do oceano!'],
+    vitoria: ['Mais um afogado no meu reino.'],
+    derrota: ['O mar... se acalma... você venceu...'] },
   'olimpo:cronos': { nome: 'Cronos', cor: '§6',
     chegada: ['Quem me acordou do meu sono de mil anos?', 'Eu sou Cronos, o senhor do tempo!'],
     parar: ['O tempo obedece a mim!', 'Pare... para sempre!'],
@@ -1246,6 +1279,7 @@ function chefoes() {
 // o combate novo não começa combo/investida enquanto o chefão faz um poder dele
 definirChefeOcupado((b) => {
   const s = BOSS.get(b.id);
+  if (poseidonOcupado(b)) return true; // Poseidon e a Ceto (poseidon.js)
   return !!s && (!!s.investida || !!s.sopro || !!s.pisarEm || !!s.pulsoEm || !!s.giroEm || !!s.pararEm || s.tontoAte > tick);
 });
 
@@ -1830,7 +1864,7 @@ world.afterEvents.entityDie.subscribe((ev) => {
     }
   }
   for (const q of safe(() => dim.getPlayers({ location: loc, maxDistance: 64 })) ?? []) {
-    title(q, `§6${NOMES_CHEFE[id]} foi derrotad${id === 'olimpo:medusa' || id === 'olimpo:hidra' ? 'a' : 'o'}!`, '§fPegue os prêmios!', 60);
+    title(q, `§6${NOMES_CHEFE[id]} foi derrotad${id === 'olimpo:medusa' || id === 'olimpo:hidra' || id === 'olimpo:ceto' ? 'a' : 'o'}!`, '§fPegue os prêmios!', 60);
   }
   system.runTimeout(() => falarEm(dim, loc, id, 'derrota'), 70);
   sound(dim, 'random.totem', loc, 1, 1);

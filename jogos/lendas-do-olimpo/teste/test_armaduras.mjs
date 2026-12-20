@@ -489,7 +489,7 @@ console.log('Força do lugar: cada graça fica forte num lugar ou hora');
 
   // explicação da graça (agachado com a relíquia)
   const ex = jogador('Explicadinho', 'poseidon', 320.5);
-  ex.slots[0] = new ItemStack('olimpo:reliquia_poseidon'); ex.selectedSlotIndex = 0; ex.isSneaking = true;
+  ex.slots[0] = new ItemStack('olimpo:reliquia_poseidon'); ex.selectedSlotIndex = 0; ex.view = { x: 0, y: -1, z: 0 };   // olhando para o chão (agachado agora é a Prisão de Água)
   i = LOG.length;
   COMP['olimpo:reliquia'].onUse({ source: ex, itemStack: ex.slots[0] });
   await espera(2);

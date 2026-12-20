@@ -32,7 +32,7 @@ export const PODER_ARMADURA = {
   hades: 'Senhor dos Mortos: não queima no fogo nem na lava, cada golpe rouba um pouco de vida e você fica sempre forte, até no sol.',
 };
 export const RELIQUIA_TURBINADA = {
-  zeus: 'tempestade de 3 raios', poseidon: 'onda 2x mais longe e mais forte', ares: 'Fúria de 20 s com Força III',
+  zeus: 'tempestade de 3 raios', poseidon: 'onda 2x mais longe e mais forte e Prisão de Água de 12 blocos', ares: 'Fúria de 20 s com Força III',
   atena: '8 corações extras e protege os amigos perto', hermes: 'disparada 2x mais longe e 3 s sem levar dano',
   artemis: '5 flechas por tiro', apolo: 'a luz também queima os monstros em volta',
   hades: 'Toque da Morte até 12 blocos e mais forte; Exército com 5 guerreiros',
@@ -111,7 +111,8 @@ export function turbinada(p, g) { return !!g && conjuntoDeus(p) === g; }
 // clima (a API estável não tem "está chovendo?"; guardamos o que o evento conta)
 const CHUVA = new Map();
 world.afterEvents.weatherChange.subscribe((ev) => { CHUVA.set(String(ev.dimension).replace('minecraft:', ''), String(ev.newWeather) !== 'Clear'); });
-function molhado(p) {
+/** Na água ou na chuva (Poseidon fica mais forte; o Tridente bate 2x). */
+export function molhado(p) {
   if (safe(() => p.isInWater)) return true;
   const d = String(safe(() => p.dimension.id) ?? '').replace('minecraft:', '');
   return d === 'overworld' && CHUVA.get('overworld') === true;

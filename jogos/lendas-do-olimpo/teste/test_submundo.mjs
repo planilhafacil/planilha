@@ -93,6 +93,7 @@ confere('o guardião não volta mais (só uma vez por mundo)', !ENTS.some((e) =>
 p.location = { x: 0.5, y: 65, z: 0.5 };
 
 console.log('Hades');
+wdyn['olimpo:poseidon_vencido'] = true;   // ordem dos Três Grandes: Hades só depois de alguém vencer Poseidon
 limpar(); ouro(5); RESPOSTA.selection = 0;
 await tocar(); await espera(80);
 l = pega(() => true);

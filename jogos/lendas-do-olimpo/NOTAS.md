@@ -719,23 +719,41 @@ relíquia + 5 Adamantes no Altar do Olimpo. Três Grandes: Raio Mestre, Tridente
 - Escolha: fazer **dentro do Lendas do Olimpo, depois do Hades**: animações próprias (feitas do zero) de andar,
   correr, pular, cair e golpes de espada, ligadas ao combate. Mostrar a proposta antes de fazer.
 
-### Etapa 3 — Poseidon, EM ANDAMENTO (salvo a pedido em 17/12, pausa da sessão)
+### Etapa 3 — Poseidon, feita (`scripts/poseidon.js`, testes `teste/test_poseidon.mjs` 124 ok) — ainda NÃO empacotada
 Desenhos aprovados (todos "Recomendado"): Tridente "Marés", Chefão "Completo", Ceto "Serpente gigante", Graça "Prisão de Água".
 Pedido do usuário: "Realismo viu" — física em tudo (correnteza, peso, queda, corpo da Ceto ondulando, tridente que voa e volta).
 
-**Feito (lado do gerador, `gen/`) — build completo OK, ainda NÃO empacotado:**
-- `gen/models_mar.py` (novo): Ceto (serpente de ~13 blocos, 10 gomos encadeados), Filhote de Ceto, Ceto montaria (com sela), Poseidon (coroa, toga, tridente na mão, concha), tridente voador, bolha (textura própria redonda).
-- `gen/build_bp_mar.py` (novo): entidades ceto (vida 360, dano 12), poseidon (vida 700, dano 9, propriedade `olimpo:sem_tridente`), filhote_ceto, ceto_montaria, tridente_voador e bolha (efeitos só de script, família `olimpo_efeito`, bolha com propriedade `olimpo:tam`); loots; itens concha_poseidon, selo_poseidon, tridente_poseidon (dano 12, componente `olimpo:tridente_mares`, recarga 8 s), filhote_ceto; bloco `olimpo:altar_mar`.
-- `gen/arte_mar.py` (novo): ícones (tridente, concha, selo, filhote) e texturas do Altar do Mar.
-- `gen/anims.py`: nado ondulado da serpente (`serpente_mar`), `.senta` do filhote, `.enrolar` da Ceto (3 s), bolha balançando.
-- `gen/fisica.py`: golpe `bote` (mordida) e CFG de ceto/filhote/montaria/poseidon.
-- `gen/sons.py` + `sons/{ceto,poseidon,filhote_ceto,ceto_montaria}`: sons feitos por código (onda, redemoinho, terremoto, baleia, jato, concha).
-- `gen/build_addon.py`, `gen/build_rp_entities.py`, `gen/build_bp_submundo.py`: nomes, montarias, sons extras, altar, controle de render do Poseidon (esconde o tridente quando arremessado).
+- **Templo de Poseidon** (um por mundo): aparece quando alguém passa por cima de um oceano fundo (bioma de oceano e
+  água com 16+ de fundo). Fica no fundo do mar, a uns 16-32 blocos: piso de prismarinho, caminho de mármore em cruz,
+  12 colunas de quartzo, frontões gregos, trono com ouro, corais, colunas de bolhas nos cantos (areia das almas) e um
+  conduíte em cima do altar com moldura de 30 blocos (todo mundo respira; não ataca ninguém). Prévias em
+  `previa/Templo-de-Poseidon*.png` (`teste/preview_mar.mjs` + `viewer/templo_mar.html`).
+- **Ceto** (guardiã, uma vez por mundo): mordida (bote, empurrão), Enrolar (prende 3 s apertando; 3 golpes nela soltam),
+  Jato de tinta (cone, cegueira 4 s), Investida (avisa, dispara pela água, joga longe quem estiver no caminho; bate na
+  pedra e fica tonta). Vencida: Altar do Mar abre para sempre e ela deixa o Filhote de Ceto.
+- **Altar do Mar**: 16 fragmentos de prismarinho chamam Poseidon (ele sobe do fundo num redemoinho, sem raio). Menu:
+  Chamar Poseidon / Soprar a Concha / Usar Selo. Relíquia de Poseidon no altar = explicação.
+- **Poseidon** (vida 700, dano 9): cura na água (1/s), Redemoinho (puxa em espiral 3,5 s; filhos de Poseidon aguentam
+  melhor), Tridente arremessado (entidade que voa com peso, acerta 8, prende na pedra e volta; na volta machuca 5),
+  Onda de choque (anel no chão; quem pula ou nada por cima escapa), Terremoto (tela treme 3 s, pedras caem onde você
+  está — só efeito, o templo não quebra), 2 Tritões (concha), Escudo de bolhas com 30% de vida (5 s, golpes escorregam e
+  empurram quem bateu), depois furioso (tudo 40% mais rápido, Velocidade e Força).
+- **Ordem dos Três Grandes**: Hades só aceita ser chamado depois que alguém vencer Poseidon (`olimpo:poseidon_vencido`);
+  o Altar do Submundo avisa e diz onde fica o Templo de Poseidon. Zeus (etapa 4) virá depois de Hades.
+- **Vitórias**: 3 vitórias (último golpe) dão a Concha de Poseidon (só para os 5 deuses do sorteio: dos Três Grandes não se
+  desce). Filho de Poseidon: cada vitória dá um Selo -> capacete, peitoral, calças, botas ou o Tridente.
+- **Prisão de Água** (relíquia agachado): monstros a até 8 blocos (12 com a armadura) presos em bolhas que sobem, boiam 4 s
+  e estouram; o monstro despenca e o impacto machuca. Chefões só ficam lentos. Recarga 25 s.
+- **Tridente "Marés"**: golpe = jato de água (empurra com peso, lentidão 3 s); usar = Maremoto (coluna de água anda na
+  frente e joga os monstros para o alto); na água ou na chuva dano 2x e a correnteza leva você junto; quem ele derrota
+  vira espuma do mar.
+- **Filhote de Ceto**: come peixe 10x (cresce a cada 2) e vira a Ceto de montar (domada; ganha uma sela); nada mais rápido
+  que o Hipocampo.
+- **Supremo de Poseidon — Onda Devastadora**: onda gigante (24 blocos) que engole monstros e jogadores (menos filhos de
+  Poseidon), arrasta para fora e para cima; chuva; ondas menores a cada 2,5 s.
 
-**Decisões minhas (avisar o usuário, ele pode mudar):** preço no Altar do Mar = 16 fragmentos de prismarinho; item de troca = "Concha de Poseidon" (soprar no Altar do Mar); templo aparece quando alguém está sobre oceano fundo; conduíte ativo no templo para respirar.
+**Decisões minhas (avisar o usuário, ele pode mudar):** preço = 16 fragmentos de prismarinho; item de troca = "Concha de
+Poseidon"; templo aparece em cima de oceano fundo; conduíte para respirar.
 
-**Falta (próxima sessão):**
-1. `scripts/poseidon.js` (novo, no molde de hades.js/submundo.js): templo no fundo do mar (runJob), guardiã Ceto (mordida, enrolar 3 s solta com 3 golpes, jato de tinta = cegueira 4 s, investida), Altar do Mar (fechado até vencer a Ceto; menu Chamar Poseidon / Soprar a Concha / Usar Selo), IA do Poseidon (cura na água, redemoinho, tridente arremessado que volta, onda de choque, terremoto com cascalho caindo, 2 Tritões, escudo de bolhas 5 s com ≤30% de vida e depois fúria), vitórias/Concha/Selos, Prisão de Água (agachado, 8 blocos, 12 com armadura, recarga 25 s), Tridente Marés (jato, Maremoto, 2x na água/chuva, correnteza), Filhote de Ceto (come peixe 10x e vira montaria).
-2. `main.js`: importar poseidon.js, altar_mar no usarReliquia, agachado+poseidon = Prisão, explicar, FALAS da Ceto e do Poseidon, ocupado do chefão, PODERES.poseidon ignorar família `olimpo_efeito`.
-3. `poderes_deuses.js`: supremo "Onda Devastadora". `armaduras_deuses.js`: texto da relíquia turbinada. `submundo.js`: Hades só depois de vencer Poseidon. `montarias.js`: `olimpo:ceto_montaria`.
-4. Testes (`teste/test_poseidon.mjs` + mock), tsc, validador, perguntar antes de empacotar a 2.3.0.
+Testes: test_poseidon 124 ok; test_hades 73; test_submundo 63 (agora libera Poseidon antes de chamar Hades); test_poderes 65;
+test_montarias 60; test_combate 84; test_armaduras 130. Validador: nenhum aviso novo.
