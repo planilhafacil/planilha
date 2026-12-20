@@ -833,3 +833,18 @@ jogador (tarefa antiga das animações), (4) monstros dos covis. Mostrar prévia
   - Decisões novas (avisar o usuário, oferecer mudar): os deuses armam 10 ticks (meio segundo) antes da arma sair da
     mão; trovão de Zeus 16 ticks; Zeus agacha 5 ticks antes do salto; a onda de Poseidon sai 10 ticks depois; tritões
     16 ticks depois; ao pegar a arma de volta o deus leva um pequeno tranco para trás.
+
+### Parte 2 — armas 3D (respostas do usuário em 20/12 à tarde)
+- Pedido: "Armas 3d pra todos os bixos e até pra nois jogadores".
+- Escolhas: os 13 bichos que já seguram arma ganham armas 3D detalhadas (hoplita, centauro, tritão, minotauro,
+  fúria, sátiro, guerreiro do Tártaro, sombra guerreira, feiticeira, Zeus, Poseidon, Hades, Cronos) + o **Ciclope
+  ganha o martelo** (Autômato e Medusa NÃO). Jogador: **todas as armas e as relíquias** em 3D na mão (5 espadas,
+  lança, machado duplo, martelo, foice, bidente, Raio Mestre, tridente, Égide na mão esquerda, 8 relíquias).
+  Bichos e itens normais do Minecraft **não mudam** (nada de attachable em item vanilla).
+- Tempo de meio segundo armando o golpe dos deuses: aprovado ("Está bom assim").
+- Plano: `gen/armas3d.py` (biblioteca das armas, eixo da arma = +y a partir do ponto da mão, largura da lâmina
+  em z, espessura em x) usada pelos modelos dos bichos e pelos attachables do jogador (método 1 do Bedrock Wiki:
+  esqueleto do jogador sem cubos + osso da arma filho de rightItem/leftItem; animações de 1ª e 3ª pessoa).
+  Referências baixadas (só para conferir, não vão no pacote): bedrock-samples player.animation.json,
+  player_firstperson.animation.json, trident/shield attachables; Bedrock Wiki attachables (guia: braço em 1ª pessoa
+  = rotação (95,-45,115), posição (13.5,-10,12)). Prévia em vídeo antes de colocar no jogo.
