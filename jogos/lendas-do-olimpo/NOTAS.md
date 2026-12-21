@@ -1433,4 +1433,11 @@ pra baixo?"; "Zeus no End?". Escolhas: "Mapa desenhado", "O mapa" (o travamento)
 - Caríbdis: mar fundo, no mínimo 12 min entre uma e outra, dura 40 s; puxa girando (raio 30), machuca só no meio; vela cheia escapa. Sem prêmio.
 - Conferir no celular: joystick (frente, lados), câmera de longe, altura de quem senta (jogador e pirata), remos e vela, curva e balanço,
   toque para embarcar e agachar + tocar para guardar, menu do estaleiro, luta com piratas sentado no barco, redemoinho, sons, travadas.
-- Próximo: montar a versão final 2.5.0 (perguntar antes).
+
+### Versão 2.5.0 — montada em 21/12: `pacotes/LendasDoOlimpo-2.5.0.mcaddon` (2152 arquivos, ~16,6 MB, mesmos UUIDs)
+- Resposta do usuário: "Montar a 2.5.0 agora (Recomendado)".
+- Sobre a 2.4.1: Mochila, armas da Arena, Sandálias Aladas, Vilas gregas e Barco grego. Nenhum item, bloco ou bicho da 2.4.1 saiu.
+- Testes: os 29 passaram. Validador: 2614 itens, 0 erros (276 avisos, iguais aos da montagem anterior).
+- Atenção: usar sempre uma pasta NOVA no `mct validate -o`; numa pasta que já tem relatório, ele mostra o resultado velho.
+- Ainda não testada no celular: ver as listas "Conferir no celular" da Mochila, Armas/Sandálias, Vilas e Barco.
+- Próximo: corrigir o que o usuário encontrar no celular.
