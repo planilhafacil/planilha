@@ -1099,3 +1099,28 @@ pra baixo?"; "Zeus no End?". Escolhas: "Mapa desenhado", "O mapa" (o travamento)
 ### Versão 2.3.1 — montada em 21/12: `pacotes/LendasDoOlimpo-2.3.1.mcaddon` (1490 arquivos, ~10 MB, mesmos UUIDs)
 - Sobre a 2.3.0: mini mapa desenhado (e sem travar), aviso do céu fechado no End, Ciclope com o martelo no ombro.
 - Próximo: 1) Missões dos deuses — mandar proposta e prévia antes; 2) Arena com ondas; 3) Barco grego.
+
+## Missões dos deuses (pedido de 21/12) — escolhas do usuário; prévia `previa/Previa-Missoes-dos-Deuses.png`
+- Onde: **no Altar do Olimpo** (tocar sem oferenda na mão abre a tela; o botão "Ajuda do altar" mostra as
+  mensagens antigas de oferendas/armaduras). Entrega também no altar.
+- Quantas: **sem limite**, uma por vez. Tipos: **caçar monstros** e **desafios e chefões** (sem "ir até um lugar"
+  e sem "trazer itens"). Com o **Favor dos deuses**: títulos Herói (5), Semideus (15) e Lenda (30) e a relíquia
+  recarrega mais rápido.
+- Tela (ActionForm, @minecraft/server-ui): título "Missões de <deus>", fala do deus, Favor; 3 botões com ícone
+  (fácil 1 Adamante + ouro; média 2 Adamantes + XP; difícil 3 Adamantes + prêmio raro). Progresso na barra de
+  ação ("Missão de Ares: 7/10 hoplitas"); desafio "sem dano" zera se levar dano. Cumprida: título, raio de luz e
+  som no altar, prêmio na mochila. Prévia feita com `gen/prev_missoes/` (fundo = foto do usuário + mapa novo).
+- Proposta de missões por deus (fácil / média / difícil) — mandada junto com a prévia:
+  Ares 10 hoplitas / 3 monstros sem levar dano / Minotauro; Atena 6 autômatos / 3 defesas perfeitas / Medusa;
+  Hermes 6 harpias / 5 esquivas de golpes / Hidra; Ártemis 5 centauros / 5 monstros com flecha de longe / Ciclope;
+  Apolo 8 mortos-vivos / 5 sombras / Hidra; Poseidon 6 tritões / 3 monstros dentro da água / Ceto;
+  Zeus 8 harpias / 5 monstros com o raio da relíquia / Ciclope; Hades 8 sátiros / 5 guerreiros do Tártaro /
+  Cérbero. Sem graça: deus sorteado.
+
+## Ideias de transportes gregos (mandadas pelo usuário em 21/12, para a etapa do Barco grego)
+- Carruagens e bigas (de guerra), carruagens divinas puxadas pelo animal de cada deus (cavalos de vento de Zeus,
+  hipocampos de Poseidon, cisnes de Apolo, cervos de Ártemis), animais de carga (bois, jumentos).
+- Navios: Argo (navio dos Argonautas, que "fala" graças a Atena), Navio de Teseu (velas), Barco de Caronte (cruza
+  os rios do Submundo; paga com óbolo).
+- Voo: asas de Dédalo e Ícaro (penas e cera; derretem perto do calor), sandálias aladas de Hermes, cavalos alados.
+  (Já existem: Asas de Pégaso, montaria de Águia, voo de Hermes/Zeus/Apolo pela armadura e graça.)

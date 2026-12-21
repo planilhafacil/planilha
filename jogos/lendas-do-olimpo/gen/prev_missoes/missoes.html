@@ -1,0 +1,56 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<style>
+html,body{margin:0;width:1640px;height:720px;overflow:hidden;font-family:'DejaVu Sans',sans-serif}
+#fundo{position:absolute;inset:0;background:url(fundo_jogo.png)}
+#escuro{position:absolute;inset:0;background:rgba(0,0,0,.55);display:none}
+img{image-rendering:pixelated}
+/* tela do altar (parecida com a tela de formulário do jogo) */
+#form{position:absolute;left:470px;top:50px;width:700px;height:578px;background:#c6c6c6;border:3px solid #1e1e1e;
+  box-shadow:inset 3px 3px 0 #fff,inset -3px -3px 0 #555;display:none}
+#form .tit{height:54px;line-height:54px;text-align:center;font-size:26px;font-weight:bold;color:#3a3a3a;position:relative}
+#form .x{position:absolute;right:10px;top:9px;width:36px;height:36px;background:#8b8b8b;border:2px solid #1e1e1e;color:#fff;font-size:22px;line-height:34px;text-align:center;box-shadow:inset 2px 2px 0 #bdbdbd,inset -2px -2px 0 #555}
+#form .corpo{margin:0 18px;padding:12px 14px;background:#8b8b8b;border:2px solid #373737;color:#fff;font-size:19px;line-height:1.35;text-shadow:2px 2px 0 #3f3f3f}
+.bt{margin:12px 18px 0;height:96px;background:#8b8b8b;border:2px solid #1e1e1e;box-shadow:inset 3px 3px 0 #bdbdbd,inset -3px -3px 0 #555;display:flex;align-items:center;color:#fff;text-shadow:2px 2px 0 #3f3f3f}
+.bt img{width:64px;height:64px;margin:0 16px 0 14px}
+.bt .t1{font-size:21px;font-weight:bold}.bt .t2{font-size:18px;margin-top:6px;color:#f0f0f0}
+.bt.pequeno{height:54px}.bt.pequeno .t1{font-size:19px;font-weight:normal}
+/* textos do jogo */
+.ab{position:absolute;left:0;right:0;top:534px;text-align:center}
+.ab span{display:inline-block;background:rgba(0,0,0,.45);padding:5px 14px;font-size:24px;font-weight:bold;color:#fff;text-shadow:3px 3px 0 #3f3f3f}
+.titulo{position:absolute;left:0;right:0;top:190px;text-align:center;font-size:66px;font-weight:bold;color:#ffcc33;text-shadow:5px 5px 0 #3f2a00}
+.sub{position:absolute;left:0;right:0;top:282px;text-align:center;font-size:28px;font-weight:bold;color:#fff;text-shadow:3px 3px 0 #3f3f3f}
+.chat{position:absolute;left:0;top:0;width:650px;background:rgba(0,0,0,.45);padding:6px 8px;font-size:21px;line-height:1.45;font-weight:bold;color:#fff;text-shadow:2px 2px 0 #3f3f3f}
+.ouro{color:#ffcc33}.verde{color:#55ff55}.verm{color:#ff5555}.cinza{color:#bbb}.amar{color:#ffff55}.az{color:#55ffff}
+.fx{position:absolute;display:none}
+</style></head><body>
+<div id="fundo"></div><div id="escuro"></div>
+<div id="form">
+  <div class="tit">Missões de Ares<div class="x">✕</div></div>
+  <div class="corpo"><span class="verm">Ares:</span> "Quero ver monstros caindo, guerreiro! Escolha a sua missão."<br>
+    <span class="ouro">Favor dos deuses:</span> 4 missões — falta 1 para <span class="amar">Herói</span></div>
+  <div class="bt"><img src="olimpo_espada_ares.png"><div><div class="t1"><span class="verde">Fácil</span> — Derrote 10 hoplitas</div><div class="t2">Prêmio: 1 Adamante + 8 ouro</div></div></div>
+  <div class="bt"><img src="olimpo_reliquia_ares.png"><div><div class="t1"><span class="amar">Média</span> — Vença 3 monstros sem levar dano</div><div class="t2">Prêmio: 2 Adamantes + XP</div></div></div>
+  <div class="bt"><img src="olimpo_chifre_minotauro.png"><div><div class="t1"><span class="verm">Difícil</span> — Vença o Minotauro</div><div class="t2">Prêmio: 3 Adamantes + prêmio raro</div></div></div>
+  <div class="bt pequeno"><div class="t1" style="margin-left:22px">Ajuda do altar (oferendas e armaduras)</div></div>
+</div>
+<div id="c2" style="display:none">
+  <div class="ab"><span><span class="verm">Missão de Ares:</span> 7/10 hoplitas</span></div>
+</div>
+<div id="c2b" style="display:none">
+  <div class="ab"><span><span class="verm">Missão de Ares:</span> 0/3 sem dano <span class="cinza">— levou dano, começa de novo!</span></span></div>
+</div>
+<div id="c3" style="display:none">
+  <div class="chat"><span class="ouro">Ares:</span> "Muito bem! Os deuses viram a sua força."<br>
+    <span class="ouro">Você ganhou:</span> 1 Adamante e 8 ouro<br>
+    <span class="amar">Novo título: Herói</span> <span class="cinza">(5 missões)</span> — a sua relíquia recarrega mais rápido</div>
+  <div class="titulo">Missão cumprida!</div>
+  <div class="sub">Ares está orgulhoso de você</div>
+</div>
+<script>
+const c = new URLSearchParams(location.search).get('cena') || '1';
+if (c === '1') { document.getElementById('escuro').style.display = 'block'; document.getElementById('form').style.display = 'block'; }
+if (c === '2') document.getElementById('c2').style.display = 'block';
+if (c === '2b') document.getElementById('c2b').style.display = 'block';
+if (c === '3') document.getElementById('c3').style.display = 'block';
+</script></body></html>
