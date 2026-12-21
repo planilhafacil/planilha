@@ -15,7 +15,7 @@ import { KEY_POSEIDON_VENCIDO, KEY_TEMPLO_MAR } from './poseidon.js';
 /** main.js põe aqui a função que chama o chefão (raio, partículas e o chefão aparecendo). */
 export const ganchos = { invocar: undefined, explicar: undefined };
 
-const KEY_TEMPLO = 'olimpo:templo_submundo';
+export const KEY_TEMPLO = 'olimpo:templo_submundo';
 const NETHER = 'minecraft:nether';
 const PRECO = { hades: 32 };
 const GUARDA = 'olimpo_guarda_templo';
@@ -213,13 +213,15 @@ let guardaEm = -9999;
 let semGuarda = 0;
 /** onde o guardião espera: entre o altar e o trono */
 export function lugarDaGuarda(t) { return { x: t.x + 0.5, y: t.y - 1, z: t.z + 5.5 }; }
-/** O Cérbero aparece no templo para guardar o altar (com fogo, uivo e tremor). */
-export function acordarGuarda(dim, t) {
+/** O Cérbero aparece no templo para guardar o altar (com fogo, uivo e tremor).
+ *  Revanche (Missões dos deuses): ele volta só para a luta da missão, sem o filhote. */
+export function acordarGuarda(dim, t, revanche = false) {
   const spot = lugarDaGuarda(t);
   const g = safe(() => dim.spawnEntity('olimpo:cerbero', spot));
   if (!g) return undefined;
   guardaEm = system.currentTick;
   safe(() => g.addTag(GUARDA));
+  if (revanche) { safe(() => g.triggerEvent('olimpo:revanche')); safe(() => g.addTag('olimpo:revanche')); }
   for (let i = 0; i < 16; i++) particle(dim, i % 2 ? 'minecraft:basic_flame_particle' : 'minecraft:soul_particle', add(spot, { x: Math.random() * 3 - 1.5, y: Math.random() * 2.5, z: Math.random() * 3 - 1.5 }));
   somMob(g, 'uivo', 1.6);
   safe(() => g.runCommand('camerashake add @a[r=24] 0.3 1.0 positional'));

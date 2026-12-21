@@ -74,6 +74,7 @@ export class Player extends Entity {
     this.onScreenDisplay = { setActionBar: (t) => LOG.push(['actionbar', this.name, t]), setTitle: (t, o) => LOG.push(['title', this.name, t, o?.subtitle]) };
     this.inputInfo = { getButtonState: () => this.jumpHeld ? 'Pressed' : 'Released', getMovementVector: () => this.mov ?? { x: 0, y: 0 } }; this.inputPermissions = { setPermissionCategory: (c, v) => LOG.push(['perm', this.name, c, v]) };
   }
+  addLevels(n) { LOG.push(['niveis', this.name, n]); return n; }
   getGameMode() { return this.mode; } sendMessage(m) { LOG.push(['msg', this.name, m]); } playSound() {} spawnParticle() {} startItemCooldown(c, t) { LOG.push(['cooldown', c, t]); }
 }
 const within = (e, o) => { if (o.location && o.volume) { const l = e.location, a = o.location, v = o.volume; if (l.x < a.x || l.x > a.x + v.x || l.y < a.y || l.y > a.y + v.y || l.z < a.z || l.z > a.z + v.z) return false; }

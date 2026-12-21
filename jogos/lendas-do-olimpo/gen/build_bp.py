@@ -76,6 +76,11 @@ def entity(mid, comps, groups=None, events=None, props=None, spawnable=True):
     if events: e['events'] = events
     return {'format_version': FV_ENT, 'minecraft:entity': e}
 
+def revanche(mid):
+    """Grupo e evento 'olimpo:revanche': o guardião que volta para a missão troca o prêmio (sem filhote)."""
+    return {'groups': {'olimpo:revanche': {'minecraft:loot': {'table': f'loot_tables/entities/olimpo/{mid}_revanche.json'}}},
+            'events': {'olimpo:revanche': {'add': {'component_groups': ['olimpo:revanche']}}}}
+
 def loot_for(mid, comps):
     comps['minecraft:loot'] = {'table': f'loot_tables/entities/olimpo/{mid}.json'}
     return comps

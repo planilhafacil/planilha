@@ -14,6 +14,7 @@ import { golpe, somMob } from './fisica.js';
 import { conjuntoDeus } from './armaduras_deuses.js';
 import { marcarGolpe, aoBalancar, aoMergulho, aoImpacto, aoEsquivar, aoDefender } from './movimentos.js'; // movimentos do jogador (Parte 3)
 import { acao } from './movchefes.js'; // movimentos dos chefões dos covis (Parte 4)
+import { emitir } from './eventos.js'; // avisos para as Missões dos deuses
 
 const PLAYER = 'minecraft:player';
 const sub = (a, b) => ({ x: a.x - b.x, y: a.y - b.y, z: a.z - b.z });
@@ -202,6 +203,7 @@ function aparar(p, m, dano) {
   safe(() => m.applyImpulse({ x: d.x * (grande ? 0.15 : 0.7), y: grande ? 0.05 : 0.25, z: d.z * (grande ? 0.15 : 0.7) }));
   avisar(p, 'defesa', `§b§lDEFESA PERFEITA! §r§f${nomeDe(m)} ficou tonto. Ataque agora!`, 20);
   safe(() => aoDefender(p)); // firma atrás do escudo e aguenta o tranco
+  emitir('defesa', p, m); // Missões: Atena conta as defesas perfeitas
 }
 
 // ------------------------------------------------------------------ jogador: esquiva (2 toques no agachar)
@@ -324,6 +326,7 @@ world.beforeEvents.entityHurt.subscribe((ev) => {
     if (s.esquivaAte > t) {
       ev.cancel = true;
       system.run(() => avisar(alvo, 'esquivou', '§a§lESQUIVOU!', 10));
+      if (quem && quem.id !== alvo.id) emitir('esquivou', alvo, quem); // Missões: Hermes conta as esquivas
       return;
     }
     if (!quem || !GREGO(quem) || aplicando > 0) return;
@@ -445,7 +448,7 @@ function avisoNaCabeca(m, alto = 0) {
 function acertar(m, p, dano, empurra = 0.9) {
   const s = J(p);
   const dim = p.dimension;
-  if (s.esquivaAte > agora()) { avisar(p, 'esquivou', '§a§lESQUIVOU!', 10); return false; }
+  if (s.esquivaAte > agora()) { avisar(p, 'esquivou', '§a§lESQUIVOU!', 10); emitir('esquivou', p, m); return false; }
   if (defesaPerfeita(p, m)) { aparar(p, m, dano); return false; }
   let d = dano;
   if (segurandoEscudo(p, m)) { d = dano * 0.25; som(dim, 'bloqueio', meio(p), 0.8); }

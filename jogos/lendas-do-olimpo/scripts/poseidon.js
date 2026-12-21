@@ -352,12 +352,14 @@ let guardaEm = -9999;
 let semGuarda = 0;
 /** onde a Ceto espera: na frente do altar, nadando */
 export function lugarDaCeto(t) { return { x: t.x + 0.5, y: t.y + 1, z: t.z - 6.5 }; }
-export function acordarCeto(dim, t) {
+/** A Ceto aparece no templo. Revanche (Missões dos deuses): ela volta só para a luta da missão, sem o filhote. */
+export function acordarCeto(dim, t, revanche = false) {
   const spot = lugarDaCeto(t);
   const g = safe(() => dim.spawnEntity(CETO, spot));
   if (!g) return undefined;
   guardaEm = agora();
   safe(() => g.addTag(GUARDA));
+  if (revanche) { safe(() => g.triggerEvent('olimpo:revanche')); safe(() => g.addTag('olimpo:revanche')); }
   for (let i = 0; i < 20; i++) agua(dim, add(spot, { x: aleat(-2, 2), y: aleat(0, 2.5), z: aleat(-3, 3) }));
   somMob(g, 'grito', 1.6);
   tremorEm(dim, spot, 48, 0.35, 1.2);

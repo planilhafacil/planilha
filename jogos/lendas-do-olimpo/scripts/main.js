@@ -22,6 +22,7 @@ import { usarSupremo, NOME_SUPREMO, cargaSupremo, furiaAres, disparadaHermes, fl
 import { toqueDaMorte, exercitoDosMortos, ganchosHades, KEY_VITORIAS, VITORIAS_ROMA, podeVirarHades } from './hades.js'; // Etapa 2: graça de Hades, exército, Bidente, Romã e Selos
 import { tocarAltarSubmundo } from './submundo.js';
 import { tocarAltarMar, prisaoDeAgua, ganchosPoseidon, poseidonOcupado, podeVirarPoseidon, KEY_VITORIAS_POSEIDON, VITORIAS_CONCHA } from './poseidon.js'; // Etapa 3: Templo de Poseidon, Ceto, Poseidon, Tridente e Prisão de Água
+import { abrirMissoes, marcarRaio, fatorFavor } from './missoes.js'; // Missões dos deuses no Altar do Olimpo e o Favor dos deuses
 import { tocarAltarCeu, saltoDoTrovao, ganchosZeus, zeusOcupado, KEY_VITORIAS_ZEUS, VITORIAS_AMBROSIA } from './zeus.js'; // Etapa 4: Zeus no End, Águia de Zeus, Zeus, Raio Mestre e Salto do Trovão
 
 // ------------------------------------------------------------------ utilidades
@@ -233,14 +234,14 @@ const PODERES = {
     const forte = turbinada(p, 'zeus');
     S(p).fogoSeguroAte = system.currentTick + (forte ? 120 : 80);
     safe(() => dim.spawnEntity('minecraft:lightning_bolt', alvo));
-    for (const m of nearbyMonsters(dim, alvo, 3.5)) hurt(m, 6, p);
+    for (const m of nearbyMonsters(dim, alvo, 3.5)) { marcarRaio(p, m); hurt(m, 6, p); } // Missões: Zeus conta quem cai pelo raio
     if (forte) { // armadura de Zeus: tempestade de 3 raios em volta do alvo
       for (const [k, atraso] of [[0, 6], [1, 12]]) {
         const a = Math.random() * Math.PI * 2 + k * Math.PI;
         const l = { x: alvo.x + Math.cos(a) * 3, y: alvo.y, z: alvo.z + Math.sin(a) * 3 };
         system.runTimeout(() => {
           safe(() => dim.spawnEntity('minecraft:lightning_bolt', l));
-          for (const m of nearbyMonsters(dim, l, 3.5)) hurt(m, 6, p);
+          for (const m of nearbyMonsters(dim, l, 3.5)) { marcarRaio(p, m); hurt(m, 6, p); }
         }, atraso);
       }
     }
@@ -357,8 +358,9 @@ function usarReliquia(p, item) {
   if (falta > 0) { actionbar(p, `§7Recarregando... §f${Math.ceil(falta / 20)}s`); return; }
   const ok = safe(() => PODERES[g](p));
   if (ok === false || ok === undefined) return;
-  // armadura do mesmo deus: recarga 30% mais rápida; Zeus no céu (ou na chuva): raio 2x mais rápido
-  const ticks = Math.round(GODS[g].cd * 20 * (turbinada(p, g) ? 0.7 : 1) * (g === 'zeus' && forcaDoLugar(p) ? 0.5 : 1));
+  // armadura do mesmo deus: recarga 30% mais rápida; Zeus no céu (ou na chuva): raio 2x mais rápido;
+  // Favor dos deuses (missões): Herói 10%, Semideus 20% e Lenda 30% mais rápida
+  const ticks = Math.round(GODS[g].cd * 20 * (turbinada(p, g) ? 0.7 : 1) * (g === 'zeus' && forcaDoLugar(p) ? 0.5 : 1) * fatorFavor(p));
   s.cd[g] = t + ticks;
   safe(() => p.startItemCooldown('olimpo_' + g, ticks));
 }
@@ -1043,19 +1045,21 @@ function altarPrincipal(block, p) {
   return false;
 }
 
+/** O botão "Ajuda do altar" (as mensagens de antes das missões). @param {import('@minecraft/server').Player} p */
+function ajudaAltar(p) {
+  actionbar(p, '§6Segure uma oferenda e toque no altar.');
+  p.sendMessage('§6Oferendas: §fTouro §7(Minotauro)§f, Pedra §7(Medusa)§f, Pântano §7(Hidra)§f, Forja §7(Ciclope)§f, Titã §7(Cronos)§f. Faça na mesa de trabalho.');
+  p.sendMessage('§6Armadura do seu deus: §fvista as 4 peças de Adamante e toque no altar segurando a sua relíquia.');
+  p.sendMessage('§6Arma do seu deus: §fcom a armadura completa do seu deus, toque no altar segurando a sua relíquia e com 5 Adamantes na mochila.');
+}
+
 /** @param {import('@minecraft/server').Block} block @param {import('@minecraft/server').Player} p */
 function tocarAltar(block, p) {
   const dim = block.dimension;
   const item = mainhand(p);
   if (item && item.typeId.startsWith('olimpo:reliquia_')) { if (altarPrincipal(block, p)) transformarArmadura(p, item); return; } // Adamante -> armadura do deus (só no altar principal)
   const of = item ? OFERENDAS[item.typeId] : undefined;
-  if (!of) {
-    actionbar(p, '§6Segure uma oferenda e toque no altar.');
-    p.sendMessage('§6Oferendas: §fTouro §7(Minotauro)§f, Pedra §7(Medusa)§f, Pântano §7(Hidra)§f, Forja §7(Ciclope)§f, Titã §7(Cronos)§f. Faça na mesa de trabalho.');
-    p.sendMessage('§6Armadura do seu deus: §fvista as 4 peças de Adamante e toque no altar segurando a sua relíquia.');
-    p.sendMessage('§6Arma do seu deus: §fcom a armadura completa do seu deus, toque no altar segurando a sua relíquia e com 5 Adamantes na mochila.');
-    return;
-  }
+  if (!of) { abrirMissoes(p, block.center(), ajudaAltar); return; } // sem oferenda: Missões dos deuses (e a ajuda do altar)
   // o Titã Cronos só desperta no Altar do Monte do Olimpo (é gigante e precisa do pátio)
   const altarMonte = ondeEsta(KEY_ALTAR);
   const ehMonte = !!altarMonte && Math.hypot(altarMonte.x - block.x, altarMonte.y - block.y, altarMonte.z - block.z) < 2;

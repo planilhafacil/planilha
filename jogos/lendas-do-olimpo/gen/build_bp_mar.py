@@ -2,7 +2,7 @@
 # o tridente que Poseidon arremessa, a bolha (Prisão de Água e escudo), os itens e o Altar do Mar.
 # Os poderes ficam em scripts/poseidon.js.
 import json
-from build_bp import base, hostile, boss, entity, loot_for, itm, pool, item, write, weapon
+from build_bp import base, hostile, boss, entity, loot_for, itm, pool, item, write, weapon, revanche
 import build_bp_submundo
 import build_bp_montarias
 
@@ -76,7 +76,8 @@ def entidades():
     c = boss(nome='Ceto', c=hostile(base(360, 0.16, 2.4, 1.8, ['ceto', 'olimpo_chefe', 'monster'], '200'), 12, 3, 1.3))
     nadador(c, 0.16)
     c['minecraft:fire_immune'] = {}
-    E['ceto'] = entity('ceto', loot_for('ceto', c))
+    # revanche (Missões dos deuses): a Ceto volta só para a luta de quem pegou a missão; não deixa o filhote de novo
+    E['ceto'] = entity('ceto', loot_for('ceto', c), **revanche('ceto'))
     # Poseidon: bate menos que Hades, mas tem MUITA vida (e se cura na água, pelo script); anda e nada
     c = boss(nome='Poseidon', c=hostile(base(700, 0.25, 1.2, 3.4, ['poseidon', 'olimpo_chefe', 'monster'], '250'), 9))
     nadador(c, 0.11, anda=True)
@@ -104,6 +105,7 @@ def loots():
         'poseidon': {'pools': [pool([item('minecraft:prismarine_shard', 10, 16)]), pool([item('minecraft:nautilus_shell', 1, 2)]),
                                pool([item('minecraft:diamond', 1, 3)]), pool([item('minecraft:heart_of_the_sea')], 0.35)]},
         'ceto_montaria': {'pools': [pool([item('minecraft:prismarine_shard', 1, 3)])]},
+        'ceto_revanche': {'pools': [pool([item('minecraft:prismarine_shard', 6, 12)]), pool([item('minecraft:prismarine_crystals', 2, 4)])]},
     }
 
 

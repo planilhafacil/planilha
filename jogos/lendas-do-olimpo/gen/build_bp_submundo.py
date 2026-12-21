@@ -1,6 +1,6 @@
 # Submundo (Parte 2, Etapa 4): Cérbero, Hades, o Filhote de Cérbero, o Altar do Submundo e os prêmios.
 import json, os
-from build_bp import base, walker, hostile, boss, entity, loot_for, itm, pool, item, write, weapon, FV_ENT
+from build_bp import base, walker, hostile, boss, entity, loot_for, itm, pool, item, write, weapon, FV_ENT, revanche
 import build_bp_nether
 
 # o filhote cresce a cada 2 refeições (o script dispara olimpo:tam_N)
@@ -37,7 +37,8 @@ def entidades():
     c = boss(nome='Cérbero', c=hostile(walker(base(300, 0.3, 2.0, 2.3, ['cerbero', 'olimpo_chefe', 'monster'], '180')), 11, 3, 1.2))
     c['minecraft:fire_immune'] = {}
     c['minecraft:navigation.walk']['avoid_damage_blocks'] = False
-    E['cerbero'] = entity('cerbero', loot_for('cerbero', c))
+    # revanche (Missões dos deuses): o Cérbero volta só para a luta de quem pegou a missão; não deixa o filhote de novo
+    E['cerbero'] = entity('cerbero', loot_for('cerbero', c), **revanche('cerbero'))
     # Hades: deus do Submundo; bidente, lança de almas, pulso de sombras e chama os guerreiros do Tártaro
     c = boss(nome='Hades', c=hostile(walker(base(420, 0.26, 1.2, 3.4, ['hades', 'olimpo_chefe', 'monster'], '250')), 13))
     c['minecraft:fire_immune'] = {}
@@ -79,6 +80,7 @@ def loots():
         # o Dente e a Chama são para a Oferenda do Titã (Cronos)
         'cerbero': {'pools': [pool([item('olimpo:coleira_cerbero')]), pool([item('olimpo:filhote_cerbero')]), pool([item('olimpo:dente_cerbero')]),
                               pool([item('minecraft:gold_ingot', 3, 6)])]},
+        'cerbero_revanche': {'pools': [pool([item('minecraft:gold_ingot', 3, 6)]), pool([item('minecraft:bone', 2, 5)])]},
         # o Cérbero agora é guardião (só uma vez por mundo): Hades também deixa um Dente do Cérbero, para a Oferenda do Titã
         'hades': {'pools': [pool([item('olimpo:elmo_hades')]), pool([item('olimpo:coroa_submundo')]), pool([item('olimpo:chama_hades')]),
                             pool([item('olimpo:dente_cerbero')]),

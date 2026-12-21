@@ -1117,6 +1117,33 @@ pra baixo?"; "Zeus no End?". Escolhas: "Mapa desenhado", "O mapa" (o travamento)
   Zeus 8 harpias / 5 monstros com o raio da relíquia / Ciclope; Hades 8 sátiros / 5 guerreiros do Tártaro /
   Cérbero. Sem graça: deus sorteado.
 
+### Missões dos deuses — construído (prévia aprovada; escolha extra: "Voltam para a missão")
+- `scripts/missoes.js` (importado do main.js) e `scripts/eventos.js` (avisos `emitir`/`ouvir`, sem importar nada,
+  para não dar laço de importação). Estado no jogador: `olimpo:missao` (JSON `{d, n, c, ok}`: deus, nível 0/1/2,
+  quantos, pronta), `olimpo:favor` (missões cumpridas) e `olimpo:deus_missao` (deus sorteado de quem não tem graça;
+  sorteio só entre os 5 do sorteio; quando ganha graça passa a valer o deus da graça).
+- Altar (`tocarAltar` no main.js): sem oferenda na mão → `abrirMissoes(p, centro, ajudaAltar)`. Com a relíquia na mão
+  continua a armadura/arma como antes. Toques com menos de 10 ticks são ignorados. Missão pronta: entrega direto
+  (sem tela). Sem missão: tela "Missões de <deus>" (fala do deus + Favor) com 3 botões com ícone (espada de bronze,
+  relíquia do deus, troféu do chefão) + "Ajuda do altar" (as 3 mensagens antigas, agora em `ajudaAltar`).
+  Com missão: Continuar / Desistir (pergunta antes, MessageFormData) / Ajuda.
+- Contagem (`world.afterEvents.entityDie`, crédito para o jogador do golpe/flecha): caçar por id (sátiros = satiro,
+  satiro_bruto, satiro_morto) ou família undead (Apolo); "sem dano" (Ares) zera com dano de monstro/flecha/explosão/
+  magia (queda não); flecha de longe = causa projectile e ≥ `LONGE_FLECHA` (10) blocos; na água = jogador ou monstro
+  dentro da água; raio = `marcarRaio(p, m)` chamado no poder do Zeus (main.js, os 3 raios), vale 60 ticks.
+  Defesa perfeita (`aparar`) e esquiva (os 2 lugares) no combate.js avisam `emitir('defesa'|'esquivou', p, monstro)`.
+  Chefão: todo mundo com essa missão até 64 blocos (mesma dimensão) cumpre, e quem deu o último golpe também.
+- Prêmios: fácil 1 Adamante + 8 ouro; média 2 Adamantes + 3 níveis; difícil 3 Adamantes + 5 níveis + 1 raro
+  sorteado (4 espadas de poder, 4 anéis, maçã dourada encantada, totem). Entrega: título "Missão cumprida!" +
+  "<deus> está orgulhoso de você", coluna de partículas de totem no altar, som.
+- Favor: Herói 5 / Semideus 15 / Lenda 30 → `fatorFavor(p)` 0,9 / 0,8 / 0,7 multiplica a recarga da relíquia
+  (`usarReliquia`). Novo título: mensagem + título na tela.
+- **Revanche** (pergunta ao usuário: Ceto e Cérbero só aparecem 1 vez por mundo): com a missão difícil e o guardião
+  já vencido, chegar a menos de 48 blocos do templo faz ele voltar (`acordarCeto/acordarGuarda(dim, t, true)`:
+  evento `olimpo:revanche` → loot `ceto_revanche`/`cerbero_revanche`, sem filhote; tag `olimpo:revanche`). Só um
+  por vez, 400 ticks entre um e outro; some se ninguém estiver a 96 blocos. `gen/build_bp.py` `revanche(mid)`.
+- Mock: `Player.addLevels` (LOG `niveis`). `teste/test_missoes.mjs` **84 ok**. Validador: só +2 (as 2 loot novas).
+
 ## Ideias de transportes gregos (mandadas pelo usuário em 21/12, para a etapa do Barco grego)
 - Carruagens e bigas (de guerra), carruagens divinas puxadas pelo animal de cada deus (cavalos de vento de Zeus,
   hipocampos de Poseidon, cisnes de Apolo, cervos de Ártemis), animais de carga (bois, jumentos).
