@@ -1,4 +1,4 @@
-// Monta 3 cenas de exemplo (superfície, caverna, Nether) e guarda o texto do mapa de cada uma.
+// Monta 3 cenas de exemplo (superfície, caverna, Nether) e guarda as duas camadas do mapa de cada uma ({mapa, fundo}).
 import * as mc from '@minecraft/server';
 import fs from 'node:fs';
 const { ENTS, dim, Player, Entity, BLOCKS, wdyn, world } = mc;
@@ -14,7 +14,8 @@ for (let z = -30; z <= 30; z++) {
   for (let x = meio - 4; x <= meio + 4; x++) { const fundo = Math.abs(x - meio) <= 2 ? 58 : 62; for (let y = fundo; y <= 64; y++) B(x, y, z, 'minecraft:water'); }
   for (const x of [meio - 6, meio - 5, meio + 5, meio + 6]) B(x, 64, z, 'minecraft:sand');
 }
-for (let x = -26; x <= -6; x++) for (let z = -26; z <= -8; z++) if ((x * 7 + z * 13) % 5 !== 0) for (let y = 65; y <= 69; y++) B(x, y, z, y >= 68 ? 'minecraft:oak_leaves' : 'minecraft:oak_log');
+for (let x = -26; x <= -6; x++) for (let z = -26; z <= -8; z++) if ((x * 7 + z * 13) % 5 !== 0) { const f = x < -16 ? 'minecraft:spruce_leaves' : z > -14 ? 'minecraft:birch_leaves' : 'minecraft:oak_leaves'; for (let y = 65; y <= 69; y++) B(x, y, z, y >= 68 ? f : 'minecraft:oak_log'); }
+for (let x = 14; x <= 26; x++) for (let z = -26; z <= -14; z++) if (Math.hypot(x - 20, z - 20) < 6 && (x + z) % 4 !== 0) for (let y = 65; y <= 68; y++) B(x, y, z, y === 68 ? 'minecraft:cherry_leaves' : 'minecraft:cherry_log');
 for (let x = -6; x <= 4; x++) for (let z = -28; z <= -16; z++) { const h = 64 + Math.max(0, 6 - Math.round(Math.hypot(x + 1, z + 22) / 1.3)); for (let y = 65; y <= h; y++) B(x, y, z, y === h && h > 66 ? 'minecraft:snow_layer' : 'minecraft:stone'); }
 for (let x = -26; x <= 6; x++) B(x, 64, 4, 'minecraft:dirt_path');
 for (let x = -14; x <= -8; x++) for (let z = 8; z <= 14; z++) for (let y = 65; y <= 68; y++) B(x, y, z, y === 68 ? 'minecraft:oak_planks' : 'minecraft:cobblestone');
@@ -28,7 +29,7 @@ wdyn['olimpo:templo_mar'] = JSON.stringify({ x: 19, y: 60, z: 13 }); // Templo d
 wdyn['olimpo:templo_submundo'] = JSON.stringify({ x: -400, y: 70, z: 900 });
 world.hora = 6000;
 p.setRotation({ x: 0, y: -135 }); // olhando para nordeste
-saida.superficie = mapa.montarMapa(p, 1); for (let i = 2; i < 6; i++) saida.superficie = mapa.montarMapa(p, i);
+saida.superficie = mapa.montarCamadas(p, 1); for (let i = 2; i < 6; i++) saida.superficie = mapa.montarCamadas(p, i);
 
 // 2) caverna: túneis cavados numa pedra cheia, com lava e água
 for (const e of [...ENTS]) if (e !== p) e.remove();
@@ -42,7 +43,7 @@ for (let x = -20; x <= -12; x++) for (let z = -16; z <= -10; z++) { cava(x, z); 
 mk('minecraft:creeper', 9.5, 2.5, ['creeper', 'monster'], 105); mk('minecraft:zombie', -6.5, -14.5, ['zombie', 'monster'], 105);
 world.hora = 18000; // de noite
 p.setRotation({ x: 0, y: 90 });
-saida.caverna = mapa.montarMapa(p, 100); for (let i = 101; i < 105; i++) saida.caverna = mapa.montarMapa(p, i);
+saida.caverna = mapa.montarCamadas(p, 100); for (let i = 101; i < 105; i++) saida.caverna = mapa.montarCamadas(p, i);
 
 // 3) Nether: netherrack, lago de lava, vale de areia das almas, floresta carmesim, Cérbero
 for (const e of [...ENTS]) if (e !== p) e.remove();
@@ -58,7 +59,7 @@ for (let x = -30; x <= 30; x++) for (let z = -30; z <= 30; z++) {
 }
 mk('olimpo:cerbero', -14.5, 14.5, ['cerbero', 'olimpo_chefe', 'monster'], 69); mk('minecraft:ghast', 16.5, 18.5, ['ghast', 'monster'], 75);
 p.setRotation({ x: 0, y: 0 });
-saida.nether = mapa.montarMapa(p, 200); for (let i = 201; i < 205; i++) saida.nether = mapa.montarMapa(p, i);
+saida.nether = mapa.montarCamadas(p, 200); for (let i = 201; i < 205; i++) saida.nether = mapa.montarCamadas(p, i);
 fs.writeFileSync(process.argv[2], JSON.stringify(saida));
-console.log(Object.keys(saida).map((k) => k + ' ' + saida[k].length).join(', '));
+console.log(Object.keys(saida).map((k) => k + ' ' + saida[k].mapa.length + '+' + saida[k].fundo.length).join(', '));
 process.exit(0);

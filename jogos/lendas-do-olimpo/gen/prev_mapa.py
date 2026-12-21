@@ -1,77 +1,125 @@
-# Prévia do mini mapa: desenha o texto do mapa com as nossas letras, como o jogo faria
-# (letra de 8 unidades + 1 de espaço; linha de 10 unidades), na tela de um celular deitado.
+# Prévia do mini mapa como o CELULAR desenha (medido na foto do usuário em 21/12):
+# - letra nossa (folha glyph_Exx de 256x256): a célula inteira de 16x16 aparece com 16 unidades, e a largura
+#   que conta é até a última coluna com pixel (+1 unidade de espaço);
+# - a linha tem 10 unidades de altura, e cada linha é desenhada por cima da anterior;
+# - letra normal: ~6 unidades de largura, 8 de altura;
+# - interface do celular deitado: ~3 pixels por unidade; o texto do mapa ainda vezes a escala (font_scale_factor).
+# Uso como módulo: desenha_camadas(...); ou pela linha de comando (ver o fim do arquivo).
 import json, sys, glob, os
 from PIL import Image, ImageDraw, ImageFont
 
-fontdir, cenas_json, out = sys.argv[1], sys.argv[2], sys.argv[3]
-CHAVE = 'olimpomapa'
-pags = {int(os.path.basename(f)[6:8], 16): Image.open(f).convert('RGBA') for f in glob.glob(f'{fontdir}/glyph_E*.png')}
 F = '/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf'
-COR = {'6': (255, 170, 0), 'f': (255, 255, 255), 'r': (255, 255, 255), 'c': (255, 85, 85), 'b': (85, 255, 255), 'd': (255, 85, 255)}
-ESCALA = float(sys.argv[4]) if len(sys.argv) > 4 else 0.45
+COR = {'6': (255, 170, 0), 'f': (255, 255, 255), 'r': (255, 255, 255), 'c': (255, 85, 85), 'b': (85, 255, 255),
+       'd': (255, 85, 255), 'e': (255, 255, 85), '7': (170, 170, 170), 'a': (85, 255, 85)}
+ESTREITA = {'i': 2, '!': 2, ':': 2, '.': 2, ',': 2, "'": 2, 'l': 3, 't': 4, 'I': 4, ' ': 4, 'k': 5, 'f': 5}
+GUI = 2.995  # pixels por unidade na foto do celular do usuário (1640x720)
 
 
-def desenha(txt, u):
-    """u = pixels por unidade da tela já com a escala do texto. Letras nossas: 8 unidades + 1 de espaço."""
-    linhas = txt.replace(CHAVE, '', 1).split('\n')
-    if linhas and linhas[0] == '': linhas = linhas[1:]
-    av, lh = 9 * u, 10 * u
-    f = ImageFont.truetype(F, max(8, int(8 * u)))
-    tmp = ImageDraw.Draw(Image.new('RGBA', (4, 4)))
-    def partes(l):
-        cor = (255, 255, 255); out = []; k = 0
-        while k < len(l):
-            if l[k] == '§' and k + 1 < len(l):
-                cor = COR.get(l[k + 1], cor); k += 2; continue
-            o = ord(l[k])
-            if 0xE200 <= o < 0xF000: out.append(('g', o, av))
-            else: out.append(('t', (l[k], cor), tmp.textlength(l[k], font=f) + u * 0.6))
-            k += 1
-        return out
-    P = [partes(l) for l in linhas]
-    W = int(max([sum(x[2] for x in pp) for pp in P] + [19 * av]) + 4); H = int(len(linhas) * lh + 4)
+def paginas(fontdir):
+    return {int(os.path.basename(f)[6:8], 16): Image.open(f).convert('RGBA') for f in glob.glob(f'{fontdir}/glyph_E*.png')}
+
+
+class Fonte:
+    def __init__(self, fontdir):
+        self.pags = paginas(fontdir)
+        self.cache = {}
+
+    def letra(self, o):
+        if o not in self.cache:
+            p = self.pags[o >> 8]; k = o & 0xFF
+            cel = p.crop(((k % 16) * 16, (k // 16) * 16, (k % 16) * 16 + 16, (k // 16) * 16 + 16))
+            a = cel.getchannel('A').load()
+            larg = 0
+            for x in range(16):
+                if any(a[x, y] > 0 for y in range(16)): larg = x + 1
+            self.cache[o] = (cel, larg)
+        return self.cache[o]
+
+
+def linhas_de(txt, chave):
+    ls = txt.replace(chave, '', 1).split('\n')
+    return ls
+
+
+def partes(fonte, linha, u, tf):
+    cor = (255, 255, 255); out = []; k = 0
+    while k < len(linha):
+        ch = linha[k]
+        if ch == '§' and k + 1 < len(linha):
+            cor = COR.get(linha[k + 1], cor); k += 2; continue
+        o = ord(ch)
+        if 0xE000 <= o < 0xF000:
+            cel, larg = fonte.letra(o)
+            out.append(('g', cel, (larg + 1) * u))
+        else:
+            out.append(('t', (ch, cor), ESTREITA.get(ch, 6) * u))
+        k += 1
+    return out
+
+
+def desenha_texto(fonte, txt, chave, u):
+    """Desenha um texto (como um rótulo centralizado). Devolve (imagem, largura em px)."""
+    ls = linhas_de(txt, chave)
+    tf = ImageFont.truetype(F, max(6, int(round(7.6 * u))))
+    P = [partes(fonte, l, u, tf) for l in ls]
+    larg = max(sum(q[2] for q in pp) for pp in P)
+    W = int(larg + 16 * u + 4); H = int(len(ls) * 10 * u + 16 * u + 4)
     im = Image.new('RGBA', (W, H), (0, 0, 0, 0))
     dr = ImageDraw.Draw(im)
     for i, pp in enumerate(P):
-        y = i * lh
-        x = (W - sum(q[2] for q in pp)) / 2
+        y = i * 10 * u
+        x = (larg - sum(q[2] for q in pp)) / 2
         for tipo, v, w in pp:
             if tipo == 'g':
-                p = pags[v >> 8]; k = v & 0xFF
-                g = p.crop(((k % 16) * 16, (k // 16) * 16, (k % 16) * 16 + 16, (k // 16) * 16 + 16)).resize((max(1, round(8 * u)), max(1, round(8 * u))), Image.NEAREST)
-                im.alpha_composite(g, (int(x), int(y)))
+                g = v.resize((max(1, round(16 * u)), max(1, round(16 * u))), Image.NEAREST)
+                im.alpha_composite(g, (int(round(x)), int(round(y))))
             else:
                 ch, cor = v
-                dr.text((x + 1, y + 1), ch, fill=(40, 40, 40), font=f)
-                dr.text((x, y), ch, fill=cor, font=f)
+                dr.text((x, y - 0.5 * u), ch, fill=cor, font=tf)
             x += w
-    return im
+    return im, larg
 
 
-cenas = json.load(open(cenas_json))
-# 1) tela do celular (1600x720, interface com 3 pixels por unidade, texto do mapa em 0,35)
-tela = Image.new('RGBA', (1600, 720))
-d = ImageDraw.Draw(tela)
-for y in range(720):
-    t = y / 720
-    d.line([(0, y), (1600, y)], fill=(int(120 + 60 * t), int(170 + 40 * t), int(235 - 20 * t)) if y < 400 else (int(90 - 20 * t), int(150 - 30 * t), int(60 - 20 * t)))
-for x in range(9):  # barra de itens
-    d.rectangle((530 + x * 60, 650, 588 + x * 60, 708), outline=(30, 30, 30), width=4, fill=(120, 120, 120, 200))
-m = desenha(cenas['superficie'], 3 * ESCALA)
-tela.alpha_composite(m, (1600 - m.size[0] - 6, 2 * 3))
-f = ImageFont.truetype(F, 26)
-d.text((30, 30), 'Na tela do celular (tamanho de verdade, mais ou menos)', fill=(255, 255, 255), font=f)
-# 2) as 3 cenas ampliadas
-grande = [desenha(cenas[k], 2.6) for k in ('superficie', 'caverna', 'nether')]
-W = 1600; H = 720 + 70 + max(g.size[1] for g in grande) + 70
-img = Image.new('RGB', (W, H), (38, 52, 78))
-img.paste(tela.convert('RGB'), (0, 0))
-dr = ImageDraw.Draw(img)
-G = ImageFont.truetype(F, 30)
-nomes = ['Na superfície (de dia)', 'Em caverna (de noite)', 'No Nether']
-for i, g in enumerate(grande):
-    x0 = 40 + i * 520 + (480 - g.size[0]) // 2
-    dr.text((40 + i * 520, 735), nomes[i], fill=(245, 215, 120), font=G)
-    img.paste(g, (x0, 790), g)
-img.save(out)
-print(out, img.size)
+def desenha_camadas(fonte, mapa, fundo, escala, desloca=2, gui=GUI):
+    """Mapa (título) por cima do fundo (subtítulo), os dois centralizados no mesmo ponto; o fundo vai
+    `desloca` unidades para a esquerda."""
+    u = gui * escala
+    a, la = desenha_texto(fonte, mapa, 'olimpomapa', u)
+    if fundo is None:
+        return a, la
+    b, lb = desenha_texto(fonte, fundo, 'olimpofundo', u)
+    W = max(a.size[0], b.size[0]) + 8; H = max(a.size[1], b.size[1])
+    im = Image.new('RGBA', (W, H), (0, 0, 0, 0))
+    cx = W / 2
+    im.alpha_composite(b, (int(round(cx - lb / 2 - desloca * u)), 0))
+    im.alpha_composite(a, (int(round(cx - la / 2)), 0))
+    return im, max(la, lb)
+
+
+def tela_com_mapa(foto, mapa_img, larg, painel_larg_px=None):
+    """Põe o mapa no canto de cima, à direita (como no jogo), em cima da foto."""
+    t = foto.copy().convert('RGBA')
+    W = t.size[0]
+    pl = painel_larg_px if painel_larg_px else larg
+    cx = W - 2 * GUI - pl / 2
+    t.alpha_composite(mapa_img, (int(round(cx - mapa_img.size[0] / 2)), int(round(2 * GUI))))
+    return t
+
+
+if __name__ == '__main__':
+    fontdir, cenas_json, out = sys.argv[1], sys.argv[2], sys.argv[3]
+    escala = float(sys.argv[4]) if len(sys.argv) > 4 else 0.45
+    fonte = Fonte(fontdir)
+    cenas = json.load(open(cenas_json))
+    imgs = []
+    for k in ('superficie', 'caverna', 'nether'):
+        c = cenas[k]
+        m, f = (c['mapa'], c['fundo']) if isinstance(c, dict) else (c, None)
+        imgs.append(desenha_camadas(fonte, m, f, 2.6 / GUI)[0])
+    W = sum(i.size[0] for i in imgs) + 40 * 4; H = max(i.size[1] for i in imgs) + 40
+    img = Image.new('RGB', (W, H), (38, 52, 78))
+    x = 40
+    for i in imgs:
+        img.paste(i, (x, 20), i); x += i.size[0] + 40
+    img.save(out)
+    print(out, img.size)

@@ -68,6 +68,13 @@ const cristal = nasce('minecraft:ender_crystal', torre.x + 0.5, torre.z + 0.5, 8
 {
   await espera(130);
   t(!wdyn['olimpo:zeus_chegou'] && dragao.isValid, 'antes de alguém vencer Hades, o End fica normal (o dragão continua lá)');
+  {
+    const j = LOG.length;
+    world.afterEvents.playerDimensionChange.fire({ player: fim, fromDimension: VAZIA, toDimension: dim });
+    await espera(80); // múltiplo de 40: não muda o compasso do vigia do End
+    t(desde(j).some((l) => l[0] === 'title' && /céu ainda está fechado/.test(l[2])) && desde(j).some((l) => l[0] === 'msg' && /Vença.*Hades.*Zeus/.test(l[2])),
+      'entrou no End antes de vencer Hades: avisa que o céu está fechado e o que fazer');
+  }
   // Hades cai pela primeira vez
   let i = LOG.length;
   const i0 = i;
@@ -78,6 +85,7 @@ const cristal = nasce('minecraft:ender_crystal', torre.x + 0.5, torre.z + 0.5, 8
   t(wdyn['olimpo:hades_vencido'] === true, 'vencer Hades marca o mundo (Hades vencido)');
   t(desde(i).some((l) => l[0] === 'msg' && /Hades foi vencido pela primeira vez/.test(l[2])) && desde(i).some((l) => l[0] === 'msg' && /Zeus.*vai descer.*End/.test(l[2])), 'avisa que Zeus vai descer no End');
   t(wdyn['olimpo:zeus_chegou'] === true, 'com Hades vencido e alguém perto da ilha do dragão, Zeus começa a descer');
+  t(Z.avisoCeuFechado(fim) === false, 'depois de vencer Hades o aviso do céu fechado não aparece mais');
   i = LOG.length;
   await espera(330);
   t(desde(i).some((l) => l[0] === 'kill' && l[1] === 'minecraft:ender_dragon') && !dragao.isValid, 'Zeus fulmina o Dragão do Fim');

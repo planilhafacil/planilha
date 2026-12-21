@@ -1,5 +1,9 @@
-// Mini mapa de quadradinhos no canto de cima, à direita.
-// - 17 x 17 quadradinhos, cada um vale 3 x 3 blocos (vê 25 blocos em volta). Norte para cima.
+// Mini mapa desenhado no canto de cima, à direita.
+// - 21 x 21 quadradinhos desenhados (árvores vistas de cima, água com ondinhas...), cada um vale 2 x 2 blocos
+//   (vê 21 blocos em volta). Norte para cima.
+// - Duas camadas: o mapa vai no TÍTULO (com a CHAVE) e o fundo só de terreno no SUBTÍTULO (com o FUNDO); o fundo é
+//   desenhado por baixo e tapa o espaço que o jogo deixa entre as letras (as "listras" que o usuário viu em 21/12).
+// - Só redesenha quando você muda de quadradinho ou vira (e a cada meio segundo para os monstros): anda liso e leve.
 // - Na superfície: cor do bloco de cima; mais claro se for mais alto que o vizinho do norte, mais escuro se for mais baixo.
 // - Em caverna, dentro de casa fechada e no Nether: mostra a altura dos seus pés (parede, chão, buraco).
 // - Ícones: você (seta branca), monstros (vermelho), chefões (caveira roxa), outros jogadores (azul),
@@ -10,7 +14,7 @@
 // - Agache e use uma bússola para desligar ou ligar.
 // O desenho das letras e a tela ficam em gen/mini_mapa.py; o mapa vai como título escondido com a CHAVE.
 import { world, system } from '@minecraft/server';
-import { CHAVE, LADO, BLOCOS, TIPOS, ICONES, PECAS, PAG_PECAS } from './mapa_dados.js';
+import { CHAVE, FUNDO, LADO, BLOCOS, NV, TIPOS, ICONES, PECAS, TERRENO, ICONE, PAG_PECAS } from './mapa_dados.js';
 import { tituloLivre } from './tela.js';
 import { covilMaisPerto } from './covis_jogo.js';
 
@@ -24,12 +28,19 @@ const PC = Object.fromEntries(PECAS.map((n, i) => [n, String.fromCharCode(PAG_PE
 
 export const MAPA = {
   meio: (LADO - 1) >> 1,
-  cada: 10,        // atualiza a cada meio segundo
+  cada: 10,        // monstros e o que falta ler: a cada meio segundo
+  olha: 2,         // confere a cada 2 tiques se você mudou de quadradinho ou virou (aí redesenha na hora)
   leituras: 110,   // no máximo tantas colunas lidas por atualização de cada jogador
   vale: { s: 600, c: 160 }, // uma leitura vale 30 s na superfície, 8 s em caverna
   alturaIcone: 24, // monstros até 24 blocos acima ou abaixo
 };
 const MEIO = MAPA.meio;
+const NT = TIPOS.length;
+/** letra do terreno (tipo, tom 0..2, desenho 0..NV-1) e do ícone em cima do terreno */
+export const letraTerreno = (t, tom, v) => String.fromCharCode(TERRENO + (t * 3 + tom) * NV + v);
+export const letraIcone = (i, t) => String.fromCharCode(ICONE + i * NT + t);
+/** desenho do quadradinho: muda de um lugar para outro, mas é sempre o mesmo no mesmo lugar */
+export function desenhoDe(cx, cz) { return ((Math.imul(cx, 73856093) ^ Math.imul(cz, 19349663)) >>> 4) % NV; }
 const KEY_DESLIGADO = 'olimpo:mapa_desligado';
 const PRIORIDADE = { eu: 9, chefe: 6, jogador: 5, monstro: 4, montaria: 3, templo: 2, covil: 2, mar: 2, submundo: 2, ceu: 2, seta: 1, cseta: 1, mseta: 1, sseta: 1, useta: 1 };
 /** o mapa é redondo: só os quadradinhos dentro do círculo mostram o terreno */
@@ -80,6 +91,9 @@ export function tipoDoBloco(id) {
   if (/glowstone|shroomlight|gold_block/.test(n)) return T.ouro;
   if (/end_stone|purpur|chorus/.test(n)) return T.end;
   if (/obsidian|bedrock/.test(n)) return T.obsidiana;
+  if (/cherry_leaves/.test(n)) return T.cerejeira;
+  if (/birch_leaves|azalea_leaves/.test(n)) return T.folhas_claras;
+  if (/(spruce|dark_oak|pale_oak)_leaves/.test(n)) return T.folhas_escuras;
   if (/leaves|vine|azalea|mangrove_roots|cactus|dripleaf|lily_pad/.test(n)) return T.folhas;
   if (/snow/.test(n)) return T.neve;
   if (/ice/.test(n)) return T.gelo;
@@ -87,7 +101,10 @@ export function tipoDoBloco(id) {
   if (/farmland|wheat|carrots|potatoes|beetroot|melon|pumpkin|hay_block|sweet_berry/.test(n)) return T.plantacao;
   if (/mycelium|podzol|mushroom/.test(n)) return T.micelio;
   if (/grass|fern|flower|tulip|poppy|dandelion|orchid|allium|bluet|daisy|lilac|peony|rose|bush|sapling|sugar_cane|bamboo|moss_block|moss_carpet|pink_petals|leaf_litter/.test(n)) return T.grama;
-  if (/terracotta|hardened_clay|red_sand/.test(n) || n === 'brick_block' || n === 'bricks' || /^brick_/.test(n)) return T.terracota;
+  if (/red_sand/.test(n)) return T.areia_vermelha;
+  if (/^mud$|mud_bricks|packed_mud|muddy/.test(n)) return T.barro;
+  if (n === 'clay') return T.argila;
+  if (/terracotta|hardened_clay/.test(n) || n === 'brick_block' || n === 'bricks' || /^brick_/.test(n)) return T.terracota;
   if (/sand/.test(n)) return T.areia;
   if (/gravel/.test(n)) return T.cascalho;
   if (/dirt|mud/.test(n)) return T.terra;
@@ -179,10 +196,16 @@ function iconeDe(e, p) {
 }
 
 /**
- * Monta o texto do mapa de um jogador.
+ * Monta o texto do mapa de um jogador (só a camada de cima).
  * @param {import('@minecraft/server').Player} p
  */
-export function montarMapa(p, agora = system.currentTick) {
+export function montarMapa(p, agora = system.currentTick) { return montarCamadas(p, agora).mapa; }
+
+/**
+ * Monta as duas camadas do mapa: `mapa` (título) e `fundo` (subtítulo, só terreno, vai por baixo).
+ * @param {import('@minecraft/server').Player} p
+ */
+export function montarCamadas(p, agora = system.currentTick) {
   const dim = p.dimension;
   const m = modo(p);
   const caverna = m !== 's';
@@ -259,9 +282,9 @@ export function montarMapa(p, agora = system.currentTick) {
   for (let i = 0; i < distancias.length; i += 2) rodape += '\n' + distancias.slice(i, i + 2).join('  ');
   // 3) texto: cada quadradinho é uma letra da nossa fonte
   // redondo: uma volta a mais em cada lado para o aro dourado e as letras N (cima), S (baixo), O (esquerda), L (direita)
-  let txt = CHAVE;
+  let txt = CHAVE, fundo = FUNDO;
   for (let r = -1; r <= LADO; r++) {
-    txt += '\n';
+    txt += '\n'; fundo += '\n';
     for (let c = -1; c <= LADO; c++) {
       if (!(r >= 0 && c >= 0 && r < LADO && c < LADO && noCirculo(c, r))) {
         if (r === -1 && c === MEIO) txt += PC.N;
@@ -269,6 +292,7 @@ export function montarMapa(p, agora = system.currentTick) {
         else if (c === -1 && r === MEIO) txt += PC.O;
         else if (c === LADO && r === MEIO) txt += PC.L;
         else txt += noAro(c, r) ? PC.aro : PC.vazio;
+        fundo += PC.vazio;
         continue;
       }
       const cel = grade[r + 1][c];
@@ -277,18 +301,29 @@ export function montarMapa(p, agora = system.currentTick) {
       let tom = cel?.tom ?? 1;
       if (cel && !caverna && cel.tom === undefined && norte && norte.y !== -999 && cel.y !== -999) tom = cel.y > norte.y ? 2 : cel.y < norte.y ? 0 : 1;
       const ic = icones.get(r * LADO + c);
-      txt += ic ? String.fromCharCode(0xE300 + I[ic] * 32 + t) : String.fromCharCode(0xE200 + t * 3 + tom);
+      const chao = letraTerreno(t, tom, desenhoDe(cx0 + c - MEIO, cz0 + r - MEIO));
+      txt += ic ? letraIcone(I[ic], t) : chao;
+      fundo += chao;
     }
   }
-  return txt + rodape;
+  return { mapa: txt + rodape, fundo };
 }
 
-/** @param {import('@minecraft/server').Player} p */
-function enviar(p, texto) {
-  if (ultimo.get(p.id) === texto || !tituloLivre(p)) return;
-  ultimo.set(p.id, texto);
-  safe(() => p.onScreenDisplay.setTitle(texto, { fadeInDuration: 0, stayDuration: 1, fadeOutDuration: 0, subtitle: '' }));
+/** @param {import('@minecraft/server').Player} p @param {{ mapa: string, fundo: string }} c */
+function enviar(p, c) {
+  const chave = c.mapa + c.fundo;
+  if (ultimo.get(p.id) === chave || !tituloLivre(p)) return;
+  ultimo.set(p.id, chave);
+  safe(() => p.onScreenDisplay.setTitle(c.mapa, { fadeInDuration: 0, stayDuration: 1, fadeOutDuration: 0, subtitle: c.fundo }));
 }
+
+/** O que muda o desenho na hora: dimensão, quadradinho onde você está e para onde olha. */
+function estado(p) {
+  const L = p.location;
+  return `${p.dimension.id}|${Math.floor(L.x / BLOCOS)}|${Math.floor(L.z / BLOCOS)}|${direcaoDoJogador(p)}`;
+}
+/** @type {Map<string, { e: string, t: number }>} */
+const visto = new Map();
 
 /** @param {import('@minecraft/server').Player} p */
 export function mapaLigado(p) { return !safe(() => p.getDynamicProperty(KEY_DESLIGADO)); }
@@ -297,10 +332,15 @@ system.runInterval(() => {
   const agora = system.currentTick;
   const jogadores = world.getAllPlayers();
   jogadores.forEach((p, i) => {
-    if ((agora + i) % MAPA.cada !== 0 || !p.isValid) return;
-    if (!mapaLigado(p)) { enviar(p, CHAVE); return; }
-    const texto = safe(() => montarMapa(p, agora));
-    if (texto) enviar(p, texto);
+    if ((agora + i) % MAPA.olha !== 0 || !p.isValid) return;
+    if (!mapaLigado(p)) { enviar(p, { mapa: CHAVE, fundo: FUNDO }); return; }
+    // redesenha na hora quando você muda de quadradinho ou vira; senão, a cada meio segundo (monstros andando)
+    const e = safe(() => estado(p)) ?? '';
+    const v = visto.get(p.id);
+    if (v && v.e === e && agora - v.t < MAPA.cada) return;
+    visto.set(p.id, { e, t: agora });
+    const c = safe(() => montarCamadas(p, agora));
+    if (c) enviar(p, c);
   });
   if (agora % 200 === 0 && memoria.size > 9000) memoria.clear();
 }, 1);
@@ -313,7 +353,7 @@ function alternar(p, item) {
   travaBussola.set(p.id, agora + 10);
   const desligar = mapaLigado(p);
   safe(() => p.setDynamicProperty(KEY_DESLIGADO, desligar));
-  ultimo.delete(p.id);
+  ultimo.delete(p.id); visto.delete(p.id);
   safe(() => p.onScreenDisplay.setActionBar(desligar
     ? '§7Mini mapa desligado. Agache e use a bússola para ligar de novo.'
     : '§aMini mapa ligado!'));
@@ -321,5 +361,5 @@ function alternar(p, item) {
 world.afterEvents.itemUse.subscribe((ev) => alternar(ev.source, ev.itemStack));
 world.afterEvents.playerInteractWithBlock.subscribe((ev) => alternar(ev.player, ev.itemStack));
 // a tela pode ser recriada ao nascer ou trocar de mundo: manda o mapa de novo
-world.afterEvents.playerSpawn.subscribe((ev) => { ultimo.delete(ev.player.id); });
-world.afterEvents.playerDimensionChange.subscribe((ev) => { ultimo.delete(ev.player.id); });
+world.afterEvents.playerSpawn.subscribe((ev) => { ultimo.delete(ev.player.id); visto.delete(ev.player.id); });
+world.afterEvents.playerDimensionChange.subscribe((ev) => { ultimo.delete(ev.player.id); visto.delete(ev.player.id); });

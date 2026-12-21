@@ -469,6 +469,21 @@ export function vigiarEnd() {
 }
 system.runInterval(() => safe(vigiarEnd), 40);
 
+/** Entrou no End antes de vencer Hades: avisa que o céu ainda está fechado (pedido do usuário em 21/12). */
+export function avisoCeuFechado(p) {
+  if (!valid(p) || world.getDynamicProperty(KEY_ZEUS_CHEGOU) || world.getDynamicProperty(KEY_HADES_VENCIDO)) return false;
+  if (safe(() => p.dimension.id) !== END) return false;
+  titulo(p, '§7O céu ainda está fechado', { fadeInDuration: 10, stayDuration: 60, fadeOutDuration: 20,
+    subtitle: '§fvença §5Hades§f no Submundo para §eZeus§f descer' });
+  safe(() => p.sendMessage('§eO céu ainda está fechado. §fVença §5Hades§f no Templo do Submundo (no Nether) e §eZeus§f vai descer aqui no End, acabar com o dragão e levantar o templo dele.'));
+  return true;
+}
+world.afterEvents.playerDimensionChange.subscribe((ev) => {
+  if (safe(() => ev.toDimension.id) !== END) return;
+  const p = ev.player;
+  system.runTimeout(() => safe(() => avisoCeuFechado(p)), 60);
+});
+
 world.afterEvents.playerSpawn.subscribe((ev) => {
   if (!ev.initialSpawn) return;
   const p = ev.player;

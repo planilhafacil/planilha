@@ -1043,3 +1043,36 @@ jogador (tarefa antiga das animações), (4) monstros dos covis. Mostrar prévia
 - Leva tudo desde a 2.2.0: armaduras e armas dos deuses, supremos, Hades, Poseidon, Zeus, Realismo 1–4, mini mapa redondo.
 - Próximo (escolha do usuário em 21/12): 1) Missões dos deuses (dão Adamante) — mandar proposta antes; 2) Arena com
   ondas; 3) Barco grego. Conferir no celular as poses em primeira pessoa do arco e da lira.
+
+## Depois da 2.3.0 — o que o usuário viu no celular (fotos de 21/12) e as escolhas dele
+Pedidos: mapa "mais realista, sem esses bloquinhos" e "está travando" (era o mapa); "por que o martelo do Ciclope está
+pra baixo?"; "Zeus no End?". Escolhas: "Mapa desenhado", "O mapa" (o travamento), "No ombro", "Manter a ordem e avisar".
+
+### Mini mapa desenhado (prévia `previa/Previa-Mapa-Desenhado.png` APROVADA)
+- **Como o celular desenha as nossas letras** (medido na foto 1640x720; GUI ≈ 2,995 px por unidade): cada célula das
+  páginas glyph_E2+ (256x256, células 16x16) vira 16 unidades, mais 1 de espaço; a largura é a última coluna com cor
+  + 1 + 1 (pixel de alfa 4 conta como cor). A altura da linha é só **10** unidades e a linha de baixo é desenhada
+  por cima da de cima: por isso o mapa antigo ficava oval e listrado.
+- `gen/mini_mapa.py` refeito: cada quadradinho usa só 9x10 no canto de cima da célula (desenhado até 11 de altura) →
+  passo quadrado de 10x10. `LADO` 21, `BLOCOS` 2 (cada quadradinho = 2x2 blocos), `ESCALA` 0,5, `NV` 2 desenhos
+  por tipo (variação). Terreno com desenho (copa de árvore com luz e sombra, ondinhas na água, lava, pedra rachada,
+  tábuas, veio do mármore, plantação em fileiras, fungos do Nether…) em 3 tons (`TONS` 0,8/1,0/1,16 = altura).
+  6 tipos novos: folhas_claras (bétula/azaleia), folhas_escuras (pinheiro/carvalho escuro/pálido), cerejeira,
+  areia_vermelha, barro (mud), argila. Ícones desenhados 4x maiores e reduzidos (LANCZOS), maiores que antes.
+  Letras: terreno `0xE200 + (t*3+tom)*NV + v`; ícone `0xE300 + i*NT + t`; peças na página EB (igual).
+- **Duas camadas**: o mapa vai no título (chave `olimpomapa`) e um **fundo** só de terreno vai no subtítulo (chave
+  `olimpofundo`), desenhado embaixo, 2 unidades para a esquerda, tapando o espaço de 1 unidade entre as letras.
+  O HUD guarda cada camada (truque do property_bag + visibility_changed) e esconde a moldura do subtítulo do jogo
+  quando o subtítulo tem a chave do fundo (a do título não muda).
+- **Travamento**: `scripts/mapa.js` só redesenha quando muda o quadradinho, a dimensão ou a direção (conferido a cada
+  2 ticks, `MAPA.olha`), e a cada `cada` (10) ticks no máximo para o resto; manda o texto só se mudou.
+  `montarCamadas(p)` → `{mapa, fundo}`; `montarMapa` continua (só o mapa). `desenhoDe(cx,cz)` escolhe a variação.
+- Testes: `teste/test_mapa.mjs` **118 ok** (camadas, posição/escala na tela, redesenho ao andar/virar, tipos novos).
+  Prévia que imita o celular: `gen/prev_mapa.py` (classe `Fonte` mede a largura de cada letra, `desenha_camadas`)
+  + `teste/cena_mapa.mjs` (agora com pinheiro, bétula e cerejeira). Reproduz o mapa oval antigo da foto.
+
+### Zeus no End antes de vencer Hades
+- A ordem continua (Hades → Zeus). `scripts/zeus.js` `avisoCeuFechado(p)`: ao entrar no End (playerDimensionChange,
+  60 ticks depois) sem Zeus ter chegado e sem Hades vencido, mostra "O céu ainda está fechado" + mensagem dizendo
+  para vencer Hades no Templo do Submundo (no Nether). Depois de vencer Hades não aparece mais.
+  `teste/test_zeus.mjs` **113 ok**.
