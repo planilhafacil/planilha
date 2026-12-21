@@ -1223,6 +1223,10 @@ pra baixo?"; "Zeus no End?". Escolhas: "Mapa desenhado", "O mapa" (o travamento)
   chefões da Arena NÃO soltam as armas lendárias; a Arena dá armas novas (espartanas/bárbaras). Detalhes a perguntar.
 - "Coloca cada uma delas com um dano maior, de acordo com a onda a espada vem mais forte" → arma da Arena mais forte
   quanto mais alta a onda em que foi ganha (ideia: nível guardado na arma, dano extra no golpe, mostrado no texto da arma).
+  Proposta mandada: Bronze (1-5, normal), Ferro (6-10, +2), Campeã (11-15, +4), Lendária da Arena (16-20, +6, brilho).
+- "Pode fazer a bota com asas do Hermes pra qualquer jogador usar?" → Sandálias Aladas para qualquer graça (hoje só existem
+  as botas da armadura de Hermes, presas à graça). Proposta: botas com corrida mais rápida, sem dano de queda, pulo duplo
+  e voo curto com energia (menos que a graça de Hermes, para ela continuar especial). Como pegar: a perguntar.
 
 ## Mochila (ideia do usuário em 21/12: "guardar nossos itens sem abarrotar o inventário") — ANTES das Vilas + Barco
 - Explicado: add-on não abre tela de baú direto de um item; a mochila usada aparece aberta no chão na frente, toca nela
