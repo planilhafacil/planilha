@@ -45,7 +45,8 @@ ICONES = ['eu0', 'eu1', 'eu2', 'eu3', 'eu4', 'eu5', 'eu6', 'eu7', 'monstro', 'ch
           'seta0', 'seta1', 'seta2', 'seta3', 'seta4', 'seta5', 'seta6', 'seta7',
           'covil', 'cseta0', 'cseta1', 'cseta2', 'cseta3', 'cseta4', 'cseta5', 'cseta6', 'cseta7',
           # templos dos Três Grandes (21/12): Mar (Poseidon), Submundo (Hades, no Nether) e Céu (Zeus, no End)
-          'mar', 'submundo', 'ceu'] + [f'{k}seta{d}' for k in 'msu' for d in range(8)]
+          'mar', 'submundo', 'ceu'] + [f'{k}seta{d}' for k in 'msu' for d in range(8)] + \
+         ['arena'] + [f'aseta{d}' for d in range(8)]   # Coliseu da Arena com ondas (21/12), no fim para não mudar os números
 PECAS = ['vazio', 'aro', 'N', 'S', 'L', 'O', 'sol', 'lua']
 TERRENO = 0xE200                    # terreno: TERRENO + (tipo*3 + tom)*NV + desenho
 ICONE = 0xE300                      # ícone: ICONE + ícone*NT + tipo
@@ -53,7 +54,7 @@ PAG_PECAS = ((ICONE + len(ICONES) * NT - 1) >> 8) + 1   # página das peças sol
 assert NT * 3 * NV <= 256 and PAG_PECAS < 0xF0
 # cor das setas de cada lugar: (escuro, claro)
 SETAS = {'seta': ((60, 36, 0), (255, 210, 60)), 'cseta': ((60, 0, 0), (240, 60, 50)), 'mseta': ((0, 30, 70), (70, 180, 255)),
-         'sseta': ((30, 0, 50), (190, 100, 255)), 'useta': ((70, 70, 90), (255, 255, 235))}
+         'sseta': ((30, 0, 50), (190, 100, 255)), 'useta': ((70, 70, 90), (255, 255, 235)), 'aseta': ((80, 36, 0), (245, 150, 55))}
 # direções (0 = leste/direita, 2 = sul/baixo, 4 = oeste/esquerda, 6 = norte/cima), como na tela
 
 
@@ -235,6 +236,14 @@ def desenha_icone(nome):
         templinho(dr, cor + (255,), esc + (255,), colunas=2)
         sim = {'mar': (255, 255, 255), 'submundo': (120, 255, 160), 'ceu': (255, 215, 40)}[nome]
         retangulo(dr, 4.0, 5.0, 5.0, 8.4, sim + (255,))
+    elif nome == 'arena':  # Coliseu visto de cima: anel de arcos laranja, areia no meio
+        dr.ellipse((0.2 * Q, 1.0 * Q, 8.8 * Q, 9.2 * Q), fill=(80, 36, 0, 255))
+        dr.ellipse((0.9 * Q, 1.7 * Q, 8.1 * Q, 8.5 * Q), fill=(245, 150, 55, 255))
+        dr.ellipse((2.4 * Q, 3.2 * Q, 6.6 * Q, 7.0 * Q), fill=(80, 36, 0, 255))
+        dr.ellipse((2.9 * Q, 3.7 * Q, 6.1 * Q, 6.5 * Q), fill=(250, 232, 170, 255))
+        for k in range(8):
+            a = k * math.pi / 4
+            bola(dr, 4.5 + math.cos(a) * 3.3, 5.1 + math.sin(a) * 3.3, 0.45, (80, 36, 0, 255))
     elif nome == 'templo':
         templinho(dr, (255, 205, 50, 255), (70, 45, 0, 255))
     elif nome == 'covil':  # escudo vermelho com espadas cruzadas

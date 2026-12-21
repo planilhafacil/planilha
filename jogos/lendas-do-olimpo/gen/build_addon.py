@@ -2,7 +2,7 @@
 import json, os, re, sys, uuid, shutil
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-import build_bp, build_bp_nether, build_bp_submundo, build_bp_cronos, build_bp_montarias, build_bp_mar, build_bp_ceu, build_rp_entities, icons, luz_grega, arte_submundo, arte_cronos, arte_asas, blocos_gregos, mini_mapa, arte_deuses, arte_mar, arte_ceu, build_bp_armas_deuses, arte_armas_deuses
+import build_bp, build_bp_nether, build_bp_submundo, build_bp_cronos, build_bp_montarias, build_bp_mar, build_bp_ceu, build_rp_entities, icons, luz_grega, arte_submundo, arte_cronos, arte_asas, blocos_gregos, mini_mapa, arte_deuses, arte_mar, arte_ceu, build_bp_armas_deuses, arte_armas_deuses, arena_pacote
 
 ROOT = os.path.dirname(HERE)
 OUT = os.path.join(ROOT, 'addon')
@@ -141,7 +141,7 @@ def sons(rp):
         chefe = info['chefe']
         passo = nome.endswith('.step')
         mob = nome.split('.')[2]
-        defs[nome] = {'category': 'neutral' if mob in MONTARIAS or mob == 'asas' else ('player' if mob in ('combate', 'armas') else 'hostile'), 'min_distance': 1.0 if passo else 2.0,
+        defs[nome] = {'category': 'neutral' if mob in MONTARIAS or mob == 'asas' else ('player' if mob in ('combate', 'armas') else ('neutral' if mob == 'arena' else 'hostile')), 'min_distance': 1.0 if passo else 2.0,
                       'max_distance': (24.0 if chefe else 12.0) if passo else (48.0 if chefe else 20.0),
                       'sounds': [{'name': f'sounds/olimpo/{a}', 'volume': 1.0, 'load_on_low_memory': True} for a in info['arquivos']]}
         for a in info['arquivos']:
@@ -152,7 +152,7 @@ def sons(rp):
     ents = {}
     mobs = sorted({n.split('.')[2] for n in man})
     for mob in mobs:
-        if mob in ('combate', 'armas'): continue  # sons do combate e das armas: só tocados pelos scripts
+        if mob in ('combate', 'armas', 'arena'): continue  # sons do combate e das armas: só tocados pelos scripts
         ev = {}
         for evento, nosso in {**EVENTOS, **EXTRA.get(mob, {})}.items():
             if f'mob.olimpo.{mob}.{nosso}' in man:
@@ -177,8 +177,9 @@ def rp_extras(item_ids):
           'texture_data': {k: {'textures': f'textures/blocks/{k}'} for k in ('olimpo_altar_lado', 'olimpo_altar_topo', 'olimpo_altar_base', 'olimpo_nuvem',
                                                                        'olimpo_altar_submundo_lado', 'olimpo_altar_submundo_topo', 'olimpo_altar_submundo_base', 'olimpo_areia_movedica',
                                                                        'olimpo_altar_mar_lado', 'olimpo_altar_mar_topo', 'olimpo_altar_mar_base',
-                                                                       'olimpo_altar_ceu_lado', 'olimpo_altar_ceu_topo', 'olimpo_altar_ceu_base')}})
-    write(f'{RP}/blocks.json', {'format_version': '1.21.40', 'olimpo:altar': {'sound': 'stone'}, 'olimpo:nuvem': {'sound': 'cloth'}, 'olimpo:altar_submundo': {'sound': 'stone'}, 'olimpo:areia_movedica': {'sound': 'sand'}, 'olimpo:altar_mar': {'sound': 'stone'}, 'olimpo:altar_ceu': {'sound': 'stone'}})
+                                                                       'olimpo_altar_ceu_lado', 'olimpo_altar_ceu_topo', 'olimpo_altar_ceu_base',
+                                                                       'olimpo_altar_arena_lado', 'olimpo_altar_arena_topo', 'olimpo_altar_arena_base')}})
+    write(f'{RP}/blocks.json', {'format_version': '1.21.40', 'olimpo:altar': {'sound': 'stone'}, 'olimpo:nuvem': {'sound': 'cloth'}, 'olimpo:altar_submundo': {'sound': 'stone'}, 'olimpo:areia_movedica': {'sound': 'sand'}, 'olimpo:altar_mar': {'sound': 'stone'}, 'olimpo:altar_ceu': {'sound': 'stone'}, 'olimpo:altar_arena': {'sound': 'stone'}})
     # armaduras vestidas
     parts = {'capacete': ('helmet', 'helmet_layer_visible', 1), 'peitoral': ('chestplate', 'chest_layer_visible', 1),
              'calcas': ('leggings', 'leg_layer_visible', 2), 'botas': ('boots', 'boot_layer_visible', 1)}
@@ -210,6 +211,8 @@ def rp_extras(item_ids):
     lines.append('tile.olimpo:areia_movedica.name=Areia Movediça')
     lines.append('tile.olimpo:altar_mar.name=Altar do Mar')
     lines.append('tile.olimpo:altar_ceu.name=Altar do Céu')
+    lines.append('tile.olimpo:altar_arena.name=Altar da Arena')
+    for k, n in arena_pacote.NOMES.items(): lines.append(f'entity.olimpo:{k}.name={n}')
     lines.append('item.elytra.name=Asas de Pégaso')
     lines.append('pack.name=Lendas do Olimpo')
     os.makedirs(f'{RP}/texts', exist_ok=True)
@@ -230,6 +233,7 @@ def build():
     build_bp_mar.build(BP)   # Etapa 3: Ceto, Poseidon, filhote, montaria, tridente, bolha, itens e o Altar do Mar
     build_bp_ceu.build(BP)   # Etapa 4: Águia de Zeus, Zeus, filhote, montaria, Raio Mestre, itens e o Altar do Céu
     build_bp_armas_deuses.build(BP)   # armas dos 5 deuses do sorteio (itens) e a lança e a flecha que voam
+    arena_pacote.build_bp(BP, write)   # Arena com ondas: espectador, marca da onda, letreiro, Coroa de Louros e o Altar da Arena
     spawn_rules()
     build_rp_entities.build(RP)
     ids = icons.icons(f'{RP}/textures/items')
@@ -238,6 +242,8 @@ def build():
     ids += arte_mar.icones(f'{RP}/textures/items')
     ids += arte_ceu.icones(f'{RP}/textures/items')
     ids += arte_armas_deuses.icones(f'{RP}/textures/items')
+    ids += arena_pacote.icones(f'{RP}/textures/items')
+    arena_pacote.build_rp(RP, write)   # plateia (6 roupas), marca, letreiro, coroa vestida e texturas do altar
     ids += arte_deuses.recursos(RP, write)  # armaduras dos deuses: modelos, texturas, attachables e ícones
     for k, v in arte_deuses.itens(build_bp.armor).items(): write(f'{BP}/items/{k}.json', v)
     import attach_armas  # armas e relíquias em 3D na mão do jogador (attachables, como o tridente e o escudo do jogo)

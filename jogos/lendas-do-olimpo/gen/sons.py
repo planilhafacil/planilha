@@ -897,11 +897,80 @@ def armas_deuses():
     reg(m, 'cura', *[eco(0.6 * sinos(ns, 0.08, 1.0, 170 + i), 0.4, 1.4) for i, ns in enumerate(([1047, 1319, 1568, 2093], [1175, 1480, 1760, 2349]))])
 
 
+# ------------------------------------------------------------------ Arena com ondas (Coliseu): plateia, gongo, trombeta, grades e armadilhas
+def multidao(dur, n_vozes, seed, vogais=('a', 'e', 'o'), f_lo=110, f_hi=330, sobe=1.15, murmurio=0.25, palmas=0):
+    """Muita gente gritando junto: vozes soltas (cada uma com sua altura) + murmúrio + palmas."""
+    r = np.random.default_rng(seed)
+    partes = []
+    for i in range(n_vozes):
+        d = dur * r.uniform(0.45, 0.9)
+        t0 = r.uniform(0, max(0.01, dur - d))
+        f0 = r.uniform(f_lo, f_hi)
+        v = vogais[i % len(vogais)]
+        x = voz(d, [(0, f0 * 0.92), (0.35, f0 * sobe), (1, f0 * 0.9)], (v, v), aspereza=0.35, jitter=0.035, sopro=0.35,
+                seed=seed * 100 + i, ataque=0.06, queda=d * 0.45, escala=r.uniform(0.9, 1.25))
+        partes.append((t0, r.uniform(0.25, 1.0) * x))
+    n = int(dur * SR)
+    partes.append((0, murmurio * passa(ruido(n, seed + 7), 180, 2600) * env(n, 0.25, 0.6)))
+    for k in range(palmas):
+        partes.append((r.uniform(0, dur - 0.05), r.uniform(0.15, 0.4) * passa(ruido(int(0.03 * SR), seed + 300 + k), 900, 6000) * np.exp(-t_(0.03)[:int(0.03 * SR)] * 120)))
+    return eco(junta(*partes), 0.35, 1.3, seed)
+
+def coro(silabas_, seed, f0=150, passo=0.42):
+    """A plateia cantando junto, uma sílaba por batida (ex.: MI-NO-TAU-RO)."""
+    partes = []
+    for i, vog in enumerate(silabas_):
+        d = passo * (1.5 if i == len(silabas_) - 1 else 0.85)
+        f = f0 * (1.12 if i == len(silabas_) - 1 else 1.0)
+        partes.append((i * passo, multidao(d, 14, seed + i, vogais=(vog,), f_lo=f * 0.8, f_hi=f * 1.5, sobe=1.03, murmurio=0.08)))
+    return junta(*partes)
+
+def gongo(dur=3.0, f0=92, seed=1):
+    t = t_(dur); n = len(t)
+    parciais = (1, 1.52, 2.03, 2.74, 3.31, 4.18, 5.43)
+    r = np.random.default_rng(seed)
+    s = sum(np.sin(2 * np.pi * f0 * p * t * (1 + 0.002 * np.sin(2 * np.pi * 3 * t)) + r.uniform(0, 6)) * np.exp(-t * (0.9 + 0.5 * p)) / p ** 0.7 for p in parciais)
+    golpe = passa(ruido(int(0.05 * SR), seed), 80, 1500) * np.exp(-t_(0.05)[:int(0.05 * SR)] * 60)
+    return eco(junta((0, s * curva([(0, 0.3), (0.03, 1), (1, 1)], n)), (0, 0.8 * golpe)), 0.4, 1.6, seed)
+
+def trombeta(notas, passo=0.22, seed=1):
+    """Fanfarra de trombeta de bronze (salpinx): notas fortes e rascantes."""
+    partes = []
+    for i, f in enumerate(notas):
+        d = passo * (2.6 if i == len(notas) - 1 else 1.05); n = int(d * SR)
+        x = garganta(curva([(0, f * 0.97), (0.1, f), (1, f * 1.005)], n), aspereza=0.15, sub=0.1, jitter=0.004, seed=seed + i)
+        x = formantes(x + 0.04 * ruido(n, seed + 20 + i), 'a', 'a', escala=0.8, brilho=0.08)
+        partes.append((i * passo, x / (np.abs(x).max() + 1e-9) * env(n, 0.025, d * 0.35)))
+    return eco(junta(*partes), 0.3, 1.2, seed)
+
+def arena():
+    m = 'arena'
+    reg(m, 'torcida', *[multidao(2.6, 30, 10 + s, palmas=40) for s in (1, 2, 3)])
+    reg(m, 'murmurio', *[multidao(4.0, 16, 20 + s, vogais=('o', 'u', 'e'), f_lo=95, f_hi=220, sobe=1.02, murmurio=0.6) for s in (1, 2)])
+    reg(m, 'ooh', *[multidao(1.4, 22, 30 + s, vogais=('o', 'u'), f_lo=120, f_hi=260, sobe=0.82, murmurio=0.15) for s in (1, 2)])
+    reg(m, 'vaia', *[multidao(2.4, 24, 40 + s, vogais=('u', 'o'), f_lo=90, f_hi=180, sobe=0.9, murmurio=0.3) for s in (1, 2)])
+    reg(m, 'aplauso', *[multidao(2.2, 6, 50 + s, murmurio=0.15, palmas=160) for s in (1, 2)])
+    reg(m, 'coro', coro(['i', 'o', 'a', 'o'], 60), coro(['e', 'e', 'e', 'e'], 64, f0=165))
+    reg(m, 'gongo', gongo(3.0, 92, 70))
+    reg(m, 'trombeta', trombeta([392, 392, 523, 659], 0.2, 80), trombeta([330, 440, 554, 659], 0.22, 84))
+    # grade da cela subindo: correntes e ferro arrastando
+    reg(m, 'grade', *[junta((0, 0.7 * chocalho(1.1, 26, 90 + s, 1200, 5000)), (0, 0.5 * passa(ruido(int(1.2 * SR), 95 + s), 300, 2500) * curva([(0, 0), (0.2, 1), (0.85, 0.8), (1, 0)], int(1.2 * SR))),
+                          (1.05, 0.9 * metal(0.6, 410 + 30 * s, seed=s))) for s in (1, 2)])
+    # alçapão: madeira rangendo e pedra raspando
+    reg(m, 'alcapao', junta((0, 0.6 * varredura(ruido(int(1.4 * SR), 120), 300, 900, 0.2) * curva([(0, 0), (0.3, 1), (1, 0)], int(1.4 * SR))),
+                            (0.2, 0.8 * passa(ruido(int(1.6 * SR), 121), 60, 700) * curva([(0, 0), (0.2, 1), (0.8, 0.9), (1, 0)], int(1.6 * SR))),
+                            (1.5, baque(0.5, 55, 1.6, 122))))
+    # armadilhas: aviso (vapor chiando), fogo subindo e lanças saindo do chão
+    reg(m, 'chiado', *[junta((0, chiado(1.6, 130 + s, 1500, 8000, ((0, 0), (0.15, 0.6), (0.8, 1), (1, 0)))), (0, 0.4 * borbulha(1.5, 8, 135 + s))) for s in (1, 2)])
+    reg(m, 'fogo', *[junta((0, labareda(1.2, 140 + s, 150, 1800)), (0, 0.6 * baque(0.4, 60, 1.0, 145 + s))) for s in (1, 2)])
+    reg(m, 'lancas', *[junta((0, 0.8 * sopro(0.25, 800, 4000, 150 + s)), (0.06, metal(0.5, 1250 + 150 * s, queda=14, seed=s)), (0.08, 0.6 * metal(0.4, 1900 + 120 * s, queda=16, seed=s + 5))) for s in (1, 2)])
+
+
 TODOS = [hoplita, centauro, aracne, automato, sombra, harpia, feiticeira, tritao, filhote_hidra, minotauro, medusa, hidra, ciclope,
          furia, alma_penada, guerreiro_tartaro, salamandra, satiro, satiro_bruto, satiro_morto, javali, javali_morto,
          cerbero, cerberinho, cerbero_amigo, hades, cronos, pegaso, grifo, hipocampo, ceto, filhote_ceto, ceto_montaria, poseidon,
-         aguia, filhote_aguia, aguia_montaria, zeus, combate, armas_deuses]
-CHEFES = {'minotauro', 'medusa', 'hidra', 'ciclope', 'alma_penada', 'cerbero', 'hades', 'cronos', 'ceto', 'poseidon', 'aguia', 'zeus'}
+         aguia, filhote_aguia, aguia_montaria, zeus, combate, armas_deuses, arena]
+CHEFES = {'minotauro', 'medusa', 'hidra', 'ciclope', 'alma_penada', 'cerbero', 'hades', 'cronos', 'ceto', 'poseidon', 'aguia', 'zeus', 'arena'}
 
 if __name__ == '__main__':
     out = sys.argv[1]

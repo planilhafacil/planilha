@@ -20,6 +20,8 @@ PARTES = {
     'prata':   dict(cel=[6], cor=(0.82, 0.9, 1.0), tam=0.13, vida=0.55, acel=(0, 0, 0), arrasto=3.0, brilha=True, cresce=-0.8),
     'rastro':  dict(cel=[7], cor=(0.86, 0.07, 0.05), tam=0.2, vida=0.3, acel=(0, 0, 0), arrasto=0, brilha=False, cresce=-0.6),
     'coracao': dict(cel=[8], cor=(1.0, 0.35, 0.5), tam=0.16, vida=1.2, acel=(0, 0.5, 0), arrasto=1.0, brilha=True, cresce=0.0),
+    # Arena (21/12): pétalas de flor que a plateia joga (rosa, branca e amarela, cada uma de um tom) caindo devagar
+    'petala':  dict(cel=[9, 10], cor=('1.0', '0.5 + v.particle_random_3 * 0.5', '0.55 + v.particle_random_4 * 0.45'), tam=0.13, vida=4.5, acel=(0, -0.9, 0), arrasto=1.6, brilha=False, cresce=0.0),
 }
 
 
@@ -82,6 +84,12 @@ def atlas():
     d.ellipse((x0 + 7, y0 + 2, x0 + 14, y0 + 9), fill=B, outline=E)
     d.polygon([(x0 + 1.5, y0 + 7), (x0 + 13.5, y0 + 7), (x0 + 7.5, y0 + 14)], fill=B, outline=E)
     ret(8, 3, 5, 10, 3, B)
+    # 9 e 10: pétalas (oval torta com nervura)
+    x0, y0 = _cel(9)
+    d.ellipse((x0 + 3, y0 + 2, x0 + 12, y0 + 13), fill=B, outline=E)
+    d.line((x0 + 7, y0 + 4, x0 + 8, y0 + 11), fill=C)
+    x0, y0 = _cel(10)
+    d.polygon([(x0 + 2, y0 + 8), (x0 + 7, y0 + 2), (x0 + 14, y0 + 5), (x0 + 11, y0 + 12), (x0 + 5, y0 + 13)], fill=B, outline=E)
     return im
 
 

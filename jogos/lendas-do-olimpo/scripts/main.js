@@ -24,6 +24,7 @@ import { tocarAltarSubmundo } from './submundo.js';
 import { tocarAltarMar, prisaoDeAgua, ganchosPoseidon, poseidonOcupado, podeVirarPoseidon, KEY_VITORIAS_POSEIDON, VITORIAS_CONCHA } from './poseidon.js'; // Etapa 3: Templo de Poseidon, Ceto, Poseidon, Tridente e Prisão de Água
 import { abrirMissoes, marcarRaio, fatorFavor } from './missoes.js'; // Missões dos deuses no Altar do Olimpo e o Favor dos deuses
 import { tocarAltarCeu, saltoDoTrovao, ganchosZeus, zeusOcupado, KEY_VITORIAS_ZEUS, VITORIAS_AMBROSIA } from './zeus.js'; // Etapa 4: Zeus no End, Águia de Zeus, Zeus, Raio Mestre e Salto do Trovão
+import { tocarAltarArena } from './arena.js'; // Arena com ondas: o Coliseu, 20 ondas, chefões, plateia, armadilhas e placar
 
 // ------------------------------------------------------------------ utilidades
 const KEY_GRACA = 'olimpo:graca';
@@ -340,6 +341,7 @@ function usarReliquia(p, item) {
   if (mirado && mirado.typeId === 'olimpo:altar_submundo') { tocarAltarSubmundo(mirado, p); return; } // Altar do Submundo (explicação de Hades e menu)
   if (mirado && mirado.typeId === 'olimpo:altar_mar') { tocarAltarMar(mirado, p); return; } // Altar do Mar (explicação de Poseidon e menu)
   if (mirado && mirado.typeId === 'olimpo:altar_ceu') { tocarAltarCeu(mirado, p); return; } // Altar do Céu (explicação de Zeus e menu)
+  if (mirado && mirado.typeId === 'olimpo:altar_arena') { tocarAltarArena(mirado, p); return; } // Altar da Arena (pagar o ouro e lutar)
   const olhar = safe(() => p.getViewDirection().y) ?? 0;
   if (olhar > 0.75 && usarSupremo(p, g)) return; // olhando para o céu: poder supremo (armadura completa)
   if (olhar < -0.8) { explicar(p); return; }      // olhando para o chão: explicação da graça

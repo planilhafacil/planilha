@@ -2024,5 +2024,95 @@
    "armas/cura2"
   ],
   "chefe": false
+ },
+ "mob.olimpo.arena.torcida": {
+  "arquivos": [
+   "arena/torcida1",
+   "arena/torcida2",
+   "arena/torcida3"
+  ],
+  "chefe": true
+ },
+ "mob.olimpo.arena.murmurio": {
+  "arquivos": [
+   "arena/murmurio1",
+   "arena/murmurio2"
+  ],
+  "chefe": true
+ },
+ "mob.olimpo.arena.ooh": {
+  "arquivos": [
+   "arena/ooh1",
+   "arena/ooh2"
+  ],
+  "chefe": true
+ },
+ "mob.olimpo.arena.vaia": {
+  "arquivos": [
+   "arena/vaia1",
+   "arena/vaia2"
+  ],
+  "chefe": true
+ },
+ "mob.olimpo.arena.aplauso": {
+  "arquivos": [
+   "arena/aplauso1",
+   "arena/aplauso2"
+  ],
+  "chefe": true
+ },
+ "mob.olimpo.arena.coro": {
+  "arquivos": [
+   "arena/coro1",
+   "arena/coro2"
+  ],
+  "chefe": true
+ },
+ "mob.olimpo.arena.gongo": {
+  "arquivos": [
+   "arena/gongo1"
+  ],
+  "chefe": true
+ },
+ "mob.olimpo.arena.trombeta": {
+  "arquivos": [
+   "arena/trombeta1",
+   "arena/trombeta2"
+  ],
+  "chefe": true
+ },
+ "mob.olimpo.arena.grade": {
+  "arquivos": [
+   "arena/grade1",
+   "arena/grade2"
+  ],
+  "chefe": true
+ },
+ "mob.olimpo.arena.alcapao": {
+  "arquivos": [
+   "arena/alcapao1"
+  ],
+  "chefe": true
+ },
+ "mob.olimpo.arena.chiado": {
+  "arquivos": [
+   "arena/chiado1",
+   "arena/chiado2"
+  ],
+  "chefe": true
+ },
+ "mob.olimpo.arena.fogo": {
+  "arquivos": [
+   "arena/fogo1",
+   "arena/fogo2"
+  ],
+  "chefe": true
+ },
+ "mob.olimpo.arena.lancas": {
+  "arquivos": [
+   "arena/lancas1",
+   "arena/lancas2"
+  ],
+  "chefe": true
  }
 }

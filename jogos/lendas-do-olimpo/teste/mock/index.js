@@ -30,7 +30,7 @@ export function advance(n) { for (let i = 0; i < n; i++) { cur++; const due = ti
 // blocos: mundo plano, chão em y=64
 export const BLOCKS = new Map();
 export const BAUS = new Map();
-function bau(k) { if (!BAUS.has(k)) { const it = new Array(27).fill(undefined); BAUS.set(k, { itens: it, size: 27, getItem: (i) => it[i], setItem: (i, x) => { it[i] = x; }, clearAll: () => { it.fill(undefined); LOG.push(['bau_limpo', k]); }, get emptySlotsCount() { return it.filter((x) => !x).length; } }); } return BAUS.get(k); }
+function bau(k) { if (!BAUS.has(k)) { const it = new Array(27).fill(undefined); BAUS.set(k, { itens: it, size: 27, getItem: (i) => it[i], setItem: (i, x) => { it[i] = x; }, clearAll: () => { it.fill(undefined); LOG.push(['bau_limpo', k]); }, addItem: (x) => { const i = it.findIndex((y) => !y); if (i < 0) return x; it[i] = x; }, get emptySlotsCount() { return it.filter((x) => !x).length; } }); } return BAUS.get(k); }
 export const TOPO = { n: 0 };
 const bkey = (l) => `${Math.floor(l.x)},${Math.floor(l.y)},${Math.floor(l.z)}`;
 function block(dim, l) { const x = Math.floor(l.x), y = Math.floor(l.y), z = Math.floor(l.z); const id = BLOCKS.get(`${x},${y},${z}`) ?? (y <= 64 ? 'minecraft:grass_block' : 'minecraft:air');

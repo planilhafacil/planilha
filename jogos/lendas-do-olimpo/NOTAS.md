@@ -1151,7 +1151,8 @@ pra baixo?"; "Zeus no End?". Escolhas: "Mapa desenhado", "O mapa" (o travamento)
 - Ondas: o usuário pediu **20 ondas com 4 chefões** (ondas 5, 10, 15 e 20) e "cada onda fica mais difícil".
 - Extras (todos): **prêmio a cada onda**, **plateia que torce**, **recorde no placar**, **armadilhas na arena**.
 
-### Prévia da Arena (mandada em 21/12, esperando aprovação)
+### Prévia da Arena (mandada em 21/12) — APROVADA
+- Respostas: "Aprovado (Recomendado)", "Coroa e título (Recomendado)" (Coroa de Louros + título "Campeão da Arena" para quem vence a onda 20), plateia "Cerca de 32 (Recomendado)".
 - Imagens: `previa/Previa-Arena-Coliseu.png`, `previa/Previa-Arena-Como-Funciona.png`, `previa/Previa-Arena-20-Ondas.png`.
 - Código do Coliseu e das ondas: `scripts/arena.js` (ainda **não** ligado no `main.js`): `construirColiseu` (gerador, igual aos
   templos), elipse 16×11 de areia, pódio, arquibancada de mármore/arenito (anéis k), galeria, fachada com 3 andares de arcos e
@@ -1165,6 +1166,35 @@ pra baixo?"; "Zeus no End?". Escolhas: "Mapa desenhado", "O mapa" (o travamento)
   (tabela das ondas a partir de `ONDAS`; precisa do mock). Fotos saem em `viewer/fotos_arena/` (fora do git).
 - Proposta junto: Coroa de Louros (só quem vence a onda 20) + título "Campeão da Arena"; ~32 espectadores (entidade nova
   com toga, braços para cima, sons de torcida feitos por código); placar com os 5 melhores; perde se morrer ou sair da areia.
+
+### Arena com ondas — construída (21/12; testes `teste/test_arena.mjs` 102 ok) — ainda NÃO empacotada
+- Ligada no `main.js` (`import { tocarAltarArena } from './arena.js'` + relíquia mirando o `olimpo:altar_arena`).
+- **Onde aparece** (`procurarColiseu`, a cada 5 s, depois de 2 min de jogo; um por mundo, chave `olimpo:coliseu` =
+  `{x, y, z, est}` com y = piso da areia, `est` = `construindo`/`pronto`): perto de quem anda na superfície, a 48-62 blocos,
+  longe do spawn (96), Monte (170), Altar (90), covis (110) e Templo do Mar (120); desnível até 10, água até 12%, sem
+  construções. Constrói aos pouquinhos (`runJob` + área carregada `olimpo_coliseu`) e avisa (título, coordenadas,
+  trombeta e gongo). Se o jogo fechar no meio, termina quando alguém chega perto. Aparece no mini mapa (ícone `arena`,
+  anel laranja; seta `aseta`).
+- **Plateia**: 32 `olimpo:espectador` (6 roupas `olimpo:veste`, poses `olimpo:anima` 0 parado / 1 torce / 2 aplaude /
+  3 vaia) só com jogador a até 90 blocos (somem acima de 130). Letreiros (`olimpo:letreiro`, sem modelo): placar
+  (5 melhores, `olimpo:arena_recordes`) e altar (preço ou "Luta na arena!").
+- **Altar**: tela `MessageFormData` (preço, 20 ondas, recorde, ouro na mochila, Campeão Nx); paga 10 lingotes (criativo
+  de graça). Uma luta por vez; outros jogadores podem entrar na areia para ajudar.
+- **Luta** (`passoLuta` a cada 5 tiques): descanso/contagem → título da onda + gongo → grades das celas abrem → sai 1
+  monstro a cada 10 tiques, no máximo 8 vivos, celas se revezando; reforço (velocidade/força/resistência) e "Campeão"
+  (onda 19). Chefões (5 Minotauro, 10 Medusa, 15 Hidra, 20 Ciclope furioso com `olimpo:furia` desde o começo) sobem pelo
+  alçapão (16 passos) com a plateia gritando o nome (`coro`). Barra da arena (`olimpo:arena_marca`, boss bar): "Onda N de
+  20 — X monstros". Monstro que foge (fora da areia/celas) volta.
+- **Armadilhas** (`RITMO`): metade das 8 grades por vez; aviso com fumaça, chiado e "⚠ Cuidado!", depois fogo (onda 8+)
+  ou fogo/lanças alternando (13+; lança = estalagmite por 1,5 s), mais rápidas na 17+. Não machucam a plateia.
+- **Vencer a onda**: grades fecham, baú no meio (`BAU`, prêmios `PREMIOS_ARENA`: comum, bom, chefe1, ótimo, chefe2,
+  chefe3, raro, final), recorde (`olimpo:arena_recorde` no jogador) e placar, plateia torce e joga pétalas
+  (`olimpo:petala`). Onda 20 → Coroa de Louros (`olimpo:coroa_louros`, capacete) + título "Campeão da Arena"
+  (`olimpo:campeao_arena` = vezes), mensagem para todos, 6 fogos.
+- **Perder**: morrer, sair do jogo ou ficar fora da areia 3 s ("Volte para a areia!"). Plateia vaia; monstros somem.
+- Sons novos (`sons/arena/`, 25 arquivos feitos por código: torcida, murmúrio, óóóh, vaia, aplauso, coro, gongo,
+  trombeta, grade, alçapão, chiado, fogo, lanças). Conteúdo do pacote em `gen/arena_pacote.py` (espectador, marca,
+  letreiro, Coroa, Altar da Arena).
 
 ## Ideias de transportes gregos (mandadas pelo usuário em 21/12, para a etapa do Barco grego)
 - Carruagens e bigas (de guerra), carruagens divinas puxadas pelo animal de cada deus (cavalos de vento de Zeus,

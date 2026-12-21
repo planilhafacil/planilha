@@ -9,7 +9,8 @@
 // - Ícones: você (seta branca), monstros (vermelho), chefões (caveira roxa), outros jogadores (azul),
 //   montarias (branco), Monte do Olimpo (templo dourado, ou seta dourada na borda quando está longe),
 //   covil de chefão mais perto ainda não vencido (escudo vermelho, ou seta vermelha na borda), e os templos dos
-//   Três Grandes na dimensão de cada um: Mar (azul), Submundo (roxo, no Nether) e Céu (branco, no End).
+//   Três Grandes na dimensão de cada um: Mar (azul), Submundo (roxo, no Nether) e Céu (branco, no End),
+//   e o Coliseu da Arena com ondas (anel laranja).
 // - Redondo (21/12): aro dourado com N, S, L e O; embaixo a sua posição (X Y Z) e o sol ou a lua.
 // - Agache e use uma bússola para desligar ou ligar.
 // O desenho das letras e a tela ficam em gen/mini_mapa.py; o mapa vai como título escondido com a CHAVE.
@@ -42,7 +43,7 @@ export const letraIcone = (i, t) => String.fromCharCode(ICONE + i * NT + t);
 /** desenho do quadradinho: muda de um lugar para outro, mas é sempre o mesmo no mesmo lugar */
 export function desenhoDe(cx, cz) { return ((Math.imul(cx, 73856093) ^ Math.imul(cz, 19349663)) >>> 4) % NV; }
 const KEY_DESLIGADO = 'olimpo:mapa_desligado';
-const PRIORIDADE = { eu: 9, chefe: 6, jogador: 5, monstro: 4, montaria: 3, templo: 2, covil: 2, mar: 2, submundo: 2, ceu: 2, seta: 1, cseta: 1, mseta: 1, sseta: 1, useta: 1 };
+const PRIORIDADE = { eu: 9, chefe: 6, jogador: 5, monstro: 4, montaria: 3, templo: 2, covil: 2, mar: 2, submundo: 2, ceu: 2, arena: 2, seta: 1, cseta: 1, mseta: 1, sseta: 1, useta: 1, aseta: 1 };
 /** o mapa é redondo: só os quadradinhos dentro do círculo mostram o terreno */
 const RAIO2 = (MAPA.meio + 0.5) ** 2;
 export function noCirculo(c, r) { return (c - MAPA.meio) ** 2 + (r - MAPA.meio) ** 2 <= RAIO2; }
@@ -59,6 +60,7 @@ const TEMPLOS = [
   { chave: 'olimpo:templo_mar', dim: 'minecraft:overworld', icone: 'mar', seta: 'mseta', cor: '§b', nome: 'Mar' },
   { chave: 'olimpo:templo_submundo', dim: 'minecraft:nether', icone: 'submundo', seta: 'sseta', cor: '§d', nome: 'Submundo' },
   { chave: 'olimpo:templo_ceu', dim: 'minecraft:the_end', icone: 'ceu', seta: 'useta', cor: '§f', nome: 'Céu' },
+  { chave: 'olimpo:coliseu', dim: 'minecraft:overworld', icone: 'arena', seta: 'aseta', cor: '§6', nome: 'Arena' },
 ];
 const templos = { ate: -1, pos: /** @type {Record<string, {x:number,z:number}|undefined>} */ ({}) };
 function posTemplos(agora) {
