@@ -1211,6 +1211,17 @@ pra baixo?"; "Zeus no End?". Escolhas: "Mapa desenhado", "O mapa" (o travamento)
   Não quis: balista.
 - Outros transportes: "Só o barco agora (Recomendado)" — carruagens e voo ficam para depois.
 
+### Prévia da Mochila (mandada em 21/12, esperando aprovação)
+- Imagens: `previa/Previa-Mochila.png` (3 tamanhos nas costas, aberta no chão, abertas lado a lado, ícones e receitas),
+  `previa/Previa-Mochila-Como-Funciona.png` (tela de baú, guardar tudo, nas costas, só o dono, não perde ao morrer, melhorar).
+- Modelos e ícones: `gen/mochila_pacote.py` (`modelo_costas`, `modelo_chao`, `icone`).
+- Proposta nas imagens: Pequena = receita 6 couro + 2 barbante + 1 baú; Média = segurando 4 lingotes de ferro, tocar na
+  Pequena aberta; Grande = segurando 4 lingotes de ouro, tocar na Média aberta. Nas costas = segunda mão; para abrir das
+  costas: agachar e pular. Fecha sozinha ao se afastar ou usar de novo.
+- Ferramentas: `viewer/mochila/` (copiar `three.min.js` e `comum_modelos.js` do `viewer/`; `python3 dados_mochila.py
+  data_mochila.js`; `icones.js` = ícones do RP em base64; `node fotos.cjs costas lado chao abertas`; `node fotos_hud.cjs
+  tela guardar dono morte melhorar costas`; montagem final com PIL).
+
 ## Ideias novas do usuário (21/12) — "Acabou as ideias, pode fazer as perguntas": respostas no fim desta seção
 - Ordem combinada até agora: Mochila → Vilas gregas + Barco grego. Prévia da mochila ainda não começada.
 - "Mais uma graça do semideus Kratos e as Lâminas do Caos": Kratos/Lâminas do Caos são de God of War (outra empresa) —

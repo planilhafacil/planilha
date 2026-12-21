@@ -1,0 +1,86 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<style>
+html,body{margin:0;width:960px;height:720px;overflow:hidden;font-family:'DejaVu Sans',sans-serif}
+#fundo{position:absolute;inset:0;background-size:960px 720px}
+#escuro{position:absolute;inset:0;background:rgba(0,0,0,.55);display:none}
+/* tela de baú do jogo (desenhada aqui, só a ideia) */
+#bau{position:absolute;left:150px;top:34px;width:660px;background:#c6c6c6;border:3px solid #1e1e1e;box-shadow:inset 3px 3px 0 #fff,inset -3px -3px 0 #555;display:none;padding:10px 14px 16px}
+#bau .tit{font-size:21px;font-weight:bold;color:#3a3a3a;margin:2px 4px 8px}
+.grade{display:grid;grid-template-columns:repeat(9,68px);gap:3px;margin-left:4px}
+.s{width:68px;height:68px;background:#8b8b8b;border:2px solid;border-color:#373737 #fff #fff #373737;box-sizing:border-box;position:relative}
+.s img{position:absolute;left:8px;top:8px;width:48px;height:48px;image-rendering:pixelated}
+.s b{position:absolute;right:4px;bottom:1px;color:#fff;font-size:17px;text-shadow:2px 2px 0 #3f3f3f}
+.s.sel{outline:3px solid #fff}
+.sep{height:14px}
+/* barra de ação e títulos do jogo */
+#barra{position:absolute;left:0;right:0;bottom:118px;text-align:center;display:none}
+#barra span{background:rgba(0,0,0,.45);color:#fff;font-size:22px;padding:6px 14px;text-shadow:2px 2px 0 #3f3f3f}
+#titulo{position:absolute;left:0;right:0;top:250px;text-align:center;display:none;text-shadow:4px 4px 0 #3f3f3f}
+#titulo .a{font-size:60px;font-weight:bold}
+#titulo .b{font-size:26px;color:#fff;margin-top:8px}
+#dica{position:absolute;left:18px;top:16px;display:none;background:rgba(0,0,0,.6);color:#fff;font-size:21px;padding:8px 14px;border-radius:6px}
+#dica i{font-style:normal;color:#ffe680}
+.hotbar{position:absolute;left:50%;transform:translateX(-50%);bottom:16px;display:flex;gap:0;background:rgba(0,0,0,.35);border:3px solid #222}
+.hotbar .h{width:58px;height:58px;border:2px solid #666;box-sizing:border-box;position:relative}
+.hotbar .h img{position:absolute;left:7px;top:7px;width:40px;height:40px;image-rendering:pixelated}
+.hotbar .h.sel{border:3px solid #fff}
+.hotbar .h b{position:absolute;right:3px;bottom:0;color:#fff;font-size:15px;text-shadow:2px 2px 0 #3f3f3f}
+</style></head><body>
+<div id="fundo"></div><div id="escuro"></div>
+<div id="bau"></div>
+<div id="barra"><span></span></div>
+<div id="titulo"><div class="a"></div><div class="b"></div></div>
+<div id="dica"></div>
+<div class="hotbar" id="hb"></div>
+<script src="icones.js"></script>
+<script>
+const P = new URLSearchParams(location.search);
+const q = P.get('q') || 'tela';
+const $ = (s) => document.querySelector(s);
+function slot(item, n, sel) { return `<div class="s${sel ? ' sel' : ''}">${item ? `<img src="${ICON[item]}">` : ''}${n > 1 ? `<b>${n}</b>` : ''}</div>`; }
+function hotbar(itens, sel = 0) {
+  $('#hb').innerHTML = itens.map(([it, n], i) => `<div class="h${i === sel ? ' sel' : ''}">${it ? `<img src="${ICON[it]}">` : ''}${n > 1 ? `<b>${n}</b>` : ''}</div>`).join('');
+}
+const HB = [['mochila_grande', 1], ['olimpo_espada_bronze', 1], ['olimpo_lanca_bronze', 1], ['olimpo_ambrosia', 6], [null], [null], [null], [null], [null]];
+function barra(t, cor = '#fff') { $('#barra').style.display = 'block'; $('#barra span').innerHTML = t; $('#barra span').style.color = cor; }
+function titulo(a, b, cor = '#ffcc33') { $('#titulo').style.display = 'block'; $('#titulo .a').textContent = a; $('#titulo .a').style.color = cor; $('#titulo .b').textContent = b; }
+function dica(t) { $('#dica').style.display = 'block'; $('#dica').innerHTML = t; }
+if (q === 'tela') {
+  $('#fundo').style.backgroundImage = 'url(f_chao.png)'; $('#escuro').style.display = 'block';
+  const dentro = [['olimpo_adamante', 3], ['olimpo_bronze', 24], ['olimpo_escama_hidra', 5], ['olimpo_pena_harpia', 12], ['olimpo_chifre_minotauro', 1], ['olimpo_ouro_celestial', 8], ['olimpo_olho_ciclope', 1], ['olimpo_capacete_bronze', 1], ['olimpo_egide', 1],
+    ['olimpo_anel_vento', 1], ['olimpo_coroa_louros', 1], ['olimpo_ambrosia', 16], ['olimpo_bronze', 64], ['olimpo_pena_harpia', 30], null, null, null, null];
+  while (dentro.length < 27) dentro.push(null);
+  const inv = [];
+  for (let i = 0; i < 27; i++) inv.push(i === 2 ? ['olimpo_bronze', 9] : i === 5 ? ['olimpo_escama_hidra', 2] : null);
+  $('#bau').style.display = 'block';
+  $('#bau').innerHTML = '<div class="tit">Mochila Grande de Ana (27 espaços)</div><div class="grade">' + dentro.map((x) => x ? slot(x[0], x[1]) : slot()).join('') + '</div>'
+    + '<div class="sep"></div><div class="tit">Inventário</div><div class="grade">' + inv.map((x) => x ? slot(x[0], x[1]) : slot()).join('') + '</div>'
+    + '<div class="sep" style="height:8px"></div><div class="grade">' + HB.map((x, i) => slot(x[0], x[1], i === 0)).join('') + '</div>';
+  $('#hb').style.display = 'none';
+} else if (q === 'guardar') {
+  $('#fundo').style.backgroundImage = 'url(f_lado.png)';
+  dica('Agachado + usar a mochila: <i>guarda tudo de uma vez</i><br>(menos a barra de baixo)');
+  barra('Guardou 23 itens na Mochila Grande (26 de 27 espaços usados)', '#7dff7d'); hotbar(HB);
+} else if (q === 'dono') {
+  $('#fundo').style.backgroundImage = 'url(f_chao.png)';
+  dica('Bruno tocou na mochila da Ana');
+  barra('Esta mochila é de Ana. Só a dona pode abrir.', '#ff6b6b'); hotbar([['olimpo_espada_bronze', 1], [null], [null], [null], [null], [null], [null], [null], [null]]);
+} else if (q === 'morte') {
+  $('#fundo').style.backgroundImage = 'url(f_costas.png)';
+  titulo('Você voltou!', 'A Mochila Grande ficou com você, com os 26 itens dentro', '#ffffff');
+  dica('Ana morreu numa luta e voltou na cama');
+  hotbar(HB);
+} else if (q === 'melhorar') {
+  $('#fundo').style.backgroundImage = 'url(f_abertas.png)';
+  titulo('A mochila cresceu!', 'Mochila Média → Mochila Grande: 27 espaços (nada se perdeu)');
+  dica('Segurando <i>4 lingotes de ouro</i>, toque na mochila aberta');
+  $('#hb').style.display = 'none';
+} else if (q === 'costas') {
+  $('#fundo').style.backgroundImage = 'url(f_costas.png)';
+  dica('Na <i>segunda mão</i>, a mochila aparece nas costas.<br>Para abrir: <i>agache e pule</i>');
+  barra('Mochila nas costas: 14 de 27 espaços usados');
+  hotbar(HB, 1);
+}
+window.ready = true;
+</script></body></html>
