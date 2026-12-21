@@ -2,7 +2,7 @@
 import json, os, re, sys, uuid, shutil
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-import build_bp, build_bp_nether, build_bp_submundo, build_bp_cronos, build_bp_montarias, build_bp_mar, build_bp_ceu, build_rp_entities, icons, luz_grega, arte_submundo, arte_cronos, arte_asas, blocos_gregos, mini_mapa, arte_deuses, arte_mar, arte_ceu, build_bp_armas_deuses, arte_armas_deuses, arena_pacote, mochila_pacote
+import build_bp, build_bp_nether, build_bp_submundo, build_bp_cronos, build_bp_montarias, build_bp_mar, build_bp_ceu, build_rp_entities, icons, luz_grega, arte_submundo, arte_cronos, arte_asas, blocos_gregos, mini_mapa, arte_deuses, arte_mar, arte_ceu, build_bp_armas_deuses, arte_armas_deuses, arena_pacote, mochila_pacote, armas_arena_pacote
 
 ROOT = os.path.dirname(HERE)
 OUT = os.path.join(ROOT, 'addon')
@@ -213,7 +213,7 @@ def rp_extras(item_ids):
     lines.append('tile.olimpo:altar_ceu.name=Altar do Céu')
     lines.append('tile.olimpo:altar_arena.name=Altar da Arena')
     for k, n in arena_pacote.NOMES.items(): lines.append(f'entity.olimpo:{k}.name={n}')
-    for k, n in mochila_pacote.NOMES.items(): lines.append(f'entity.olimpo:{k}.name={n}')
+    for k, n in {**mochila_pacote.NOMES, **armas_arena_pacote.NOMES}.items(): lines.append(f'entity.olimpo:{k}.name={n}')
     lines.append('item.elytra.name=Asas de Pégaso')
     lines.append('pack.name=Lendas do Olimpo')
     os.makedirs(f'{RP}/texts', exist_ok=True)
@@ -238,6 +238,7 @@ def build():
     build_bp_armas_deuses.build(BP)   # armas dos 5 deuses do sorteio (itens) e a lança e a flecha que voam
     arena_pacote.build_bp(BP, write)   # Arena com ondas: espectador, marca da onda, letreiro, Coroa de Louros e o Altar da Arena
     mochila_pacote.build_bp(BP, write)   # Mochila: 3 tamanhos, a mochila aberta no chão, o cadeado e a receita
+    armas_arena_pacote.build_bp(BP, write)   # Armas da Arena (10 x 4 níveis), o que voa, Sandálias Aladas e a receita
     spawn_rules()
     build_rp_entities.build(RP)
     ids = icons.icons(f'{RP}/textures/items')
@@ -250,6 +251,8 @@ def build():
     arena_pacote.build_rp(RP, write)   # plateia (6 roupas), marca, letreiro, coroa vestida e texturas do altar
     ids += mochila_pacote.icones(f'{RP}/textures/items')
     mochila_pacote.build_rp(RP, write)   # mochila nas costas e na mão (attachables) e aberta no chão
+    ids += armas_arena_pacote.icones(f'{RP}/textures/items')
+    armas_arena_pacote.build_rp(RP, write)   # armas da Arena na mão e voando, sandálias vestidas (asas que batem)
     ids += arte_deuses.recursos(RP, write)  # armaduras dos deuses: modelos, texturas, attachables e ícones
     for k, v in arte_deuses.itens(build_bp.armor).items(): write(f'{BP}/items/{k}.json', v)
     import attach_armas  # armas e relíquias em 3D na mão do jogador (attachables, como o tridente e o escudo do jogo)

@@ -897,6 +897,67 @@ def armas_deuses():
     reg(m, 'cura', *[eco(0.6 * sinos(ns, 0.08, 1.0, 170 + i), 0.4, 1.4) for i, ns in enumerate(([1047, 1319, 1568, 2093], [1175, 1480, 1760, 2349]))])
 
 
+def armas_arena():
+    """Sons das Armas da Arena e das Sandálias Aladas."""
+    from realista import (ressoa, pulso, modos_lamina, modos_bronze, modos_madeira, baque_corpo, vulto, rangido_couro, atrito, comprime, espaco, apara,
+                          chocalho_metal, impacto_chao, pisada, graos)
+    m = 'armas'
+    reg = lambda mob, ev, *xs: SONS.__setitem__((mob, ev), [apara(x) for x in xs])
+    un = lambda x: x / (np.abs(x).max() + 1e-9)
+
+    # espada espartana: a investida (pés empurrando a terra + lâmina e pano passando) e o corte
+    reg(m, 'bote', *[espaco(comprime(junta((0, 0.55 * un(pisada(200 + s, 1.0))), (0.02, vulto(0.42, 220, 2100, 700, 202 + s, pico=0.4, apito=0.3)),
+                                            (0.1, 0.4 * un(vulto(0.4, 120, 520, 220, 204 + s, pico=0.4, tremor=0.8))), (0.16, 0.45 * un(pisada(206 + s, 0.9)))), 1.8), 0.1, 200 + s) for s in (1, 2)])
+    def corte(s):
+        lam = ressoa(pulso(0.0014, s, 700, 12000), modos_lamina(620, s + 1, queda=0.22), 0.45)
+        x = junta((0, 0.55 * un(lam)), (0, un(baque_corpo(s + 2, 108, 0.85))), (0, 0.35 * un(vulto(0.18, 700, 2600, 1100, s + 3, pico=0.2, apito=0.3))))
+        return espaco(comprime(x, 2.0), 0.1, s)
+    reg(m, 'corte', *[corte(210 + s) for s in (1, 2, 3)])
+    # escudo espartano: passos pesados correndo e o "BÓÓNG" do bronze batendo no monstro
+    def passos(s):
+        x = junta(*[(i * 0.12, (0.7 + 0.1 * i) * un(pisada(s + i, 1.25))) for i in range(5)], (0, 0.3 * un(rangido_couro(0.5, s + 9))), (0.05, 0.2 * un(chocalho_metal(0.5, 8, s + 10, 1200, 3800))))
+        return espaco(comprime(x, 1.8), 0.1, s)
+    reg(m, 'carga', *[passos(220 + 20 * s) for s in (1, 2)])
+    def pancada_escudo(s):
+        bro = ressoa(pulso(0.0022, s, 150, 7000), modos_bronze(205, s + 1, queda=0.75), 1.3)
+        x = junta((0, 0.8 * un(bro)), (0, un(baque_corpo(s + 2, 78, 1.5))), (0, 0.4 * un(pulso(0.002, s + 3, 300, 6000))))
+        return espaco(comprime(x, 2.4), 0.16, s)
+    reg(m, 'escudada', *[pancada_escudo(260 + 7 * s) for s in (1, 2)])
+    # clava: madeira com pregos esmagando o chão, terra e pedra voltando
+    reg(m, 'clava', *[espaco(comprime(junta((0, un(impacto_chao(280 + s, 1.25))), (0, 0.45 * un(ressoa(pulso(0.004, 282 + s, 60, 4000), modos_madeira(120, 284 + s), 0.35))),
+                                            (0.004, 0.2 * un(chocalho_metal(0.2, 6, 286 + s, 1800, 5200)))), 2.2), 0.14, 280 + s) for s in (1, 2)])
+    # tridente: o puxão (haste rangendo e os pés arrastando)
+    reg(m, 'puxao', *[espaco(comprime(junta((0, 0.6 * un(ressoa(pulso(0.0015, 290 + s, 500), modos_bronze(520, 291 + s, queda=0.35), 0.7))),
+                                            (0.02, un(atrito(0.55, 292 + s, 2200, ((0, 0), (0.15, 1), (0.7, 0.8), (1, 0)), 250, 3600))),
+                                            (0.02, 0.5 * un(rangido_couro(0.5, 294 + s, f=(30, 60, 42)))), (0.1, 0.4 * un(vulto(0.4, 160, 700, 260, 296 + s, pico=0.5, tremor=0.5)))), 2.0), 0.1, 290 + s) for s in (1, 2)])
+    # rede: abre no ar (corda e pesos girando), cai em cima (pesos batendo) e arrebenta/solta
+    reg(m, 'rede', *[espaco(comprime(junta((0, vulto(0.6, 180, 900, 420, 300 + s, pico=0.45, tremor=0.9)), (0.05, 0.4 * un(atrito(0.45, 302 + s, 900, lo=500, hi=3000))),
+                                           (0.12, 0.25 * un(chocalho_metal(0.4, 9, 304 + s, 1500, 4200)))), 1.7), 0.1, 300 + s) for s in (1, 2)])
+    reg(m, 'rede_prende', *[espaco(comprime(junta((0, un(baque_corpo(310 + s, 120, 0.8))), (0.01, 0.6 * un(chocalho_metal(0.3, 14, 312 + s, 1200, 4000))),
+                                                  (0.05, 0.7 * un(rangido_couro(0.45, 314 + s, f=(40, 85, 55))))), 1.9), 0.1, 310 + s) for s in (1, 2)])
+    reg(m, 'rede_solta', *[espaco(comprime(junta((0, un(atrito(0.22, 320 + s, 1600, ((0, 1), (0.3, 0.7), (1, 0)), 400, 5000))), (0.05, 0.6 * un(pulso(0.006, 322 + s, 200, 3000))),
+                                                 (0.1, 0.35 * un(chocalho_metal(0.35, 10, 324 + s, 1300, 3800)))), 1.6), 0.1, 320 + s) for s in (1, 2)])
+    # dardos: saída seca e a batidinha
+    reg(m, 'dardo', *[espaco(junta(*[(0.03 * i, vulto(0.24, 700 + 80 * i, 3400, 1500, 330 + s + 7 * i, pico=0.2, apito=0.4)) for i in range(3)]), 0.08, 330 + s) for s in (1, 2)])
+    reg(m, 'dardo_acerto', *[espaco(comprime(junta((0, un(baque_corpo(340 + s, 150, 0.6))), (0, 0.6 * un(ressoa(pulso(0.0012, 342 + s, 700), modos_lamina(1500, 344 + s, queda=0.12), 0.25)))), 2.0), 0.08, 340 + s)
+                             for s in (1, 2)])
+    # machadinha: o "vup-vup-vup" girando e o ricochete ("tchim")
+    def rodando(s):
+        partes = [(i * 0.14, (1 - 0.1 * i) * vulto(0.17, 260, 1300, 420, s + i, pico=0.5, apito=0.15)) for i in range(5)]
+        return espaco(comprime(junta(*partes), 1.6), 0.08, s)
+    reg(m, 'machadinha', *[rodando(350 + 10 * s) for s in (1, 2)])
+    def ricochete(s):
+        lam = ressoa(pulso(0.0011, s, 900, 14000), modos_lamina(980, s + 1, queda=0.6), 0.9)
+        x = junta((0, un(lam)), (0, 0.8 * un(baque_corpo(s + 2, 115, 0.8))), (0.02, 0.4 * un(vulto(0.3, 1800, 900, 500, s + 3, pico=0.2, apito=0.5))))
+        return espaco(comprime(x, 2.0), 0.14, s)
+    reg(m, 'ricochete', *[ricochete(370 + 6 * s) for s in (1, 2)])
+    # sandálias: uma batida das asinhas (penas empurrando o ar) e o pulo no ar
+    asinha = lambda s, f=1.0: junta((0, vulto(0.2, 200 * f, 900 * f, 350 * f, 380 + s, pico=0.35, tremor=0.9)), (0.01, 0.25 * un(atrito(0.12, 382 + s, 1500, lo=1500, hi=6000))))
+    reg(m, 'asinha', *[asinha(s, 1 + 0.08 * s) for s in (1, 2, 3)])
+    reg(m, 'pulo_asas', *[espaco(comprime(junta((0, asinha(10 + s, 0.8)), (0.11, 0.9 * asinha(12 + s, 1.05)), (0.2, 0.6 * asinha(14 + s, 1.25)), (0, 0.5 * un(vulto(0.35, 200, 1100, 500, 390 + s, pico=0.3)))), 1.6), 0.08, 390 + s)
+                          for s in (1, 2)])
+
+
 # ------------------------------------------------------------------ Arena com ondas (Coliseu): plateia, gongo, trombeta, grades e armadilhas
 def multidao(dur, n_vozes, seed, vogais=('a', 'e', 'o'), f_lo=110, f_hi=330, sobe=1.15, murmurio=0.25, palmas=0):
     """Muita gente gritando junto: vozes soltas (cada uma com sua altura) + murmúrio + palmas."""
@@ -969,7 +1030,7 @@ def arena():
 TODOS = [hoplita, centauro, aracne, automato, sombra, harpia, feiticeira, tritao, filhote_hidra, minotauro, medusa, hidra, ciclope,
          furia, alma_penada, guerreiro_tartaro, salamandra, satiro, satiro_bruto, satiro_morto, javali, javali_morto,
          cerbero, cerberinho, cerbero_amigo, hades, cronos, pegaso, grifo, hipocampo, ceto, filhote_ceto, ceto_montaria, poseidon,
-         aguia, filhote_aguia, aguia_montaria, zeus, combate, armas_deuses, arena]
+         aguia, filhote_aguia, aguia_montaria, zeus, combate, armas_deuses, armas_arena, arena]
 CHEFES = {'minotauro', 'medusa', 'hidra', 'ciclope', 'alma_penada', 'cerbero', 'hades', 'cronos', 'ceto', 'poseidon', 'aguia', 'zeus', 'arena'}
 
 if __name__ == '__main__':

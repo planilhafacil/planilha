@@ -15,6 +15,7 @@ import { MessageFormData } from '@minecraft/server-ui';
 import { titulo } from './tela.js';
 import { RAROS } from './missoes.js';
 import { sitio, REGRAS } from './covis_jogo.js';
+import { criarArma, sortearArma, nomeArma } from './armas_arena.js';
 
 function safe(fn) { try { return fn(); } catch (e) { return undefined; } }
 
@@ -629,12 +630,13 @@ function limparBau(dim, c) {
 export const PREMIOS_ARENA = {
   comum: [['minecraft:bread', 3, 5, 'pão'], ['minecraft:arrow', 8, 12, 'flechas'], ['minecraft:iron_ingot', 2, 4, 'ferro']],
   bom: [['minecraft:diamond', 1, 1, 'diamante'], ['minecraft:gold_ingot', 3, 5, 'ouro'], ['cura', 1, 1, 'poção de cura'], ['minecraft:cooked_beef', 3, 5, 'carne']],
-  chefe1: [['olimpo:adamante', 1, 1, 'Adamante'], ['minecraft:gold_ingot', 8, 8, 'ouro']],
+  // cada chefão dá também uma Arma da Arena sorteada entre as 10 (pode repetir); o nível é o da onda
+  chefe1: [['arma', 0, 0, 'bronze'], ['olimpo:adamante', 1, 1, 'Adamante'], ['minecraft:gold_ingot', 8, 8, 'ouro']],
   otimo: [['minecraft:diamond', 2, 3, 'diamantes'], ['minecraft:emerald', 3, 6, 'esmeraldas'], ['livro', 1, 1, 'livro encantado']],
-  chefe2: [['olimpo:adamante', 2, 2, 'Adamantes'], ['minecraft:diamond', 2, 2, 'diamantes']],
-  chefe3: [['olimpo:adamante', 2, 2, 'Adamantes'], ['raro', 1, 1, 'prêmio raro']],
+  chefe2: [['arma', 1, 1, 'ferro'], ['olimpo:adamante', 2, 2, 'Adamantes'], ['minecraft:diamond', 2, 2, 'diamantes']],
+  chefe3: [['arma', 2, 2, 'campea'], ['olimpo:adamante', 2, 2, 'Adamantes'], ['raro', 1, 1, 'prêmio raro']],
   raro: [['minecraft:diamond', 3, 4, 'diamantes'], ['minecraft:golden_apple', 1, 1, 'maçã dourada'], ['minecraft:netherite_scrap', 1, 2, 'netherite']],
-  final: [['olimpo:adamante', 5, 5, 'Adamantes'], ['raro', 1, 1, 'prêmio raro']],
+  final: [['arma', 3, 3, 'lendaria'], ['olimpo:adamante', 5, 5, 'Adamantes'], ['raro', 1, 1, 'prêmio raro']],
 };
 const LIVROS = [['sharpness', 3], ['protection', 3], ['unbreaking', 3], ['power', 3], ['feather_falling', 3], ['efficiency', 3]];
 function pocaoCura() {
@@ -652,7 +654,8 @@ export function sortearPremio(nivel) {
   const out = [];
   for (const [id, a, b, nome] of PREMIOS_ARENA[nivel] ?? []) {
     const n = sorteio(a, b);
-    if (id === 'cura') out.push({ it: pocaoCura(), nome });
+    if (id === 'arma') { const a = sortearArma(); out.push({ it: criarArma(a, nome), nome: nomeArma(a, nome) }); }
+    else if (id === 'cura') out.push({ it: pocaoCura(), nome });
     else if (id === 'livro') out.push({ it: livroEncantado(), nome });
     else if (id === 'raro') { const [rid, rnome] = RAROS[Math.floor(Math.random() * RAROS.length)]; out.push({ it: new ItemStack(rid, 1), nome: rnome }); }
     else out.push({ it: new ItemStack(id, n), nome: n > 1 && !/s$/.test(nome) && /^(pão|ouro|ferro|carne|netherite)$/.test(nome) ? `${n} de ${nome}` : `${n} ${nome}` });
@@ -742,6 +745,7 @@ export function tocarAltarArena(block, p) {
   const ouro = contarOuro(p), rec = recordeDe(p), camp = campeaoDe(p);
   let corpo = `Pague §e${PRECO_ARENA} lingotes de ouro§r e enfrente §e20 ondas§r de monstros, cada uma mais difícil.\n` +
     'Chefões nas ondas §c5, 10, 15 e 20§r. Cada onda vencida solta um baú com prêmios.\n' +
+    '§6O baú de cada chefão tem uma arma da Arena§r, sorteada: Bronze, Ferro, Campeã e Lendária!\n' +
     '§7Se você cair ou sair da areia, a luta acaba (o ouro não volta).§r\n\n' +
     `Seu recorde: §e${rec ? 'onda ' + rec : 'nenhum ainda'}§r  ·  Ouro na mochila: §e${ouro}§r`;
   if (camp) corpo += `\n§6Campeão da Arena (${camp}x)`;
@@ -886,6 +890,7 @@ function subirChefe(o) {
   const b = safe(() => dim.spawnEntity(o.chefe, { x: c.x + 0.5, y: c.y - 3, z: c.z + 0.5 }));
   if (!b) { L.total = Math.max(0, L.total - 1); alcapao(dim, c, false); return; }
   safe(() => b.addTag(TAG_ARENA));
+  safe(() => b.triggerEvent('olimpo:da_arena'));   // na Arena o chefão não deixa a arma lendária dele (o prêmio é a Arma da Arena)
   if (o.furioso) {
     safe(() => b.setDynamicProperty('olimpo:furia', true));
     eff(b, 'strength', 20 * MIN, 1);

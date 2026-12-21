@@ -67,5 +67,10 @@ for mob in ('guerreiro_tartaro', 'satiro_bruto', 'sombra_guerreiro', 'hoplita', 
     gid = list(ce['geometry'].values())[0]
     geo = next(g for g in (json.load(open(f)) for f in glob.glob(f'{RP}/models/entity/*.geo.json')) if g['minecraft:geometry'][0]['description']['identifier'] == gid)
     D['modelos'][mob] = {'geo': geo, 'tex': b64(tx)}
+import anims_jogador
+D['anims'].update(anims_jogador.animacoes()['animations'])
+for k in P.VOA:
+    for n in ('bronze', 'campea', 'lendaria'):
+        geo, img = P.voando(k, n).build(); D['modelos'][f'voa_{k}_{n}'] = {'geo': geo, 'tex': b64(img)}
 open(sys.argv[1], 'w').write('window.DATA=' + json.dumps(D) + ';')
 print('itens', len(D['itens']), 'anims', len(D['anims']))

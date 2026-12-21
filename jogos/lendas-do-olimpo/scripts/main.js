@@ -13,6 +13,8 @@ import { ganchos } from './submundo.js'; // Templo do Submundo, Cérbero (guardi
 import './montarias.js'; // Pégaso, Grifo, Hipocampo e as Asas de Pégaso
 import './covis_jogo.js'; // covis dos chefões espalhados pelo mundo (labirinto, jardim, pântano e forja)
 import './armas_deuses.js'; // armas dos 5 deuses do sorteio (Espada de Ares, Lança de Atena, Caduceu de Hermes, Arco de Ártemis, Lira de Apolo)
+import './armas_arena.js'; // Armas da Arena: 10 armas x 4 níveis, ganhas no baú das ondas dos chefões
+import './sandalias.js'; // Sandálias Aladas: mais rápido, pulo duplo, sem dano de queda e voo curto
 import { acao, reacao, manter, ultima, ocupado as movOcupado, quandoLivre, QUADROS } from './movchefes.js'; // movimentos dos chefões dos covis (Parte 4 do realismo)
 import { chefeEmAtaque, definirChefeOcupado } from './combate.js'; // combate novo: esquiva, combo, defesa perfeita, golpes fortes dos monstros
 import { titulo } from './tela.js'; // títulos
@@ -442,6 +444,8 @@ const FOGO = new Set([EntityDamageCause.fire, EntityDamageCause.fireTick, Entity
 
 /** @param {import('@minecraft/server').Entity} p */
 function temEgide(p) { const o = equip(p, EquipmentSlot.Offhand); return !!o && o.typeId === 'olimpo:egide'; }
+/** Escudo Espartano (Arena) na segunda mão: tira 25% do dano, como a Égide. */
+function temEscudoArena(p) { const o = equip(p, EquipmentSlot.Offhand); return !!o && o.typeId.startsWith('olimpo:arena_escudo_'); }
 /** @param {import('@minecraft/server').Entity} p */
 function armaduraEscamas(p) {
   const pecas = [EquipmentSlot.Head, EquipmentSlot.Chest, EquipmentSlot.Legs, EquipmentSlot.Feet].map((s) => equip(p, s)?.typeId);
@@ -460,7 +464,7 @@ world.beforeEvents.entityHurt.subscribe((ev) => {
     if (g === 'zeus' && (cause === EntityDamageCause.lightning || (FOGO.has(cause) && system.currentTick < s.fogoSeguroAte))) { ev.cancel = true; return; }
     if (g === 'atena') ev.damage *= 0.8;
     if (g === 'hermes' && cause === EntityDamageCause.fall) ev.damage *= 0.5;
-    if (temEgide(e)) ev.damage *= 0.75;
+    if (temEgide(e) || temEscudoArena(e)) ev.damage *= 0.75;
     if (atk && safe(() => atk.typeId) === 'olimpo:hidra') {
       const c = Number(safe(() => atk.getProperty('olimpo:cabecas')) ?? 3);
       ev.damage *= 1 + 0.15 * (c - 3);
@@ -482,7 +486,7 @@ world.beforeEvents.effectAdd.subscribe((ev) => {
 world.afterEvents.entityHurt.subscribe((ev) => {
   const e = ev.hurtEntity;
   const id = safe(() => e.typeId);
-  if (id === PLAYER && temEgide(e)) gastarEgide(/** @type {any} */ (e));
+  if (id === PLAYER && (temEgide(e) || temEscudoArena(e))) gastarEgide(/** @type {any} */ (e));
   if (id === 'olimpo:hidra') hidraFerida(e, ev.damageSource);
 });
 

@@ -74,7 +74,9 @@ function aplicar(bones, lista, Q, V, C) {
       const bn = bn0.toLowerCase();
       for (const [k, alvo] of [['rotation', rot], ['position', pos]]) {
         let c = ch[k]; if (c === undefined) continue;
-        if (!Array.isArray(c) && typeof c === 'object') { const ks = Object.keys(c).map(Number).sort((x, y) => x - y); let kk = ks[0]; for (const x of ks) if (t >= x) kk = x; c = c[String(kk)] || c[kk.toFixed(1)] || Object.values(c)[0]; if (!Array.isArray(c)) c = c.post || c.pre; }
+        if (!Array.isArray(c) && typeof c === 'object') { const ks = Object.keys(c).sort((x, y) => x - y); const val = (k) => { const v = c[k]; return Array.isArray(v) ? v : (v.post || v.pre); };
+          let i0 = 0; ks.forEach((k, i) => { if (t >= +k - 1e-6) i0 = i; }); const i1 = Math.min(ks.length - 1, i0 + 1), t0 = +ks[i0], t1 = +ks[i1], f = i1 === i0 || t <= t0 ? 0 : (t - t0) / (t1 - t0);
+          const A0 = val(ks[i0]), A1 = val(ks[i1]); c = [0, 1, 2].map((i) => f ? molang(A0[i], Q, V, C, 0) * (1 - f) + molang(A1[i], Q, V, C, 0) * f : A0[i]); }
         if (!Array.isArray(c)) c = [c, c, c];
         const at = alvo[bn] || [0, 0, 0];
         alvo[bn] = at.map((v, i) => v + molang(c[i], Q, V, C, v));
@@ -176,7 +178,7 @@ function animsItem(it, fp) {
 // estado: t (tempo), atk (0..1 do golpe, -1 sem golpe), anda (passo)
 function posar(fp, t, atk, anda) {
   const Q = zero({ life_time: t, target_x_rotation: 0, target_y_rotation: 0, is_on_ground: 1, is_alive: 1, is_sneaking: SNEAK,
-    get_default_bone_pivot: (b, i) => (J.bones[b.toLowerCase()] ? J.bones[b.toLowerCase()].userData.b.pivot[i] : 0), get_equipped_item_name: () => '' });
+    get_default_bone_pivot: (b, i) => (J.bones[b.toLowerCase()] ? J.bones[b.toLowerCase()].userData.b.pivot[i] : 0), get_equipped_item_name: () => '', cooldown_time_remaining: () => 0 });
   const V = zero({ attack_time: Math.max(0, atk), is_holding_right: itens.main_hand ? 1 : 0, is_holding_left: 0, player_arm_height: 1, bob_animation: 1,
     hand_bob: anda ? 0.1 : 0, short_arm_offset_right: 0, short_arm_offset_left: 0, tcos0: anda ? Math.cos(t * 360 * 1.6) * 30 : 0 });
   V.first_person_item_rotation_factor = Math.sin((1 - V.attack_time) * Math.PI);
@@ -186,7 +188,9 @@ function posar(fp, t, atk, anda) {
   if (fp) L = ['animation.player.first_person.base_pose', 'animation.player.first_person.breathing_bob', 'animation.player.first_person.swap_item',
     atk > 0 ? 'animation.player.first_person.attack_rotation' : null, 'animation.player.first_person.empty_hand', anda ? 'animation.player.first_person.walk' : null];
   else L = ['animation.player.move.arms', 'animation.player.holding', 'animation.player.bob', atk > 0 ? 'animation.player.attack.rotations' : null];
-  aplicar(J.bones, L.filter(Boolean).map((n) => [an(n), t]), Q, V, C);
+  if (fp) V.is_first_person = 1;
+  const LL = L.filter(Boolean).map((n) => [an(n), t]); if (MOV) { const nm = 'animation.olimpo.jogador.' + MOV[0] + (fp ? '_fp' : ''); LL.push([an(nm), MOV[1]]); }
+  aplicar(J.bones, LL, Q, V, C);
   if (!fp && anda) { J.bones.rightleg.rotation.x = -Math.cos(t * 360 * 1.6 * D2R) * 0.6; J.bones.leftleg.rotation.x = Math.cos(t * 360 * 1.6 * D2R) * 0.6; }
   for (const it of Object.values(itens)) {
     const L2 = (window.OV && window.OV[it.item]) ? [[{ bones: { arma: window.OV[it.item], mao: window.OV[it.item], costas: { scale: 0 } } }, 0]] : animsItem(it, fp);
@@ -202,7 +206,8 @@ function vestir(liga, asa) {   // sandálias: os ossos das pernas do item entram
   for (const b of ['rightleg', 'leftleg']) { const g = md.bones[b]; g.position.set(0, 0, 0); g.traverse((o) => { if (o.isMesh) o.userData.item = 'sandalias'; }); J.bones[b].add(g); ROUPA.g.push(g); }
   for (const [n, s] of [['asa_e', 1], ['asa_d', -1]]) { const b = md.bones[n].userData.base; md.bones[n].rotation.set(-(b[0] + (asa ? asa[1] || 0 : 0)) * D2R, -(b[1] + s * (asa ? asa[0] : 0)) * D2R, 0, 'ZYX'); }
 }
-function quadro(o) { vestir(o.sandalias, o.asa); SNEAK = o.sneak ? 1 : 0;
+let MOV = null;
+function quadro(o) { MOV = o.mov; vestir(o.sandalias, o.asa); SNEAK = o.sneak ? 1 : 0;
   posar(o.fp, o.t || 0, o.atk === undefined ? -1 : o.atk, o.anda);
   J.root.rotation.order = 'YXZ'; J.root.rotation.set(G2(o.jrx), o.fp ? Math.PI : G2(o.jry), 0); J.root.position.set(...(o.j || [0, 0, 0]));
   for (const [b, r] of Object.entries(o.pose || {})) { const g = J.bones[b]; if (g) { g.rotation.set(-r[0] * D2R, -r[1] * D2R, r[2] * D2R, 'ZYX'); } }

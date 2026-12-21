@@ -81,6 +81,11 @@ def revanche(mid):
     return {'groups': {'olimpo:revanche': {'minecraft:loot': {'table': f'loot_tables/entities/olimpo/{mid}_revanche.json'}}},
             'events': {'olimpo:revanche': {'add': {'component_groups': ['olimpo:revanche']}}}}
 
+def da_arena(mid):
+    """Grupo e evento 'olimpo:da_arena': o chefão da Arena não deixa a arma lendária dele (ela só cai nos covis e templos)."""
+    return {'groups': {'olimpo:da_arena': {'minecraft:loot': {'table': f'loot_tables/entities/olimpo/{mid}_arena.json'}}},
+            'events': {'olimpo:da_arena': {'add': {'component_groups': ['olimpo:da_arena']}}}}
+
 def loot_for(mid, comps):
     comps['minecraft:loot'] = {'table': f'loot_tables/entities/olimpo/{mid}.json'}
     return comps
@@ -161,15 +166,15 @@ def entities():
 
     # -------- chefões --------
     c = boss(nome='Minotauro', c=hostile(walker(base(220, 0.28, 1.4, 3.0, ['minotauro', 'olimpo_chefe', 'monster'], '120')), 12, 3, 1.15))
-    E['minotauro'] = entity('minotauro', loot_for('minotauro', c), spawnable=True)
+    E['minotauro'] = entity('minotauro', loot_for('minotauro', c), **da_arena('minotauro'))
     c = boss(nome='Medusa', c=hostile(walker(base(180, 0.24, 1.2, 2.5, ['medusa', 'olimpo_chefe', 'monster'], '120')), 9))
-    E['medusa'] = entity('medusa', loot_for('medusa', c))
+    E['medusa'] = entity('medusa', loot_for('medusa', c), **da_arena('medusa'))
     c = boss(nome='Hidra de Lerna', c=hostile(walker(base(260, 0.22, 2.6, 3.0, ['hidra', 'olimpo_chefe', 'monster'], '150')), 10))
     props = {'olimpo:cabecas': {'type': 'int', 'range': [3, 5], 'default': 3, 'client_sync': True}}
-    E['hidra'] = entity('hidra', loot_for('hidra', c), props=props)
+    E['hidra'] = entity('hidra', loot_for('hidra', c), props=props, **da_arena('hidra'))
     c = boss(nome='Ciclope', c=ranged(walker(base(240, 0.22, 2.0, 4.0, ['ciclope', 'olimpo_chefe', 'monster'], '150')), 'olimpo:pedra', (2.5, 4.0), 22))
     c['minecraft:behavior.nearest_attackable_target'] = {'priority': 2, 'must_see': False, 'reselect_targets': True, 'within_radius': 40, 'entity_types': [{'filters': {'test': 'is_family', 'subject': 'other', 'value': 'player'}, 'max_dist': 48}]}
-    E['ciclope'] = entity('ciclope', loot_for('ciclope', c), props={'olimpo:pedra_na_mao': {'type': 'bool', 'default': False, 'client_sync': True}})
+    E['ciclope'] = entity('ciclope', loot_for('ciclope', c), props={'olimpo:pedra_na_mao': {'type': 'bool', 'default': False, 'client_sync': True}}, **da_arena('ciclope'))
     # pedaço de monstro que voa quando ele morre (física): não apanha, não ataca, some sozinho
     E['pedaco'] = {'format_version': FV_ENT, 'minecraft:entity': {
         'description': {'identifier': 'olimpo:pedaco', 'is_spawnable': False, 'is_summonable': True, 'is_experimental': False,
@@ -246,6 +251,7 @@ def loots():
     L['hidra'] = [pool([item('olimpo:escama_hidra', 3, 6)]), pool([item('minecraft:slime_ball', 3, 8)]),
                   pool([named_bow('§6Arco da Hidra', ['§7Lendário', '§2Flechas envenenadas'], [('power', 4), ('unbreaking', 3)])], LEG)]
     L['ciclope'] = [pool([item('olimpo:olho_ciclope')]), pool([item('minecraft:iron_ingot', 3, 7)]), pool([item('olimpo:martelo_ciclope')], LEG)]
+    for b in ('minotauro', 'medusa', 'hidra', 'ciclope'): L[b + '_arena'] = L[b][:-1]   # na Arena: tudo menos a arma lendária (a última)
     return {k: {'pools': v} for k, v in L.items()}
 
 # ---------------- itens ----------------

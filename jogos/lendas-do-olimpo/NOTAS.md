@@ -1313,10 +1313,9 @@ pra baixo?"; "Zeus no End?". Escolhas: "Mapa desenhado", "O mapa" (o travamento)
   Validador: nenhum tipo novo de erro/aviso. **Falta conferir no celular**: se tocar na entidade abre a tela de baú,
   se o binding `'body'` põe a mochila nas costas, se o `lockMode` funciona dentro da tela da mochila.
 
-### Armas da Arena + Sandálias Aladas — prévia (21/12), esperando aprovação
+### Armas da Arena + Sandálias Aladas — prévia (21/12) APROVADA (armas e sandálias "Aprovado (Recomendado)"; baú "Sorteada, pode repetir")
 - Imagens: `previa/Previa-Armas-da-Arena.jpg` (10 armas x 4 níveis, ícones, na mão), `Previa-Armas-da-Arena-Golpes.jpg`,
-  `Previa-Sandalias-Aladas.jpg`. Modelos, poses e ícones em `gen/armas_arena_pacote.py` (ainda NÃO ligado no
-  `build_addon.py`). Cenas em `viewer/arena_armas/` (emulador do jogador com fundo da Arena, monstros e efeitos).
+  `Previa-Sandalias-Aladas.jpg`. Modelos, poses e ícones em `gen/armas_arena_pacote.py`. Cenas em `viewer/arena_armas/` (emulador do jogador com fundo da Arena, monstros e efeitos).
 - Níveis: onda 5 Bronze, 10 Ferro (+2), 15 Campeã (+4), 20 Lendária (+6 e brilho); arma sorteada entre as 10.
   Dano (Bronze): lança 7, espada 6, escudo 4, machado 7, clava 7, espada curva 7, tridente 7, rede 2, dardos 4,
   machadinha 6 (a Lendária chega a 13, igual às armas dos deuses).
@@ -1327,6 +1326,27 @@ pra baixo?"; "Zeus no End?". Escolhas: "Mapa desenhado", "O mapa" (o travamento)
   Λ ficar em pé (agachado = 0). Lâminas de um lado só (machado, machadinha, espada curva) usam a pose `corte`.
 - Sandálias: receita 4 penas + 4 ouros + 1 Adamante; +20% de velocidade, pulo duplo, sem dano de queda, voo de 5 s com
   barra que enche no chão; protegem como botas de ouro.
+
+### Armas da Arena + Sandálias Aladas — construídas (21/12; `teste/test_armas_arena.mjs` 96 ok) — vão na 2.5.0
+- Pacote (`gen/armas_arena_pacote.py`, ligado no `build_addon.py`): 40 itens `olimpo:arena_<arma>_<nivel>` (componente
+  `olimpo:arma_arena`, categoria de descanso `olimpo_arena_<arma>`, consertam com o metal do nível), `olimpo:sandalias_aladas`,
+  4 entidades de voo `olimpo:arena_{lanca,dardo,machadinha,rede}_voa` (propriedades `olimpo:nivel`, `incl`, `tremor` e, na
+  rede, `tam`). A arma some da mão enquanto está no ar (o descanso do item fica maior que o normal até ela voltar).
+- Script `scripts/armas_arena.js`: os 10 golpes. Lança, dardos e machadinha voam com peso, cravam e tremem na parede e voltam
+  em arco; a rede abre no ar, vira por cima do monstro e ele se debate; chefão só fica lento. Dica na tela na primeira vez
+  que segura cada arma.
+- `scripts/sandalias.js` + `VOO.sandalias` em `armaduras_deuses.js`: o primeiro toque no pulo no ar é o pulo duplo, segurar é o
+  voo. NÃO importar `armas_deuses.js` em `sandalias.js` (ciclo: `armaduras_deuses` → `sandalias` → `armas_deuses` quebra).
+- Arena: o baú das ondas 5/10/15/20 leva 1 arma sorteada do nível (`PREMIOS` em `arena.js`); chefões da Arena nascem com o
+  evento `olimpo:da_arena` (tabela `<chefe>_arena.json`, sem a arma lendária deles, que continua nos covis e templos).
+- Escudo da Arena na segunda mão: -25% de dano e gasta o escudo (`main.js`). Machado e machadinha quebram a defesa do Hoplita.
+- Movimentos novos do jogador (`gen/anims_jogador.py`, corpo + braço da tela `_fp`): bote, carga, corte_largo, giro_machado,
+  puxao, lancar_rede, arremesso_curto, pulo_duplo, voar. **Correção que vale para todos os golpes antigos**: a cabeça tombava
+  demais para trás no meio do golpe (a compensação somava em cima dela mesma em `Mov.json`); agora sempre olha para o alvo.
+- Sons: `sons.py armas_arena` (15 sons, feitos por código). Partícula nova `pena`.
+- Conferência no emulador: `viewer/arena_armas/sim.html` aceita `mov:[nome, tempo]`; lista em `viewer/arena_armas/movimentos.py`.
+- Validador: nenhum tipo novo de erro/aviso. **Falta conferir no celular**: os golpes no toque de "usar", a arma sumir da mão
+  enquanto voa, o pulo duplo e o voo das sandálias com o botão de pular.
 
 ## Vilas gregas (ideia do usuário em 21/12: "trocar os aldeões por plebeus ou pessoal de Esparta, trocar com eles,
 ## baús escondidos, vilas que aparecem normalmente pelo mundo") — JUNTO com o Barco grego (prévia antes de construir)

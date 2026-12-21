@@ -64,17 +64,17 @@ function yawDe(p) { return safe(() => p.getRotation().y) ?? 0; }
 function cabeca(p) { return safe(() => p.getHeadLocation()) ?? add(p.location, { x: 0, y: 1.62, z: 0 }); }
 function olhar(p) { return safe(() => p.getViewDirection()) ?? frenteDe(yawDe(p)); }
 
-function monstros(dim, loc, r) { return safe(() => dim.getEntities({ location: loc, maxDistance: r, families: ['monster'], excludeFamilies: ['olimpo_efeito'] })) ?? []; }
+export function monstros(dim, loc, r) { return safe(() => dim.getEntities({ location: loc, maxDistance: r, families: ['monster'], excludeFamilies: ['olimpo_efeito'] })) ?? []; }
 function jogadoresPerto(dim, loc, r) { return safe(() => dim.getPlayers({ location: loc, maxDistance: r })) ?? []; }
 /** blocos que a lança e a flecha atravessam (ar, plantas, tochas...) */
 const PASSA = /(air|torch|lantern|vine|carpet|grass$|short_grass|tall_grass|fern|flower|fire|snow_layer|nuvem|lightning_rod|end_rod|sapling|button|rail|sign|banner|water|lava)/;
-function solido(dim, loc) {
+export function solido(dim, loc) {
   const b = safe(() => dim.getBlock(loc));
   if (!b) return true;   // fora do mundo carregado: para
   return !PASSA.test(safe(() => b.typeId) ?? 'air');
 }
 /** um monstro no caminho (pelo corpo todo; os chefões são grandes) */
-function monstroNoCaminho(dim, pos, raio, fora) {
+export function monstroNoCaminho(dim, pos, raio, fora) {
   return monstros(dim, pos, 6).find((m) => {
     if (fora && fora.has(m.id)) return false;
     const grande = chefe(m);
@@ -83,13 +83,13 @@ function monstroNoCaminho(dim, pos, raio, fora) {
   });
 }
 /** dano do poder: conta como do jogador (vitórias, xp e o que cai do monstro), mas sem o empurrão do golpe normal */
-function bater(alvo, dano, p, causa = EntityDamageCause.magic) {
+export function bater(alvo, dano, p, causa = EntityDamageCause.magic) {
   /** @type {any} */
   const op = { cause: causa };
   if (p && valid(p)) op.damagingEntity = p;
   return !!safe(() => alvo.applyDamage(dano, op));
 }
-function particula(dim, nome, loc, dir, vel = 0) {
+export function particula(dim, nome, loc, dir, vel = 0) {
   const id = nome.includes(':') ? nome : 'olimpo:' + nome;
   if (!dir) { safe(() => dim.spawnParticle(id, loc)); return; }
   const mv = new MolangVariableMap();
@@ -97,7 +97,7 @@ function particula(dim, nome, loc, dir, vel = 0) {
   mv.setFloat('variable.vel', vel);
   safe(() => dim.spawnParticle(id, loc, mv));
 }
-function som(dim, ev, loc, volume = 1, pitch = 1) {
+export function som(dim, ev, loc, volume = 1, pitch = 1) {
   safe(() => dim.playSound(ev.includes('.') ? ev : 'mob.olimpo.armas.' + ev, loc, { volume, pitch: pitch * rnd(0.95, 1.05) }));
 }
 function animar(e, nome) { safe(() => e.playAnimation('animation.olimpo.efeito.' + nome, { blendOutTime: 0.3 })); }
@@ -106,7 +106,7 @@ function inclinar(e, dir) {
   const g = Math.max(-89, Math.min(89, (-Math.asin(Math.max(-1, Math.min(1, dir.y))) * 180) / Math.PI));
   safe(() => e.setProperty('olimpo:incl', Math.round(g * 10) / 10));
 }
-function mover(e, pos, dir) {
+export function mover(e, pos, dir) {
   if (!valid(e)) return;
   safe(() => e.teleport(pos, { facingLocation: add(pos, { x: dir.x, y: 0, z: dir.z }), keepVelocity: false }));
   inclinar(e, dir);
@@ -137,10 +137,10 @@ const SANGRA = new Map();
 const SONO = new Map();
 /** @type {Map<string, {m: any, ate: number}>} */
 const TONTO = new Map();
-export function sangrar(m, dono) {
+export function sangrar(m, dono, dura = ARMAS.ares.sangra) {
   if (!valid(m) || ehJogador(m)) return;
   const t = agora();
-  SANGRA.set(m.id, { m, dono, de: t, ate: t + ARMAS.ares.sangra });
+  SANGRA.set(m.id, { m, dono, de: t, ate: t + dura });
 }
 export function dormir(m) {
   if (!valid(m)) return;
@@ -153,10 +153,10 @@ export function dormir(m) {
   animar(m, grande ? 'sono_curto' : 'sono');
   som(m.dimension, 'dormiu', m.location);
 }
-export function atordoar(m) {
+export function atordoar(m, dura = ARMAS.apolo.tonto, forca = 1) {
   if (!valid(m)) return;
-  TONTO.set(m.id, { m, ate: agora() + ARMAS.apolo.tonto });
-  eff(m, 'slowness', ARMAS.apolo.tonto, 1);
+  TONTO.set(m.id, { m, ate: agora() + dura });
+  eff(m, 'slowness', dura, forca);
   animar(m, 'tonto');
   som(m.dimension, 'mob.olimpo.combate.tonto', m.location, 0.45);
 }

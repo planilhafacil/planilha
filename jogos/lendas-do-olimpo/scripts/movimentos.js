@@ -38,9 +38,9 @@ const agora = () => system.currentTick;
 export function categoria(id) {
   if (!id) return null;
   if (id === 'olimpo:foice_cronos') return 'foice';
-  if (/^olimpo:(lanca_bronze|lanca_atena|tridente_poseidon|bidente_hades)$/.test(id) || id === 'minecraft:trident') return 'haste';
-  if (/^olimpo:(machado_duplo|martelo_ciclope)$/.test(id) || /^minecraft:[a-z_]+_axe$/.test(id) || id === 'minecraft:mace') return 'pesada';
-  if (/^olimpo:(espada_[a-z_]+|raio_mestre|caduceu_hermes)$/.test(id) || /^minecraft:[a-z_]+_sword$/.test(id)) return 'espada';
+  if (/^olimpo:(lanca_bronze|lanca_atena|tridente_poseidon|bidente_hades|arena_(lanca|tridente)_[a-z]+)$/.test(id) || id === 'minecraft:trident') return 'haste';
+  if (/^olimpo:(machado_duplo|martelo_ciclope|arena_(machado|clava)_[a-z]+)$/.test(id) || /^minecraft:[a-z_]+_axe$/.test(id) || id === 'minecraft:mace') return 'pesada';
+  if (/^olimpo:(espada_[a-z_]+|raio_mestre|caduceu_hermes|arena_(xifos|falx|machadinha|escudo|dardos)_[a-z]+)$/.test(id) || /^minecraft:[a-z_]+_sword$/.test(id)) return 'espada';
   return null;
 }
 
@@ -87,12 +87,17 @@ export function aoBalancar(p, item, fonte) {
   return nome;
 }
 /** Movimento de um poder de arma (armas dos deuses: giro, arremesso, pegar, erguer, puxar_arco, tocar_lira):
- *  o corpo (3ª pessoa) e o braço da tela (1ª pessoa) juntos. */
+ *  o corpo (3ª pessoa) e o braço da tela (1ª pessoa) juntos. Armas da Arena: bote, carga, corte_largo, giro_machado,
+ *  puxao, lancar_rede, arremesso_curto e esmaga; Sandálias Aladas: pulo_duplo. */
 export function tocarMovimento(p, nome) {
   if (!solto(p)) return false;
   tocar(p, nome, 'golpe');
-  tocar(p, nome + '_fp', 'fp');
+  tocar(p, FP_DE[nome] ?? nome + '_fp', 'fp');
   return true;
+}
+/** Sandálias Aladas: o corpo deitado para a frente enquanto voa (sai sozinho quando pousa). */
+export function aoVoar(p) {
+  tocar(p, 'voar', 'corpo', { stopExpression: 'q.is_on_ground || q.is_in_water || q.is_gliding || q.is_riding', blendOutTime: 0.25 });
 }
 /** Pancada no chão: bateu caindo -> ergue a arma com as duas mãos até o chão. */
 export function aoMergulho(p) {

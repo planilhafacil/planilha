@@ -543,12 +543,23 @@ def modelo(arma, n):
     return geo, img
 
 
+# ------------------------------------------------------------------ números que o script e o desenho usam juntos
+# descanso (s) depois do golpe especial de cada arma; a categoria da recarga é olimpo_arena_<arma>.
+DESCANSO = {'lanca': 6, 'xifos': 5, 'escudo': 7, 'machado': 7, 'clava': 8, 'falx': 6, 'tridente': 6, 'rede': 10, 'dardos': 3, 'machadinha': 4}
+# estas saem da mão: enquanto estão fora, o script segura a recarga ACIMA do descanso (e o desenho some da mão)
+SAI_DA_MAO = ('lanca', 'rede', 'dardos', 'machadinha')
+def categoria(arma): return 'olimpo_arena_' + arma
+def _recarga(arma): return f"q.cooldown_time_remaining('{categoria(arma)}')"
+
+
 def animacoes():
     an = {f'animation.olimpo.mao.{p}.{v}': {'loop': True, 'bones': {'arma': ch}} for p, P in POSES.items() for v, ch in P.items()}
+    for a in SAI_DA_MAO:
+        an[f'animation.olimpo.mao.arena_{a}.some'] = {'loop': True, 'bones': {'arma': {'scale': f'{_recarga(a)} > {DESCANSO[a] + 0.1:g} ? 0 : 1'}}}
     # com o braço abaixado o escudo do jogo fica deitado; o nosso é redondo, então o disco gira para o Λ ficar em pé
     # (agachado = defesa, com o braço levantado: aí ele já está em pé)
     an['animation.olimpo.mao.escudo_arena.em_pe'] = {'loop': True, 'bones': {'disco': {'rotation': [
-        0, 0, "q.is_sneaking ? 0 : (c.item_slot == 'main_hand' ? -90 : 90)"]}}}
+        0, 0, f"(q.is_sneaking || {_recarga('escudo')} > {DESCANSO['escudo'] - 0.6:g}) ? 0 : (c.item_slot == 'main_hand' ? -90 : 90)"]}}}
     return {'format_version': '1.10.0', 'animations': an}
 
 
@@ -558,6 +569,8 @@ def attachable(arma, n):
     animate = [{'primeira': 'c.is_first_person'}, {'terceira': '!c.is_first_person'}]
     if arma == 'escudo':
         anims['em_pe'] = 'animation.olimpo.mao.escudo_arena.em_pe'; animate.append({'em_pe': '!c.is_first_person'})
+    if arma in SAI_DA_MAO:
+        anims['some'] = f'animation.olimpo.mao.arena_{arma}.some'; animate.append('some')
     return {'format_version': '1.10.0', 'minecraft:attachable': {'description': {
         'identifier': f'olimpo:{i}',
         'materials': {'default': 'entity_alphatest', 'enchanted': 'entity_alphatest_glint'},
@@ -565,3 +578,161 @@ def attachable(arma, n):
         'geometry': {'default': f'geometry.olimpo.mao_{i}'},
         'animations': anims, 'scripts': {'animate': animate},
         'render_controllers': ['controller.render.item_default']}}}
+
+
+# ================================================================== comportamento (BP)
+BASE = {'lanca': 7, 'xifos': 6, 'escudo': 4, 'machado': 7, 'clava': 7, 'falx': 7, 'tridente': 7, 'rede': 2, 'dardos': 4, 'machadinha': 6}
+SOMA = {'bronze': 0, 'ferro': 2, 'campea': 4, 'lendaria': 6}
+DURA = {'bronze': 400, 'ferro': 700, 'campea': 1200, 'lendaria': 2000}
+CONSERTA = {'bronze': 'olimpo:bronze', 'ferro': 'minecraft:iron_ingot', 'campea': 'minecraft:gold_ingot', 'lendaria': 'olimpo:adamante'}
+RARIDADE = {'bronze': None, 'ferro': 'uncommon', 'campea': 'rare', 'lendaria': 'epic'}
+COR_NOME = {'bronze': '§6', 'ferro': '§7', 'campea': '§c', 'lendaria': '§e'}
+MACHO = ('escudo', 'machado', 'tridente', 'dardos')   # "Escudo ... Campeão", "Lança ... Campeã"
+PESADAS = ('machado', 'clava')
+
+
+def nome_item(arma, n):
+    fim = NOME_NIVEL[n]
+    if arma in MACHO: fim = {'campea': 'Campeão', 'lendaria': 'Lendário da Arena'}.get(n, fim)
+    if arma == 'dardos': fim = {'campea': 'Campeões', 'lendaria': 'Lendários da Arena'}.get(n, fim)
+    return f'{COR_NOME[n]}{NOME[arma]} {fim}'
+
+
+def itens():
+    from build_bp import weapon, armor
+    I = {}
+    for a in ARMAS:
+        for n in NIVEIS:
+            it = weapon(item_id(a, n), nome_item(a, n), BASE[a] + SOMA[n], DURA[n], CONSERTA[n], 'axe' if a in ('machado', 'machadinha') else 'sword',
+                        'olimpo:arma_arena', RARIDADE[n])
+            c = it['minecraft:item']['components']
+            c['minecraft:cooldown'] = {'category': categoria(a), 'duration': DESCANSO[a]}
+            c['minecraft:tags'] = {'tags': ['olimpo:arma_arena'] + (['olimpo:pesada'] if a in PESADAS else [])}
+            if n == 'lendaria': c['minecraft:glint'] = True
+            if a == 'escudo': c['minecraft:allow_off_hand'] = True
+            I[item_id(a, n)] = it
+    s = armor('sandalias_aladas', '§fSandálias Aladas', 'slot.armor.feet', 1, 450, 'minecraft:gold_ingot', 'armor_feet')   # protege como a bota de ouro
+    s['minecraft:item']['components']['minecraft:rarity'] = 'rare'
+    I['sandalias_aladas'] = s
+    return I
+
+
+# o que voa (o script move, vira, inclina e apaga; o timer garante que some se o mundo fechar no meio)
+VOA = ('lanca', 'dardo', 'machadinha', 'rede')
+NOMES = {'arena_lanca_voa': 'Lança Espartana', 'arena_dardo_voa': 'Dardo', 'arena_machadinha_voa': 'Machadinha', 'arena_rede_voa': 'Rede de Gladiador'}
+
+
+def entidades():
+    from build_bp_mar import efeito
+    E = {}
+    for k in VOA:
+        props = {'olimpo:nivel': {'type': 'int', 'range': [0, 3], 'default': 0, 'client_sync': True},
+                 'olimpo:incl': {'type': 'float', 'range': [-180.0, 180.0], 'default': 0.0, 'client_sync': True},
+                 'olimpo:tremor': {'type': 'float', 'range': [0.0, 20.0], 'default': 0.0, 'client_sync': True}}
+        if k == 'rede': props['olimpo:tam'] = {'type': 'float', 'range': [0.1, 4.0], 'default': 1.0, 'client_sync': True}
+        E[f'arena_{k}_voa'] = efeito(f'arena_{k}_voa', 14, props=props)
+    return E
+
+
+def receitas():
+    from build_bp import shaped
+    return {'sandalias_aladas': shaped('sandalias_aladas', ['POP', 'OAO', 'POP'],
+                                       {'P': 'minecraft:feather', 'O': 'minecraft:gold_ingot', 'A': 'olimpo:adamante'}, 'olimpo:sandalias_aladas')}
+
+
+def build_bp(bp, write):
+    for k, v in itens().items(): write(f'{bp}/items/{k}.json', v)
+    for k, v in entidades().items(): write(f'{bp}/entities/olimpo_{k}.json', v)
+    for k, v in receitas().items(): write(f'{bp}/recipes/{k}.json', v)
+
+
+# ================================================================== visual (RP)
+def voando(k, n):
+    """a arma no ar: o mesmo 3D da mão, deitado com a ponta para a frente (-z), girando pelo meio"""
+    m = Model(f'geometry.olimpo.arena_{k}_voa_{n}', 64)
+    m.bone('root', [0, 0, 0])
+    if k == 'rede':
+        rede_aberta(m.bone('giro', [0, 14, 0], 'root'), n)   # a boca (embaixo) vira para a frente no voo e cai por cima do monstro
+        return m
+    m.bone('giro', [0, 8, 0], 'root')
+    if k == 'machadinha':
+        r = m.bone('roda', [0, 8, 0], 'giro')
+        machadinha(m.bone('arma3d', [0, 8, 0], 'roda', rotation=[0, 180, 0]), [0, 5, 0], 0.95, 'z', n)   # o fio para a frente
+    elif k == 'dardo': dardo_voando(m.bone('arma3d', [0, 8, 0], 'giro', rotation=[90, 0, 0]), [0, 8, 0], 1.0, 'x', n)
+    else: lanca(m.bone('arma3d', [0, 8, 0], 'giro', rotation=[90, 0, 0]), [0, 8, 0], 0.85, 'z', n, baixo=15, cima=18)
+    return m
+
+
+def _anim_voo(k):
+    q = "query.property('olimpo:%s')"
+    ossos = {'giro': {'rotation': [f"{q % 'incl'} + math.sin(query.life_time * 4000) * {q % 'tremor'}", 0, 0]}}
+    if k == 'machadinha': ossos['roda'] = {'rotation': ['query.life_time * 1260', 0, 0]}   # 3,5 voltas por segundo, a cabeça passando por cima
+    if k == 'dardo': ossos['arma3d'] = {'rotation': [0, 'query.life_time * 900', 0]}   # gira no próprio eixo, como flecha
+    if k == 'rede':
+        ossos['giro']['rotation'][2] = f"math.sin(query.life_time * 2600) * {q % 'tremor'} * 0.6"   # o monstro se debate
+        ossos['root'] = {'scale': q % 'tam'}
+    return {'loop': True, 'bones': ossos}
+
+
+# as asas batem mais no ar (e bem devagar paradas no chão); no voo elas abrem
+ASA = {'pre': ['v.ar = math.lerp(v.ar ?? 0, q.is_on_ground ? 0 : 1, 0.15);'],
+       'e': ['-v.ar * 22 + math.sin(q.life_time * (v.ar > 0.5 ? 1100 : 160)) * (3 + 22 * v.ar)', '6 + v.ar * 34 + math.sin(q.life_time * (v.ar > 0.5 ? 1100 : 160) + 60) * (4 + 16 * v.ar)']}
+
+
+def anim_sandalias():
+    x, y = ASA['e']
+    return {'format_version': '1.10.0', 'animations': {'animation.olimpo.sandalias.asas': {'loop': True, 'bones': {
+        'asa_e': {'rotation': [x, y, 0]}, 'asa_d': {'rotation': [x, f'-({y})', 0]}}}}}
+
+
+def build_rp(rp, write):
+    import os
+    for d in ('attachables', 'entity', 'models/armor'): os.makedirs(f'{rp}/textures/{d}', exist_ok=True)
+    for a in ARMAS:
+        for n in NIVEIS:
+            geo, img = modelo(a, n); i = item_id(a, n)
+            write(f'{rp}/models/entity/olimpo_mao_{i}.geo.json', geo)
+            img.save(f'{rp}/textures/attachables/olimpo_{i}.png')
+            write(f'{rp}/attachables/olimpo_mao_{i}.json', attachable(a, n))
+    write(f'{rp}/animations/olimpo_armas_arena.animation.json', animacoes())
+    # voando
+    for k in VOA:
+        eid = f'arena_{k}_voa'
+        for n in NIVEIS:
+            geo, img = voando(k, n).build()
+            write(f'{rp}/models/entity/olimpo_{eid}_{n}.geo.json', geo)
+            img.save(f'{rp}/textures/entity/olimpo_{eid}_{n}.png')
+        write(f'{rp}/animations/olimpo_{eid}.animation.json', {'format_version': '1.8.0', 'animations': {f'animation.olimpo.{eid}.voo': _anim_voo(k)}})
+        write(f'{rp}/entity/olimpo_{eid}.entity.json', {'format_version': '1.10.0', 'minecraft:client_entity': {'description': {
+            'identifier': f'olimpo:{eid}', 'materials': {'default': 'entity_alphatest'},
+            'textures': {n: f'textures/entity/olimpo_{eid}_{n}' for n in NIVEIS},
+            'geometry': {n: f'geometry.olimpo.{eid}_{n}' for n in NIVEIS},
+            'animations': {'voo': f'animation.olimpo.{eid}.voo'}, 'scripts': {'animate': ['voo']},
+            'render_controllers': ['controller.render.olimpo.arena_voa']}}})
+    write(f'{rp}/render_controllers/olimpo_arena_voa.render_controllers.json', {'format_version': '1.10.0', 'render_controllers': {
+        'controller.render.olimpo.arena_voa': {
+            'arrays': {'textures': {'Array.t': [f'Texture.{n}' for n in NIVEIS]}, 'geometries': {'Array.g': [f'Geometry.{n}' for n in NIVEIS]}},
+            'geometry': "Array.g[query.property('olimpo:nivel')]", 'materials': [{'*': 'Material.default'}],
+            'textures': ["Array.t[query.property('olimpo:nivel')]"]}}})
+    # sandálias vestidas
+    geo, img = sandalias().build()
+    write(f'{rp}/models/entity/olimpo_sandalias_aladas.geo.json', geo)
+    img.save(f'{rp}/textures/models/armor/olimpo_sandalias_aladas.png')
+    write(f'{rp}/animations/olimpo_sandalias.animation.json', anim_sandalias())
+    write(f'{rp}/attachables/sandalias_aladas.json', {'format_version': '1.10.0', 'minecraft:attachable': {'description': {
+        'identifier': 'olimpo:sandalias_aladas', 'materials': {'default': 'armor', 'enchanted': 'armor_enchanted'},
+        'textures': {'default': 'textures/models/armor/olimpo_sandalias_aladas', 'enchanted': 'textures/misc/enchanted_item_glint'},
+        'geometry': {'default': 'geometry.olimpo.sandalias_aladas'},
+        'animations': {'asas': 'animation.olimpo.sandalias.asas'},
+        'scripts': {'parent_setup': 'variable.boot_layer_visible = 0.0;', 'pre_animation': ASA['pre'], 'animate': ['asas']},
+        'render_controllers': ['controller.render.armor']}}})
+
+
+def icones(outdir):
+    import os
+    os.makedirs(outdir, exist_ok=True)
+    ids = []
+    for a in ARMAS:
+        for n in NIVEIS: icone(a, n).save(f'{outdir}/olimpo_{item_id(a, n)}.png'); ids.append(item_id(a, n))
+    icone_sandalias().save(f'{outdir}/olimpo_sandalias_aladas.png')
+    return ids + ['sandalias_aladas']

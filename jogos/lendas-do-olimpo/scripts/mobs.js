@@ -446,7 +446,7 @@ world.beforeEvents.entityHurt.subscribe((ev) => {
   if (dot(frente, deOnde) < 0.35) return; // pelo lado ou por trás passa
   const eq = /** @type {any} */ (safe(() => quem.getComponent('minecraft:equippable')));
   const arma = safe(() => eq.getEquipment(EquipmentSlot.Mainhand)?.typeId) ?? '';
-  if (c === EntityDamageCause.entityAttack && (arma.endsWith('_axe') || arma === 'olimpo:machado_duplo' || quebraDefesa(quem))) {
+  if (c === EntityDamageCause.entityAttack && (arma.endsWith('_axe') || arma === 'olimpo:machado_duplo' || /^olimpo:arena_(machado|machadinha)_/.test(arma) || quebraDefesa(quem))) {
     // machado (ou o 3º golpe do combo, golpe para cima e pancada no chão) quebra a defesa e deixa o Hoplita tonto
     s.escudoAte = 0; s.tontoAte = agora() + 60;
     system.run(() => {

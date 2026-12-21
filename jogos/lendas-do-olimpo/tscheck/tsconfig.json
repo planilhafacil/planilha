@@ -40,6 +40,11 @@
     "../olimpo/scripts/mapa.js",
     "../olimpo/scripts/mapa_dados.js",
     "../olimpo/scripts/tela.js",
-    "../olimpo/scripts/combate.js"
+    "../olimpo/scripts/combate.js",
+    "../olimpo/scripts/arena.js",
+    "../olimpo/scripts/mochila.js",
+    "../olimpo/scripts/missoes.js",
+    "../olimpo/scripts/armas_arena.js",
+    "../olimpo/scripts/sandalias.js"
   ]
 }

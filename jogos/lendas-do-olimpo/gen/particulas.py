@@ -22,6 +22,8 @@ PARTES = {
     'coracao': dict(cel=[8], cor=(1.0, 0.35, 0.5), tam=0.16, vida=1.2, acel=(0, 0.5, 0), arrasto=1.0, brilha=True, cresce=0.0),
     # Arena (21/12): pétalas de flor que a plateia joga (rosa, branca e amarela, cada uma de um tom) caindo devagar
     'petala':  dict(cel=[9, 10], cor=('1.0', '0.5 + v.particle_random_3 * 0.5', '0.55 + v.particle_random_4 * 0.45'), tam=0.13, vida=4.5, acel=(0, -0.9, 0), arrasto=1.6, brilha=False, cresce=0.0),
+    # Sandálias Aladas: peninha branca que solta das asas e cai devagar
+    'pena':    dict(cel=[11], cor=(1.0, 1.0, 1.0), tam=0.11, vida=1.6, acel=(0, -1.1, 0), arrasto=2.4, brilha=False, cresce=0.0),
 }
 
 
@@ -90,6 +92,10 @@ def atlas():
     d.line((x0 + 7, y0 + 4, x0 + 8, y0 + 11), fill=C)
     x0, y0 = _cel(10)
     d.polygon([(x0 + 2, y0 + 8), (x0 + 7, y0 + 2), (x0 + 14, y0 + 5), (x0 + 11, y0 + 12), (x0 + 5, y0 + 13)], fill=B, outline=E)
+    # 11: pena (cálamo no meio, barbas dos dois lados)
+    x0, y0 = _cel(11)
+    d.polygon([(x0 + 13, y0 + 1), (x0 + 14, y0 + 5), (x0 + 9, y0 + 11), (x0 + 5, y0 + 12), (x0 + 4, y0 + 9), (x0 + 8, y0 + 3)], fill=B, outline=E)
+    d.line((x0 + 1, y0 + 14, x0 + 12, y0 + 3), fill=C)
     return im
 
 

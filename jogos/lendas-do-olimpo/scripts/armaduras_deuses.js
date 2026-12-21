@@ -12,6 +12,9 @@
 //   se conquistam vencendo o deus no altar dele.
 import { world, system, ItemStack, EquipmentSlot, EntityDamageCause, InputButton, ButtonState } from '@minecraft/server';
 
+import { temSandalias, puloDuplo, pousoMacio, penas } from './sandalias.js';
+import { aoVoar } from './movimentos.js';
+
 const PLAYER = 'minecraft:player';
 const KEY_GRACA = 'olimpo:graca';
 export const DEUSES_ARMADURA = ['zeus', 'poseidon', 'ares', 'atena', 'hermes', 'artemis', 'apolo', 'hades'];
@@ -48,6 +51,8 @@ export const VOO = {
   hermes: { vel: 1.3, energia: 0, cor: '§a', nome: 'Voo de Hermes', rastro: 'minecraft:villager_happy' },
   zeus: { vel: 0.6, energia: 300, cor: '§e', nome: 'Voo de Zeus', rastro: 'minecraft:critical_hit_emitter' },
   apolo: { vel: 0.8, energia: 0, cor: '§6', nome: 'Voo de Apolo', rastro: 'minecraft:basic_flame_particle' },
+  // Sandálias Aladas (qualquer jogador, quando não tem um voo melhor): 5 s, mais fraco, e enche mais devagar no chão
+  sandalias: { vel: 0.5, energia: 100, recarga: 2, cor: '§f', nome: 'Asas', segundos: true },
 };
 /** Força do lugar: cada graça fica forte num lugar ou hora; a armadura completa do mesmo deus tira o limite. */
 export const FORCA_LUGAR = {
@@ -172,7 +177,7 @@ function noEscuro(p) {
 function temEscudo(p) {
   for (const sl of [EquipmentSlot.Offhand, EquipmentSlot.Mainhand]) {
     const id = equip(p, sl)?.typeId;
-    if (id === 'minecraft:shield' || id === 'olimpo:egide') return true;
+    if (id === 'minecraft:shield' || id === 'olimpo:egide' || id?.startsWith('olimpo:arena_escudo_')) return true;
   }
   return false;
 }
@@ -366,6 +371,7 @@ world.beforeEvents.entityHurt.subscribe((ev) => {
     const ga = graca(alvo);
     if (ga === 'apolo' && causa !== EntityDamageCause.void && !forcaDoLugar(alvo)) ev.damage *= 1.25;   // sem o sol: vulnerável
     if (ga === 'atena' && causa !== EntityDamageCause.void && forcaDoLugar(alvo)) ev.damage *= 0.6;     // escudo na mão (ou a armadura)
+    if (causa === EntityDamageCause.fall && temSandalias(alvo)) { ev.cancel = true; system.run(() => pousoMacio(alvo)); return; }
     if (causa === EntityDamageCause.fall && (d === 'hermes' || d === 'zeus' || agora() <= s.voouAte)) { ev.cancel = true; return; }
     if (d === 'atena' && causa === EntityDamageCause.projectile && Math.random() < 0.3) {
       const de = src.damagingProjectile?.location ?? src.damagingEntity?.location;
@@ -433,6 +439,7 @@ function tipoDeVoo(p) {
   const g = graca(p);
   if (g === 'hermes') return 'graca_hermes';
   if (g === 'apolo' && forcaDoLugar(p)) return 'apolo';
+  if (temSandalias(p)) return 'sandalias';
   return undefined;
 }
 // começa: pular e apertar PULAR de novo no ar (como no criativo); continua enquanto segura
@@ -447,6 +454,9 @@ world.afterEvents.playerButtonInput.subscribe((ev) => {
     return;
   }
   if (s.vooTipo !== tipo) { s.vooTipo = tipo; s.energia = VOO[tipo].energia; }
+  // sandálias: o primeiro toque no ar é o pulo duplo; continuando a segurar (ou no toque seguinte) ele voa
+  s.vooEm = 0;
+  if (tipo === 'sandalias' && !s.voando) { s.vooEm = agora() + 8; s.planar = false; puloDuplo(p); }
   s.voando = true;
 });
 
@@ -454,6 +464,8 @@ function barra(v, max) {
   const n = Math.round((v / max) * 10);
   return '▮'.repeat(n) + '§8' + '▮'.repeat(10 - n);
 }
+/** quanto falta de voo, em segundos (só nas sandálias) */
+function segundos(V, energia) { return V.segundos ? ` §f${(energia / 20).toFixed(1).replace('.', ',')} s` : ''; }
 system.runInterval(() => {
   const t = agora();
   for (const p of world.getAllPlayers()) {
@@ -476,8 +488,8 @@ system.runInterval(() => {
     if (chao) {
       s.voando = false;
       if (V.energia && s.energia < V.energia) {
-        s.energia = Math.min(V.energia, s.energia + 8);
-        if (t - s.barraEm >= 5) { s.barraEm = t; actionbar(p, `${V.cor}${V.nome}: ${barra(s.energia, V.energia)} §7recarregando`); }
+        s.energia = Math.min(V.energia, s.energia + (V.recarga ?? 8));
+        if (t - s.barraEm >= 5) { s.barraEm = t; actionbar(p, `${V.cor}${V.nome}: ${barra(s.energia, V.energia)}${segundos(V, s.energia)} §7recarregando`); }
       }
       continue;
     }
@@ -485,17 +497,20 @@ system.runInterval(() => {
     s.voouAte = t + 60;
     const segura = safe(() => p.inputInfo.getButtonState(InputButton.Jump)) === ButtonState.Pressed;
     const temEnergia = !V.energia || s.energia > 0;
+    if (tipo === 'sandalias' && t < s.vooEm) continue;   // ainda subindo do pulo duplo
     if (segura && temEnergia) {
+      if (tipo === 'sandalias' && !s.planar) { s.planar = true; aoVoar(p); }
       const v = safe(() => p.getViewDirection()) ?? { x: 0, y: 0, z: 1 };
       safe(() => p.applyKnockback({ x: v.x * V.vel, z: v.z * V.vel }, v.y * V.vel + 0.06));
       if (V.energia && !safe(() => p.hasTag('olimpo_voo_livre'))) s.energia--;   // na Chuva de Raios de Zeus o voo não cansa
-      if (t % 2 === 0) particle(p.dimension, V.rastro, add(p.location, { x: -v.x, y: 0.3, z: -v.z }));
-      if (t - s.ventoEm >= 12) { s.ventoEm = t; sound(p.dimension, 'mob.olimpo.combate.mergulho', p.location, 0.35, 1.2); }
+      if (V.rastro) { if (t % 2 === 0) particle(p.dimension, V.rastro, add(p.location, { x: -v.x, y: 0.3, z: -v.z })); }
+      else if (t % 3 === 0) penas(p, 1, 0.7);
+      if (t - s.ventoEm >= (V.rastro ? 12 : 6)) { s.ventoEm = t; sound(p.dimension, V.rastro ? 'mob.olimpo.combate.mergulho' : 'mob.olimpo.armas.asinha', p.location, V.rastro ? 0.35 : 0.6, V.rastro ? 1.2 : 0.95 + Math.random() * 0.1); }
       if (t - s.barraEm >= 5) {
         s.barraEm = t;
-        actionbar(p, V.energia && !safe(() => p.hasTag('olimpo_voo_livre')) ? `${V.cor}${V.nome}: ${barra(s.energia, V.energia)}` : `${V.cor}${V.nome}: §fsem limite`);
+        actionbar(p, V.energia && !safe(() => p.hasTag('olimpo_voo_livre')) ? `${V.cor}${V.nome}: ${barra(s.energia, V.energia)}${segundos(V, s.energia)}` : `${V.cor}${V.nome}: §fsem limite`);
       }
-    } else {
+    } else if (tipo !== 'sandalias' || s.planar) {   // só o pulo duplo, sem voar: cai normal
       eff(p, 'slow_falling', 6, 0);   // soltou (ou acabou a energia): plana até o chão
       if (V.energia && s.energia <= 0 && t - s.barraEm >= 20) { s.barraEm = t; actionbar(p, `${V.cor}${V.nome}: §cacabou a energia! §7Pouse para recarregar.`); }
     }

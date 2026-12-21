@@ -20,7 +20,7 @@ FP = 'v.is_first_person'
 LIVRE = '(1 - q.is_riding) * (1 - q.is_swimming) * (1 - q.is_gliding) * (1 - q.is_sleeping) * (1 - v.is_paperdoll)'
 SOLTO = LIVRE + ' * (1 - q.is_sneaking) * (1 - q.is_crawling) * (1 - q.is_emoting)'
 PESADA = ("(q.is_item_name_any('slot.weapon.mainhand', 'olimpo:machado_duplo', 'olimpo:martelo_ciclope')"
-          " || q.equipped_item_any_tag('slot.weapon.mainhand', 'minecraft:is_axe'))")
+          " || q.equipped_item_any_tag('slot.weapon.mainhand', 'minecraft:is_axe', 'olimpo:pesada'))")
 
 # ossos do jogador do Minecraft (mesmos nomes em todas as skins)
 LADO = {'rightarm': 'leftarm', 'leftarm': 'rightarm', 'rightleg': 'leftleg', 'leftleg': 'rightleg', 'pulso': 'pulso_esq', 'pulso_esq': 'pulso'}
@@ -38,7 +38,7 @@ import math
 from anims_deuses import _mat
 
 # como a arma 3D fica na mão em 3ª pessoa (attach_armas.POSES[...]['terceira']); a lâmina/haste é o +y do modelo
-PEGADA = {'espada': (60, 0, 0), 'haste': (30, 0, 0), 'pesada': (40, 0, 0), 'lira': (0, 0, 0)}
+PEGADA = {'espada': (60, 0, 0), 'haste': (30, 0, 0), 'pesada': (40, 0, 0), 'lira': (0, 0, 0), 'corte': (45, 0, 0)}   # corte: machado, machadinha e espada curva da Arena
 SEGURANDO = -18  # o Minecraft já ergue o braço 18° quando há item na mão (animation.player.holding)
 
 
@@ -180,10 +180,11 @@ class Mov:
         if self.olhar and ('waist' in rot or 'root' in rot):
             ts = sorted(set(rot.get('waist', {})) | set(rot.get('root', {})))
             cab = rot.setdefault('head', {})
+            pedida = dict(cab)   # a cabeça pedida nas chaves (a conta não pode somar em cima do que ela mesma já pôs)
             for t in ts:
                 w = _amostra(rot.get('waist', {}), t)
                 r = _amostra(rot.get('root', {}), t)
-                h = cab.get(t, _amostra(cab, t) if cab else (0, 0, 0))
+                h = _amostra(pedida, t)
                 cab[t] = (h[0] - 0.85 * (w[0] + r[0]), h[1] - 0.85 * (w[1] + r[1]), h[2] - 0.85 * (w[2] + r[2]))
         for kind, src in (('rotation', rot), ('position', self.pos)):
             for osso, ch in src.items():
@@ -592,22 +593,22 @@ def pancada_fp():
 MIRA = 'q.target_x_rotation'   # os braços seguem para onde você olha (para cima ou para baixo)
 
 
-def giro():
-    """Golpe Giratório (Espada de Ares): torce para trás, gira o corpo inteiro uma volta com a espada esticada
-    e firma as pernas abertas no fim."""
-    m = Mov(0.9, olhar=False)   # a cabeça gira junto com o corpo
+def giro(cat='espada'):
+    """Golpe Giratório (Espada de Ares; Machado Bárbaro da Arena): torce para trás, gira o corpo inteiro uma volta
+    com a arma esticada e firma as pernas abertas no fim."""
+    m = Mov(0.9, olhar=False, cat=cat)   # a cabeça gira junto com o corpo
     braco = (-14, 0, 80)
-    pu = pulso('espada', Z, Z, braco, 75, 4)
+    pu = pulso(cat, Z, Z, braco, 75, 4)
     m.chave(0, **zero())
-    m.chave(0.14, root=(0, 45, 0), root_pos=(0, -1.2, 0.4), waist=(6, 16, 0), rightarm=(-24, 0, 70), pulso=pulso('espada', Z, Z, (-24, 0, 70), 80, 10),
+    m.chave(0.14, root=(0, 45, 0), root_pos=(0, -1.2, 0.4), waist=(6, 16, 0), rightarm=(-24, 0, 70), pulso=pulso(cat, Z, Z, (-24, 0, 70), 80, 10),
             leftarm=(-42, 0, -38), rightleg=(-12, 0, 6), leftleg=(14, 0, -6))
     m.chave(0.3, root=(0, -120, 0), root_pos=(0, -1.7, 0), waist=(10, -8, 0), rightarm=braco, pulso=pu,
             leftarm=(-18, 0, -72), rightleg=(-6, 0, 11), leftleg=(6, 0, -11))
     m.chave(0.46, root=(0, -310, 0), root_pos=(0, -1.7, 0), waist=(10, -8, 0), rightarm=braco, pulso=pu,
             leftarm=(-18, 0, -72), rightleg=(-6, 0, 11), leftleg=(6, 0, -11))
-    m.chave(0.56, root=(0, -360, 0), root_pos=(0, -1.5, -0.3), waist=(8, -12, 0), rightarm=(-20, -10, 72), pulso=pulso('espada', Z, Z, (-20, -10, 72), 60, -6),
+    m.chave(0.56, root=(0, -360, 0), root_pos=(0, -1.5, -0.3), waist=(8, -12, 0), rightarm=(-20, -10, 72), pulso=pulso(cat, Z, Z, (-20, -10, 72), 60, -6),
             leftarm=(-20, 0, -60), rightleg=(-8, 0, 10), leftleg=(8, 0, -10))
-    m.chave(0.68, root=(0, -360, 0), root_pos=(0, -1.3, -0.3), waist=(7, -10, 0), rightarm=(-22, -10, 66), pulso=pulso('espada', Z, Z, (-22, -10, 66), 55, -10),
+    m.chave(0.68, root=(0, -360, 0), root_pos=(0, -1.3, -0.3), waist=(7, -10, 0), rightarm=(-22, -10, 66), pulso=pulso(cat, Z, Z, (-22, -10, 66), 55, -10),
             leftarm=(-20, 0, -52), rightleg=(-8, 0, 9), leftleg=(8, 0, -9))
     m.chave(0.9, **zero())
     m.chave(0.9, root=(0, -360, 0))
@@ -735,6 +736,165 @@ ARMAS_DEUSES = {'giro': giro, 'giro_fp': giro_fp, 'arremesso': arremesso, 'arrem
                 'tocar_lira': tocar_lira, 'tocar_lira_fp': tocar_lira_fp}
 
 
+# ------------------------------------------------------------------------------ Armas da Arena e Sandálias Aladas
+# (armas_arena.js e sandalias.js). Tempo de cada golpe: bote: corre de 0,1 a 0,4 s; carga: de 0,1 a 0,7 s;
+# corte_largo: acerta em 0,2 s; puxao: fisga em 0,2 s e puxa até 0,7 s; lancar_rede: solta em 0,3 s;
+# arremesso_curto (dardos e machadinha): solta em 0,2 s; esmaga (clava): bate no chão em 0,2 s.
+def bote():
+    """Investida da Espada Espartana: se encolhe, dispara com a espada na frente do corpo e termina abrindo o corte."""
+    m = Mov(0.75)
+    m.chave(0, **zero())
+    m.chave(0.08, waist=(14, 24, 0), rightarm=(-50, 20, 10), leftarm=(-30, 0, -14), rightleg=(-34, 0, 0), leftleg=(24, 0, 0), root=Z,
+            root_pos=(0, -1.8, 0.8), arma=(8, 6))
+    m.chave(0.16, waist=(26, -14, 0), rightarm=(-96, -6, 2), leftarm=(46, 0, -16), rightleg=(-46, 0, 0), leftleg=(44, 0, 0), root=Z,
+            root_pos=(0, -2.6, -2.0), arma=(0, 0))
+    m.chave(0.3, waist=(26, -12, 0), rightarm=(-96, -6, 2), leftarm=(50, 0, -18), rightleg=(40, 0, 0), leftleg=(-44, 0, 0), root=Z,
+            root_pos=(0, -2.6, -2.0), arma=(0, 0))
+    m.chave(0.42, waist=(16, 26, 0), rightarm=(-84, 48, 26), leftarm=(4, 0, -34), rightleg=(-30, 0, 0), leftleg=(24, 0, 0), root=Z,
+            root_pos=(0, -1.6, -1.4), arma=(62, -4))
+    m.chave(0.55, waist=(10, 18, 0), rightarm=(-60, 36, 22), leftarm=(2, 0, -26), rightleg=(-20, 0, 0), leftleg=(16, 0, 0), root=Z,
+            root_pos=(0, -1.0, -1.0), arma=(78, -16))
+    m.chave(0.75, **zero())
+    return m
+
+
+def bote_fp():
+    return fp(0.75, [(0, Z, Z, Z), (0.08, (-4, 8, 0), (0, 0, 2), Z), (0.16, (-8, -4, 0), (-1, 0.4, -5), Z), (0.3, (-8, -4, 0), (-1, 0.4, -5), Z),
+                     (0.42, (-8, 26, 6), (1, 0, -2), (0, 50, 0)), (0.75, Z, Z, Z)])
+
+
+def carga():
+    """Carga do Escudo: o ombro atrás do escudo, o corpo bem inclinado e passos curtos e fortes; no fim, o empurrão."""
+    m = Mov(0.95, olhar=False)
+    m.chave(0, pulso_pos=Z, **zero())
+    b = dict(rightarm=(-58, -34, -22), pulso=(0, -52, -40), pulso_pos=(-1, -3, 0), leftarm=(24, 0, -14), root=Z)   # o braço do escudo do jogo, mais alto
+    m.chave(0.1, waist=(16, -20, 0), rightleg=(-30, 0, 0), leftleg=(26, 0, 0), root_pos=(0, -1.4, 0), head=(-10, 14, 0), **b)
+    for i, t in enumerate((0.22, 0.34, 0.46, 0.58)):
+        k = 1 if i % 2 else -1
+        m.chave(t, waist=(26, -22, 0), rightleg=(-44 * k, 0, 0), leftleg=(44 * k, 0, 0), root_pos=(0, -2.4, -1.4), head=(-18, 16, 0), **b)
+    m.chave(0.7, waist=(12, -30, 0), rightarm=(-86, -30, -20), pulso=(0, -44, -34), pulso_pos=(-1, -2, 0), leftarm=(36, 0, -20), rightleg=(-34, 0, 0),
+            leftleg=(28, 0, 0), root=Z, root_pos=(0, -1.8, -2.4), head=(-8, 20, 0))
+    m.chave(0.95, **zero())
+    m.chave(0.95, pulso_pos=Z)
+    return m
+
+
+def carga_fp():
+    return fp(0.95, [(0, Z, Z, Z), (0.1, (-6, 6, 0), (-3, 2, 1), Z), (0.22, (-4, 6, 0), (-4, 2.6, 0), Z), (0.34, (-7, 6, 0), (-4, 1.8, 0), Z),
+                     (0.46, (-4, 6, 0), (-4, 2.6, 0), Z), (0.58, (-7, 6, 0), (-4, 1.8, 0), Z), (0.7, (4, 2, 0), (-4, 2, -5), Z), (0.95, Z, Z, Z)])
+
+
+def corte_largo():
+    """Corte que sangra (Espada Curva): arma a lâmina atrás do ombro e desce na diagonal, puxando o fio com o tronco."""
+    m = Mov(0.7, cat='corte')
+    m.chave(0, **zero())
+    m.chave(0.1, waist=(-10, 42, 0), rightarm=(-140, 40, 34), leftarm=(-40, 0, -20), rightleg=(12, 0, 0), leftleg=(-14, 0, 0), root=Z,
+            root_pos=(0, 0.3, 0.8), arma=(140, 42))
+    m.chave(0.2, waist=(20, -34, 0), rightarm=(-66, -40, 10), leftarm=(26, 0, -28), rightleg=(22, 0, 0), leftleg=(-34, 0, 0), root=Z,
+            root_pos=(0, -1.5, -2.2), arma=(-30, -22))
+    m.chave(0.34, waist=(20, -44, 0), rightarm=(-34, -50, 8), leftarm=(20, 0, -24), rightleg=(20, 0, 0), leftleg=(-30, 0, 0), root=Z,
+            root_pos=(0, -1.4, -2.0), arma=(-105, -34))
+    m.chave(0.7, **zero())
+    return m
+
+
+def corte_largo_fp():
+    return fp(0.7, [(0, Z, Z, Z), (0.1, (-24, 16, 10), (1, 2, 1), Z), (0.22, (4, -34, -24), (0, -1, -1.5), Z), (0.36, (8, -40, -28), (0, -1.6, -1), Z), (0.7, Z, Z, Z)])
+
+
+def puxao():
+    """Tridente: estoca longe, fisga, e puxa com as duas mãos jogando o corpo todo para trás."""
+    m = Mov(0.95, cat='haste')
+    m.chave(0, **zero())
+    m.chave(0.08, waist=(-4, 28, 0), rightarm=(-62, 18, 8), leftarm=(-70, 30, -4), rightleg=(12, 0, 0), leftleg=(-10, 0, 0), root=Z,
+            root_pos=(0, 0, 1.2), arma=(-6, 4))
+    m.chave(0.2, waist=(20, -20, 0), rightarm=(-94, -6, 2), leftarm=(-98, 22, -10), rightleg=(28, 0, 0), leftleg=(-38, 0, 0), root=Z,
+            root_pos=(0, -1.9, -3.6), arma=(0, 0))
+    m.chave(0.3, waist=(16, -12, 0), rightarm=(-90, -4, 2), leftarm=(-94, 22, -10), rightleg=(24, 0, 0), leftleg=(-32, 0, 0), root=Z,
+            root_pos=(0, -1.6, -2.8), arma=(0, 2))
+    m.chave(0.48, waist=(-18, 20, 0), rightarm=(-60, 14, 10), leftarm=(-72, 34, -6), rightleg=(-30, 0, 2), leftleg=(20, 0, -2), root=Z,
+            root_pos=(0, -1.5, 2.8), arma=(-4, 14))
+    m.chave(0.66, waist=(-14, 16, 0), rightarm=(-54, 12, 10), leftarm=(-66, 32, -6), rightleg=(-24, 0, 2), leftleg=(16, 0, -2), root=Z,
+            root_pos=(0, -1.2, 2.2), arma=(-4, 12))
+    m.chave(0.95, **zero())
+    return m
+
+
+def puxao_fp():
+    return fp(0.95, [(0, Z, Z, Z), (0.08, (-3, 4, 0), (0, 0, 1.5), Z), (0.2, (-9, -2, 0), (0, 0.4, -6.5), Z), (0.3, (-8, -2, 0), (0, 0.3, -5.5), Z),
+                     (0.48, (-14, 4, 2), (0, 1.2, 4), Z), (0.66, (-12, 4, 2), (0, 1, 3.4), Z), (0.95, Z, Z, Z)])
+
+
+def lancar_rede():
+    """Rede de Gladiador: roda a rede por cima da cabeça e lança com o braço esticado, o corpo indo atrás."""
+    m = Mov(0.8)
+    m.chave(0, **zero())
+    m.chave(0.1, waist=(-6, 34, 0), rightarm=(-150, 60, 40), leftarm=(-60, 0, -16), rightleg=(12, 0, 0), leftleg=(-14, 0, 0), root=Z, root_pos=(0, 0.2, 0.8))
+    m.chave(0.2, waist=(-10, 10, 0), rightarm=(-190, -20, 12), leftarm=(-70, 0, -14), rightleg=(10, 0, 0), leftleg=(-16, 0, 0), root=Z, root_pos=(0, 0.4, 0.8))
+    m.chave(0.3, waist=(18, -26, 0), rightarm=(-92, -14, 0), leftarm=(-20, 0, -30), rightleg=(-30, 0, 0), leftleg=(24, 0, 0), root=Z, root_pos=(0, -1.4, -2.2))
+    m.chave(0.48, waist=(14, -20, 0), rightarm=(-70, -14, 4), leftarm=(-10, 0, -24), rightleg=(-24, 0, 0), leftleg=(20, 0, 0), root=Z, root_pos=(0, -1.1, -1.8))
+    m.chave(0.8, **zero())
+    return m
+
+
+def lancar_rede_fp():
+    return fp(0.8, [(0, Z, Z, Z), (0.1, (-24, 24, 16), (2, 2, 1), Z), (0.2, (-40, 0, 4), (0, 4, 2), Z), (0.3, (8, -8, -4), (0, 0, -5), Z), (0.48, (12, -8, -4), (0, -1, -4), Z),
+                    (0.8, Z, Z, Z)])
+
+
+def arremesso_curto():
+    """Dardos e machadinha: um arremesso seco, o braço passa por cima do ombro como um chicote."""
+    m = Mov(0.55)
+    m.chave(0, **zero())
+    m.chave(0.1, waist=(-8, 30, 0), rightarm=(-172, 22, 14), leftarm=('-60 + ' + MIRA, -10, -10), rightleg=(12, 0, 0), leftleg=(-16, 0, 0), root=Z,
+            root_pos=(0, 0, 0.8))
+    m.chave(0.2, waist=(16, -24, 0), rightarm=(-74, -14, 4), leftarm=(6, 0, -24), rightleg=(-24, 0, 0), leftleg=(18, 0, 0), root=Z, root_pos=(0, -1.1, -1.8))
+    m.chave(0.32, waist=(14, -22, 0), rightarm=(-36, -20, 4), leftarm=(8, 0, -20), rightleg=(-20, 0, 0), leftleg=(16, 0, 0), root=Z, root_pos=(0, -0.9, -1.5))
+    m.chave(0.55, **zero())
+    return m
+
+
+def arremesso_curto_fp():
+    return fp(0.55, [(0, Z, Z, Z), (0.1, (-38, 8, 6), (0, 3, 2), Z), (0.2, (10, -6, -4), (0, -1, -4), Z), (0.32, (14, -8, -4), (0, -2, -3), Z), (0.55, Z, Z, Z)])
+
+
+def pulo_duplo():
+    """Sandálias Aladas: no ar, encolhe as pernas, bate os pés para baixo e estica o corpo com os braços para cima."""
+    m = Mov(0.6)
+    m.chave(0, **zero())
+    m.chave(0.08, waist=(10, 0, 0), rightarm=(20, 0, 22), leftarm=(20, 0, -22), rightleg=(-52, 0, 4), leftleg=(-38, 0, -4), root=Z, root_pos=Z)
+    m.chave(0.2, waist=(-8, 0, 0), rightarm=(-158, 0, -20), leftarm=(-152, 0, 20), rightleg=(14, 0, 3), leftleg=(24, 0, -3), root=Z, root_pos=Z)
+    m.chave(0.36, waist=(-4, 0, 0), rightarm=(-104, 0, -38), leftarm=(-98, 0, 38), rightleg=(-10, 0, 3), leftleg=(16, 0, -3), root=Z, root_pos=Z)
+    m.chave(0.6, **zero())
+    return m
+
+
+def pulo_duplo_fp():
+    return fp(0.5, [(0, Z, Z, Z), (0.08, (6, 0, 0), (0, -1.4, 0), Z), (0.22, (-10, 0, 0), (0, 1.4, 0), Z), (0.5, Z, Z, Z)])
+
+
+def voar():
+    """Voo curto das sandálias: o corpo inclinado para a frente, um braço adiante e o outro aberto, as pernas para trás balançando."""
+    g = TP + ' * ' + LIVRE + ' * math.clamp(q.anim_time / 0.2, 0, 1)'
+    osc = lambda a, f, p=0: f'math.sin(q.life_time * {f} + {p}) * {a}'
+    b = {
+        'root': {'rotation': [_g(26, g), 0, _g(osc(3, 210), g)]},
+        'waist': {'rotation': [_g(6, g), 0, 0]},
+        'head': {'rotation': [_g(-26, g), 0, 0]},
+        'rightArm': {'rotation': [_g('-52 + ' + osc(5, 300), g), 0, _g(20, g)]},
+        'leftArm': {'rotation': [_g(-16, g), 0, _g('-46 + ' + osc(6, 300, 90), g)]},
+        'rightLeg': {'rotation': [_g('18 + ' + osc(7, 260), g), 0, _g(3, g)]},
+        'leftLeg': {'rotation': [_g('30 + ' + osc(7, 260, 180), g), 0, _g(-3, g)]},
+    }
+    return {'loop': True, 'bones': b}
+
+
+ARMAS_ARENA = {'bote': bote, 'bote_fp': bote_fp, 'carga': carga, 'carga_fp': carga_fp, 'corte_largo': corte_largo, 'corte_largo_fp': corte_largo_fp,
+               'giro_machado': lambda: giro('corte'), 'giro_machado_fp': giro_fp, 'puxao': puxao, 'puxao_fp': puxao_fp,
+               'lancar_rede': lancar_rede, 'lancar_rede_fp': lancar_rede_fp, 'arremesso_curto': arremesso_curto, 'arremesso_curto_fp': arremesso_curto_fp,
+               'pulo_duplo': pulo_duplo, 'pulo_duplo_fp': pulo_duplo_fp}
+
+
 # ------------------------------------------------------------------------------------------------- saída
 PREFIXO = 'animation.olimpo.jogador.'
 
@@ -759,7 +919,8 @@ def animacoes():
     }
     for k, m in movs.items():
         A[k] = m.json()
-    for k, f in ARMAS_DEUSES.items():
+    A['voar'] = voar()
+    for k, f in {**ARMAS_DEUSES, **ARMAS_ARENA}.items():
         m = f()
         A[k] = _volta_inteira(m, m.json())
     return {'format_version': '1.8.0', 'animations': {PREFIXO + k: v for k, v in A.items()}}

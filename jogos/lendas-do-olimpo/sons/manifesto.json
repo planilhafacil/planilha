@@ -2114,5 +2114,112 @@
    "arena/lancas2"
   ],
   "chefe": true
+ },
+ "mob.olimpo.armas.bote": {
+  "arquivos": [
+   "armas/bote1",
+   "armas/bote2"
+  ],
+  "chefe": false
+ },
+ "mob.olimpo.armas.corte": {
+  "arquivos": [
+   "armas/corte1",
+   "armas/corte2",
+   "armas/corte3"
+  ],
+  "chefe": false
+ },
+ "mob.olimpo.armas.carga": {
+  "arquivos": [
+   "armas/carga1",
+   "armas/carga2"
+  ],
+  "chefe": false
+ },
+ "mob.olimpo.armas.escudada": {
+  "arquivos": [
+   "armas/escudada1",
+   "armas/escudada2"
+  ],
+  "chefe": false
+ },
+ "mob.olimpo.armas.clava": {
+  "arquivos": [
+   "armas/clava1",
+   "armas/clava2"
+  ],
+  "chefe": false
+ },
+ "mob.olimpo.armas.puxao": {
+  "arquivos": [
+   "armas/puxao1",
+   "armas/puxao2"
+  ],
+  "chefe": false
+ },
+ "mob.olimpo.armas.rede": {
+  "arquivos": [
+   "armas/rede1",
+   "armas/rede2"
+  ],
+  "chefe": false
+ },
+ "mob.olimpo.armas.rede_prende": {
+  "arquivos": [
+   "armas/rede_prende1",
+   "armas/rede_prende2"
+  ],
+  "chefe": false
+ },
+ "mob.olimpo.armas.rede_solta": {
+  "arquivos": [
+   "armas/rede_solta1",
+   "armas/rede_solta2"
+  ],
+  "chefe": false
+ },
+ "mob.olimpo.armas.dardo": {
+  "arquivos": [
+   "armas/dardo1",
+   "armas/dardo2"
+  ],
+  "chefe": false
+ },
+ "mob.olimpo.armas.dardo_acerto": {
+  "arquivos": [
+   "armas/dardo_acerto1",
+   "armas/dardo_acerto2"
+  ],
+  "chefe": false
+ },
+ "mob.olimpo.armas.machadinha": {
+  "arquivos": [
+   "armas/machadinha1",
+   "armas/machadinha2"
+  ],
+  "chefe": false
+ },
+ "mob.olimpo.armas.ricochete": {
+  "arquivos": [
+   "armas/ricochete1",
+   "armas/ricochete2"
+  ],
+  "chefe": false
+ },
+ "mob.olimpo.armas.asinha": {
+  "arquivos": [
+   "armas/asinha1",
+   "armas/asinha2",
+   "armas/asinha3"
+  ],
+  "chefe": false
+ },
+ "mob.olimpo.armas.pulo_asas": {
+  "arquivos": [
+   "armas/pulo_asas1",
+   "armas/pulo_asas2"
+  ],
+  "chefe": false
  }
 }
