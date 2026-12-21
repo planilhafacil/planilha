@@ -2,7 +2,7 @@
 import json, os, re, sys, uuid, shutil
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-import build_bp, build_bp_nether, build_bp_submundo, build_bp_cronos, build_bp_montarias, build_bp_mar, build_bp_ceu, build_rp_entities, icons, luz_grega, arte_submundo, arte_cronos, arte_asas, blocos_gregos, mini_mapa, arte_deuses, arte_mar, arte_ceu, build_bp_armas_deuses, arte_armas_deuses, arena_pacote, mochila_pacote, armas_arena_pacote, vilas_pacote, vilas_blocos
+import build_bp, build_bp_nether, build_bp_submundo, build_bp_cronos, build_bp_montarias, build_bp_mar, build_bp_ceu, build_rp_entities, icons, luz_grega, arte_submundo, arte_cronos, arte_asas, blocos_gregos, mini_mapa, arte_deuses, arte_mar, arte_ceu, build_bp_armas_deuses, arte_armas_deuses, arena_pacote, mochila_pacote, armas_arena_pacote, vilas_pacote, barcos_pacote, vilas_blocos
 
 ROOT = os.path.dirname(HERE)
 OUT = os.path.join(ROOT, 'addon')
@@ -141,7 +141,7 @@ def sons(rp):
         chefe = info['chefe']
         passo = nome.endswith('.step')
         mob = nome.split('.')[2]
-        defs[nome] = {'category': 'neutral' if mob in MONTARIAS or mob == 'asas' else ('player' if mob in ('combate', 'armas') else ('neutral' if mob == 'arena' else 'hostile')), 'min_distance': 1.0 if passo else 2.0,
+        defs[nome] = {'category': 'neutral' if mob in MONTARIAS or mob == 'asas' else ('player' if mob in ('combate', 'armas') else ('neutral' if mob in ('arena', 'barco') else 'hostile')), 'min_distance': 1.0 if passo else 2.0,
                       'max_distance': (24.0 if chefe else 12.0) if passo else (48.0 if chefe else 20.0),
                       'sounds': [{'name': f'sounds/olimpo/{a}', 'volume': 1.0, 'load_on_low_memory': True} for a in info['arquivos']]}
         for a in info['arquivos']:
@@ -152,7 +152,7 @@ def sons(rp):
     ents = {}
     mobs = sorted({n.split('.')[2] for n in man})
     for mob in mobs:
-        if mob in ('combate', 'armas', 'arena'): continue  # sons do combate e das armas: só tocados pelos scripts
+        if mob in ('combate', 'armas', 'arena', 'barco'): continue  # sons do combate e das armas: só tocados pelos scripts
         ev = {}
         for evento, nosso in {**EVENTOS, **EXTRA.get(mob, {})}.items():
             if f'mob.olimpo.{mob}.{nosso}' in man:
@@ -165,6 +165,7 @@ def sons(rp):
             if k in ents['olimpo:alma_penada']['events']: ev[k] = dict(ents['olimpo:alma_penada']['events'][k])
         ents['olimpo:sombra_guerreiro'] = {'volume': 0.8, 'pitch': 1.15, 'events': ev}
     ents.update(vilas_pacote.sons())   # moradores das vilas
+    ents.update(barcos_pacote.sons())   # piratas
     write(f'{rp}/sounds.json', {'entity_sounds': {'entities': ents}})
     with open(os.path.join(ROOT, 'scripts', 'sons_dados.js'), 'w', encoding='utf-8') as f:
         f.write('// Gerado por gen/build_addon.py: sons próprios que existem no pacote.\n')
@@ -214,10 +215,12 @@ def rp_extras(item_ids):
     lines.append('tile.olimpo:altar_ceu.name=Altar do Céu')
     lines.append('tile.olimpo:altar_arena.name=Altar da Arena')
     for k, n in arena_pacote.NOMES.items(): lines.append(f'entity.olimpo:{k}.name={n}')
-    for k, n in {**mochila_pacote.NOMES, **armas_arena_pacote.NOMES, **vilas_pacote.NOMES}.items(): lines.append(f'entity.olimpo:{k}.name={n}')
-    for k, n in vilas_pacote.NOMES.items(): lines.append(f'item.spawn_egg.entity.olimpo:{k}.name=Ovo de {n}')
+    for k, n in {**mochila_pacote.NOMES, **armas_arena_pacote.NOMES, **vilas_pacote.NOMES, **barcos_pacote.NOMES}.items(): lines.append(f'entity.olimpo:{k}.name={n}')
+    for k, n in {**vilas_pacote.NOMES, **{k: n for k, n in barcos_pacote.NOMES.items() if k != 'caribdis'}}.items(): lines.append(f'item.spawn_egg.entity.olimpo:{k}.name=Ovo de {n}')
     for k, n in vilas_blocos.NOMES.items(): lines.append(f'tile.olimpo:{k}.name={n}')
     lines.append('action.interact.olimpo_conversar=Conversar')
+    lines.append('action.interact.olimpo_embarcar=Embarcar')
+    lines.append('action.interact.olimpo_guardar_barco=Guardar o barco')
     lines.append('item.elytra.name=Asas de Pégaso')
     lines.append('pack.name=Lendas do Olimpo')
     os.makedirs(f'{RP}/texts', exist_ok=True)
@@ -244,6 +247,7 @@ def build():
     mochila_pacote.build_bp(BP, write)   # Mochila: 3 tamanhos, a mochila aberta no chão, o cadeado e a receita
     print('vilas:', vilas_pacote.plantas())
     vilas_pacote.build_bp(BP, write)   # Vilas gregas: moradores, trocas em dracmas, blocos novos, dracma e mapa do tesouro
+    barcos_pacote.build_bp(BP, write)   # Barco grego: Trirreme, Argo, barquinho, piratas e a Caríbdis
     armas_arena_pacote.build_bp(BP, write)   # Armas da Arena (10 x 4 níveis), o que voa, Sandálias Aladas e a receita
     spawn_rules()
     build_rp_entities.build(RP)
@@ -260,6 +264,8 @@ def build():
     ids += armas_arena_pacote.icones(f'{RP}/textures/items')
     ids += vilas_pacote.icones(f'{RP}/textures/items')
     vilas_pacote.build_rp(RP, write)   # Vilas gregas: moradores (3 cores), aldeões do Minecraft com roupa grega e os blocos novos
+    ids += barcos_pacote.icones(f'{RP}/textures/items')
+    barcos_pacote.build_rp(RP, write)   # barcos (remos, vela, balanço), piratas, Caríbdis e o redemoinho
     armas_arena_pacote.build_rp(RP, write)   # armas da Arena na mão e voando, sandálias vestidas (asas que batem)
     ids += arte_deuses.recursos(RP, write)  # armaduras dos deuses: modelos, texturas, attachables e ícones
     for k, v in arte_deuses.itens(build_bp.armor).items(): write(f'{BP}/items/{k}.json', v)

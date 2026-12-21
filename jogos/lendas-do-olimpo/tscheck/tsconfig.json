@@ -47,6 +47,7 @@
     "../olimpo/scripts/armas_arena.js",
     "../olimpo/scripts/sandalias.js",
     "../olimpo/scripts/vilas.js",
+    "../olimpo/scripts/barcos.js",
     "../olimpo/scripts/vilas_dados.js"
   ]
 }

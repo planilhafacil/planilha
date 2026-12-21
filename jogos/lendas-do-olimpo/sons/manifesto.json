@@ -2221,5 +2221,73 @@
    "armas/pulo_asas2"
   ],
   "chefe": false
+ },
+ "mob.olimpo.barco.remada": {
+  "arquivos": [
+   "barco/remada1",
+   "barco/remada2",
+   "barco/remada3"
+  ],
+  "chefe": true
+ },
+ "mob.olimpo.barco.range": {
+  "arquivos": [
+   "barco/range1",
+   "barco/range2",
+   "barco/range3"
+  ],
+  "chefe": true
+ },
+ "mob.olimpo.barco.vela": {
+  "arquivos": [
+   "barco/vela1",
+   "barco/vela2"
+  ],
+  "chefe": true
+ },
+ "mob.olimpo.barco.onda": {
+  "arquivos": [
+   "barco/onda1",
+   "barco/onda2"
+  ],
+  "chefe": true
+ },
+ "mob.olimpo.barco.batida": {
+  "arquivos": [
+   "barco/batida1",
+   "barco/batida2"
+  ],
+  "chefe": true
+ },
+ "mob.olimpo.barco.encalha": {
+  "arquivos": [
+   "barco/encalha1"
+  ],
+  "chefe": true
+ },
+ "mob.olimpo.barco.afunda": {
+  "arquivos": [
+   "barco/afunda1"
+  ],
+  "chefe": true
+ },
+ "mob.olimpo.barco.redemoinho": {
+  "arquivos": [
+   "barco/redemoinho1",
+   "barco/redemoinho2"
+  ],
+  "chefe": true
+ },
+ "mob.olimpo.barco.atena": {
+  "arquivos": [
+   "barco/atena1"
+  ],
+  "chefe": true
+ },
+ "mob.olimpo.barco.piratas": {
+  "arquivos": [
+   "barco/piratas1"
+  ],
+  "chefe": true
  }
 }

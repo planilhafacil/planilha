@@ -487,10 +487,13 @@ const FALAS = {
 };
 const NOME = { crianca: 'Criança', construtor: 'Construtor', ator: 'Ator', espartano: 'Espartano', espartana: 'Espartana', capitao: 'Capitão', hoplita_atenas: 'Hoplita' };
 const CALADO = new Map();
+/** o estaleiro (barcos.js) se liga aqui: recebe (jogador, construtor, frase) e devolve true quando abriu o menu dele */
+export const ganchosVila = { /** @type {any} */ construtor: undefined };
 world.afterEvents.playerInteractWithEntity.subscribe((ev) => {
   const p = ev.player, m = ev.target, t = String(safe(() => m.typeId)).replace('olimpo:povo_', '');
   if (!FALAS[t] || (CALADO.get(p.id) ?? 0) > system.currentTick) return;
   CALADO.set(p.id, system.currentTick + 15);
+  if (t === 'construtor' && safe(() => ganchosVila.construtor?.(p, m, FALAS.construtor[Math.floor(Math.random() * FALAS.construtor.length)]))) return;
   const L = FALAS[t]; safe(() => p.sendMessage(`§6${NOME[t]}: §f${L[Math.floor(Math.random() * L.length)]}`));
   if (t === 'crianca') safe(() => m.dimension.playSound('mob.villager.yes', m.location, { volume: 0.7, pitch: 1.7 }));
 });
@@ -564,6 +567,13 @@ function acharTesouro(p, l) {
     return true;
   }
   return false;
+}
+/** Tesouros que a proa do Argo sente: mapas do tesouro abertos e vilas com baús ainda escondidos. */
+export function tesourosPerto(x, z, raio) {
+  const L = [];
+  for (const id of tesourosConhecidos()) { const t = lerTesouro(id); if (t) L.push({ x: t.x + 0.5, z: t.z + 0.5, mapa: true }); }
+  for (const [, e] of vilasPerto(x, z)) if (e.est === 'pronta' && VILAS[e.t].baus.length > (e.achados?.length ?? 0)) L.push({ x: e.cx, z: e.cz, mapa: false });
+  return L.map((t) => ({ ...t, d: Math.hypot(t.x - x, t.z - z) })).filter((t) => t.d <= raio).sort((a, b) => a.d - b.d);
 }
 function tesourosConhecidos() { return safe(() => world.getDynamicPropertyIds())?.filter((k) => k.startsWith('olimpo:tesouro:')).map((k) => k.slice(15)) ?? [...TES.keys()]; }
 

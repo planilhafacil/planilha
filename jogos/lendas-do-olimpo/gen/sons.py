@@ -1027,11 +1027,41 @@ def arena():
     reg(m, 'lancas', *[junta((0, 0.8 * sopro(0.25, 800, 4000, 150 + s)), (0.06, metal(0.5, 1250 + 150 * s, queda=14, seed=s)), (0.08, 0.6 * metal(0.4, 1900 + 120 * s, queda=16, seed=s + 5))) for s in (1, 2)])
 
 
+def rangido(dur, f0, seed=1):
+    """Madeira do casco rangendo: a tábua prende e solta muitas vezes por segundo, cada vez num tom um pouco diferente."""
+    n = int(dur * SR); r = np.random.default_rng(seed); x = np.zeros(n); t = 0.0
+    while t < dur - 0.03:
+        k = t / dur; f = f0 * (1 + 0.5 * np.sin(3.1 * k + seed)) * r.uniform(0.96, 1.04); i = int(t * SR); L = min(int(0.028 * SR), n - i); s = np.arange(L) / SR
+        x[i:i + L] += np.sin(2 * np.pi * f * 9 * s) * np.exp(-s / 0.006) * r.uniform(0.5, 1) + 0.6 * np.sin(2 * np.pi * f * 21 * s) * np.exp(-s / 0.003)
+        t += 1 / f
+    return passa(x, 180, 4200) * curva([(0, 0), (0.15, 1), (0.6, 0.7), (1, 0)], n)
+
+
+def barco():
+    m = 'barco'
+    # remada: a pá entra na água, puxa e sai pingando (com a madeira gemendo no apoio)
+    reg(m, 'remada', *[junta((0, 0.7 * jato(0.45, 10 + s)), (0.02, 0.35 * baque(0.25, 80, 1.0, 14 + s)), (0.12, 0.25 * rangido(0.4, 26 + 3 * s, 17 + s)), (0.42, 0.35 * bolhas(0.35, 7, 20 + s))) for s in (1, 2, 3)])
+    reg(m, 'range', *[rangido(1.1 + 0.2 * s, 16 + 4 * s, 30 + s) for s in (1, 2, 3)])
+    # vela enchendo: o pano bate e estica com o vento
+    reg(m, 'vela', *[junta((0, 0.7 * sopro(1.2, 260, 900, 40 + s, 0.8)), (0.25, 0.9 * baque(0.3, 95, 0.8, 43 + s)), (0.27, 0.5 * passa(ruido(int(0.3 * SR), 45 + s), 200, 1800) * curva([(0, 1), (0.3, 0.4), (1, 0)], int(0.3 * SR))), (0.6, 0.25 * rangido(0.7, 20, 47 + s))) for s in (1, 2)])
+    reg(m, 'onda', *[onda_mar(1.6 + 0.2 * s, 50 + 5 * s, 0.8) for s in (1, 2)])
+    # batida do esporão: bronze, madeira quebrando e água subindo
+    reg(m, 'batida', *[junta((0, 1.2 * baque(0.6, 48, 2.0, 60 + s)), (0, 0.5 * metal(0.9, 260 + 40 * s, seed=s)), *[(0.03 + 0.05 * i, 0.7 * passo_leve(65 + 7 * s + i, 1400)) for i in range(9)], (0.08, 0.6 * rangido(0.7, 34, 70 + s)), (0.15, 0.7 * jato(0.8, 74 + s))) for s in (1, 2)])
+    reg(m, 'encalha', junta((0, baque(0.5, 55, 1.4, 80)), (0.04, 0.8 * passa(ruido(int(0.9 * SR), 81), 120, 1200) * curva([(0, 1), (0.4, 0.5), (1, 0)], int(0.9 * SR))), (0.1, 0.6 * rangido(0.9, 24, 82))))
+    reg(m, 'afunda', junta((0, 0.9 * rangido(2.4, 13, 90)), (0.3, 0.8 * bolhas(3.0, 46, 91)), (0.6, 0.6 * redemoinho_som(2.6, 92)), (1.2, 0.8 * baque(0.8, 40, 1.6, 93))))
+    # Caríbdis: o mar girando como um ralo gigante e o ronco da garganta dela
+    reg(m, 'redemoinho', *[junta((0, redemoinho_som(3.2, 100 + s)), (0.3, 0.5 * baleia(2.4, [(0, 62), (0.5, 48), (1, 40)], 104 + s, 0.42)), (0, 0.4 * ronco_terra(3.0, 107 + s))) for s in (1, 2)])
+    # voz de Atena no Argo: três notas de lira e um sopro de coro
+    reg(m, 'atena', junta(*[(0.16 * i, 0.7 * corda_dedilhada(f, 1.6, 110 + i, 0.5, 0.9985)) for i, f in enumerate((440, 554, 659))], (0.2, 0.22 * voz(1.5, [(0, 330), (1, 330)], ('a', 'o'), 0.05, 0.0, 0.004, 1.15, 0.2, (5, 0.02), 115, 0.35, 0.5))))
+    # búzio dos piratas chegando
+    reg(m, 'piratas', junta((0, buzina_concha(1.5, 147, 120)), (0.9, 0.8 * buzina_concha(1.6, 110, 121))))
+
+
 TODOS = [hoplita, centauro, aracne, automato, sombra, harpia, feiticeira, tritao, filhote_hidra, minotauro, medusa, hidra, ciclope,
          furia, alma_penada, guerreiro_tartaro, salamandra, satiro, satiro_bruto, satiro_morto, javali, javali_morto,
          cerbero, cerberinho, cerbero_amigo, hades, cronos, pegaso, grifo, hipocampo, ceto, filhote_ceto, ceto_montaria, poseidon,
-         aguia, filhote_aguia, aguia_montaria, zeus, combate, armas_deuses, armas_arena, arena]
-CHEFES = {'minotauro', 'medusa', 'hidra', 'ciclope', 'alma_penada', 'cerbero', 'hades', 'cronos', 'ceto', 'poseidon', 'aguia', 'zeus', 'arena'}
+         aguia, filhote_aguia, aguia_montaria, zeus, combate, armas_deuses, armas_arena, arena, barco]
+CHEFES = {'minotauro', 'medusa', 'hidra', 'ciclope', 'alma_penada', 'cerbero', 'hades', 'cronos', 'ceto', 'poseidon', 'aguia', 'zeus', 'arena', 'barco'}
 
 if __name__ == '__main__':
     out = sys.argv[1]

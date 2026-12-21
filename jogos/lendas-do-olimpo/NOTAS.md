@@ -1371,7 +1371,7 @@ pra baixo?"; "Zeus no End?". Escolhas: "Mapa desenhado", "O mapa" (o travamento)
 - Voo: asas de Dédalo e Ícaro (penas e cera; derretem perto do calor), sandálias aladas de Hermes, cavalos alados.
   (Já existem: Asas de Pégaso, montaria de Águia, voo de Hermes/Zeus/Apolo pela armadura e graça.)
 
-## Vilas gregas + Barco grego — PRÉVIA em imagens feita e APROVADA em 21/12 (vilas construídas; ver a seção seguinte)
+## Vilas gregas + Barco grego — PRÉVIA em imagens feita e APROVADA em 21/12 (vilas e barcos construídos; ver as seções seguintes)
 - Imagens: `previa/Previa-Vila-{1-Plebeus,2-Esparta,3-Litoral,4-Atenas,5-Povo,6-Trocas-e-Segredos}.jpg` e
   `previa/Previa-Barco-{1-Os-Barcos,2-Como-Funciona}.jpg`.
 - Plantas (blocos de verdade): `gen/vilas/plantas.js` + `plantas_pecas.js` (mudaram de pasta; o jogo e a prévia usam as mesmas). y=0 é o chão.
@@ -1410,3 +1410,27 @@ pra baixo?"; "Zeus no End?". Escolhas: "Mapa desenhado", "O mapa" (o travamento)
 - Testado sem o jogo: as 4 vilas nas 4 direções iguais às plantas, bloco por bloco; moradores em pé; praia nos 4 lados do mar.
 - Conferir no celular: aparência das vilas e da borda do terreno, velocidade da construção, tela de trocas, roupa dos aldeões (andando,
   dormindo), treino e luta dos espartanos, portas, vozes, mapa do tesouro na mão.
+
+## Barco grego — CONSTRUÍDO em 21/12 (entra na 2.5.0; ainda não testado no celular)
+- Arquivos: `gen/barcos_pacote.py` (corpo, assentos, movimentos, piratas, Caríbdis, itens, ícones), `gen/models_barcos.py` (o toldo ficou
+  mais alto para não encostar na cabeça do capitão; +1 banco para ele), `scripts/barcos.js` (tudo que acontece no mar),
+  `gen/sons.py` pasta `barco` (10 sons feitos por código), partículas `espuma`, `respingo` e `lasca`, `teste/test_barcos.mjs` (180 ok).
+- Física (por script, a cada tick; o barco não tem gravidade, então fica boiando se o jogo fechar): rema (4,6 blocos/s), segurando para a
+  frente 2 s a vela abre aos poucos (Trirreme ~10 blocos/s, Argo ~9); solta e desliza; para trás freia e dá ré. Curva começa e termina
+  devagar e o casco inclina para fora. Vento muda de direção e força (a favor +24%, contra −24%; seta na barra). Ondas: calmo quase nada,
+  chuva mais, tempestade em alto-mar muito mais. Bate em terra e cais sem atravessar; batida forte machuca o casco. A água continua plana.
+- O lado do joystick é conferido vendo o jogador andar de lado a pé (se vier invertido, corrige sozinho).
+- Vida do casco é do script (`olimpo:casco`): soco, flecha e explosão não estragam o barco do jogador. Só batida forte e a Caríbdis estragam.
+  Remenda 2 a cada 5 s depois de 20 s sem apanhar. Se afundar, sobra 1/3 da madeira e do ouro.
+- Esporão: 2 / 5 / 10 corações (Argo 80%); não machuca jogadores, gregos, aldeões, bichos domados. Navio pirata: umas 3 pancadas de vela cheia.
+- Estaleiro: falar com o Construtor na Vila do Litoral abre o menu (64 madeiras + 12 ouros; 96 + 24; tora vale 4, com troco; criativo não
+  paga). O barco aparece na água perto do cais; se não couber, vira item. Agachar + tocar no barco vazio guarda como item (com o nome e a vida);
+  o item põe de volta na água. 3 barquinhos de pesca no cais (só remo, 2 lugares; o que sumir volta no outro dia).
+- Argo: avisa Caríbdis, piratas, monstros, tesouro (mapas abertos e vilas com baú escondido) e templos/covis, com o rumo; não fala demais.
+- Piratas: só em alto-mar, depois de 75 s navegando, no mínimo 8 min entre um navio e outro, nunca no Pacífico. Perseguem, encostam e pulam a
+  bordo (até 2 juntos; capitão por último), o arqueiro atira do navio. Vencer: 12 a 20 dracmas, ouro, 40% mapa do tesouro, 30% diamante,
+  direto na bolsa. Se todos fugirem 90 blocos ou passar 6 min, vão embora sem prêmio.
+- Caríbdis: mar fundo, no mínimo 12 min entre uma e outra, dura 40 s; puxa girando (raio 30), machuca só no meio; vela cheia escapa. Sem prêmio.
+- Conferir no celular: joystick (frente, lados), câmera de longe, altura de quem senta (jogador e pirata), remos e vela, curva e balanço,
+  toque para embarcar e agachar + tocar para guardar, menu do estaleiro, luta com piratas sentado no barco, redemoinho, sons, travadas.
+- Próximo: montar a versão final 2.5.0 (perguntar antes).

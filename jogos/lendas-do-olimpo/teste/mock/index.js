@@ -4,6 +4,7 @@ const signal = (name) => { const subs = []; return { subs, subscribe(f) { subs.p
 const evs = (names) => Object.fromEntries(names.map((n) => [n, signal(n)]));
 export const EquipmentSlot = { Mainhand: 'Mainhand', Offhand: 'Offhand', Head: 'Head', Chest: 'Chest', Legs: 'Legs', Feet: 'Feet' };
 export const GameMode = { Adventure: 'Adventure', Creative: 'Creative', Spectator: 'Spectator', Survival: 'Survival' };
+export const Difficulty = { Peaceful: 'Peaceful', Easy: 'Easy', Normal: 'Normal', Hard: 'Hard' };
 export const WeatherType = { Clear: 'Clear', Rain: 'Rain', Thunder: 'Thunder' };
 export const InputButton = { Jump: 'Jump', Sneak: 'Sneak' };
 export const EntitySwingSource = { Attack: 'Attack', Build: 'Build', DropItem: 'DropItem', Event: 'Event', Interact: 'Interact', Mine: 'Mine', None: 'None' };

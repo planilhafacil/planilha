@@ -24,6 +24,10 @@ PARTES = {
     'petala':  dict(cel=[9, 10], cor=('1.0', '0.5 + v.particle_random_3 * 0.5', '0.55 + v.particle_random_4 * 0.45'), tam=0.13, vida=4.5, acel=(0, -0.9, 0), arrasto=1.6, brilha=False, cresce=0.0),
     # Sandálias Aladas: peninha branca que solta das asas e cai devagar
     'pena':    dict(cel=[11], cor=(1.0, 1.0, 1.0), tam=0.11, vida=1.6, acel=(0, -1.1, 0), arrasto=2.4, brilha=False, cresce=0.0),
+    # Barcos (21/12): espuma do rastro (abre e some), gota d'água que espirra e cai, lasca de madeira da batida
+    'espuma':  dict(cel=[12, 13], cor=(0.94, 0.98, 1.0), tam=0.34, vida=1.5, acel=(0, -0.05, 0), arrasto=1.8, brilha=False, cresce=1.1),
+    'respingo': dict(cel=[14], cor=(0.78, 0.92, 1.0), tam=0.11, vida=0.95, acel=(0, -11.0, 0), arrasto=0.3, brilha=False, cresce=0.0),
+    'lasca':   dict(cel=[15], cor=('0.55 + v.particle_random_3 * 0.2', '0.36 + v.particle_random_3 * 0.16', '0.2 + v.particle_random_3 * 0.1'), tam=0.13, vida=1.5, acel=(0, -10.0, 0), arrasto=0.3, brilha=False, cresce=0.0),
 }
 
 
@@ -96,6 +100,14 @@ def atlas():
     x0, y0 = _cel(11)
     d.polygon([(x0 + 13, y0 + 1), (x0 + 14, y0 + 5), (x0 + 9, y0 + 11), (x0 + 5, y0 + 12), (x0 + 4, y0 + 9), (x0 + 8, y0 + 3)], fill=B, outline=E)
     d.line((x0 + 1, y0 + 14, x0 + 12, y0 + 3), fill=C)
+    # 12 e 13: espuma do mar (bolhas juntas, furadas); 14: gota d'água; 15: lasca de madeira
+    F, G = (255, 255, 255, 215), (225, 236, 242, 170)
+    for i, L in ((12, ((3, 6, 5), (8, 4, 6), (7, 9, 5), (11, 10, 3), (2, 11, 3))), (13, ((2, 3, 4), (9, 3, 4), (5, 7, 6), (11, 9, 4), (3, 12, 3)))):
+        x0, y0 = _cel(i)
+        for x, y, t in L: d.ellipse((x0 + x, y0 + y, x0 + x + t - 1, y0 + y + t - 1), fill=F, outline=G)
+        for x, y in ((5, 8), (9, 6), (8, 11), (12, 11), (4, 4)): d.point((x0 + x, y0 + y), fill=(0, 0, 0, 0))
+    ret(14, 7, 3, 2, 2, B); ret(14, 6, 5, 4, 3, B); ret(14, 5, 8, 6, 4, B); ret(14, 6, 12, 4, 1, C); ret(14, 9, 9, 1, 2, C)
+    for k in range(9): ret(15, 3 + k, 11 - k, 3, 2, B if k % 3 else C)
     return im
 
 

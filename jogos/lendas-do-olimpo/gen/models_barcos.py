@@ -105,7 +105,7 @@ def _meandro(d, W, y, cor):
 
 
 def trirreme():
-    m = Model('geometry.olimpo.trirreme', 256, escala=1); m.bone('root', [0, 0, 0]); m.bone('balanco', [0, 0, 0], 'root'); C = 184; L = 42; cv = 15
+    m = Model('geometry.olimpo.trirreme', 256, escala=1); C = 184; L = 42; cv = 15; m.bone('root', [0, 0, 0]); m.bone('balanco', [0, cv, 0], 'root')
     b, sobe = casco(m, C, L, cv, -9, ('#9a6a3a', '#6b4526', '#a3262a', '#7a4f2a', '#b98a52')); esporao(b, -C / 2 + 4, y=2.5, e=1.25); olho(b, L, C, 9.5, -C / 2 + 22)
     proa(b, -C / 2 + 5, 17, '#7a4f2a', 1.0); popa(b, C / 2 - 7, 20, '#7a4f2a', '#a3262a', 1.0)
     im, d = _tela(66, 52, '#f1e8d2', '#c23b32', 11); d.rectangle([0, 0, 65, 1], fill='#8a2a20'); d.rectangle([0, 44, 65, 51], fill='#f1e8d2'); _meandro(d, 66, 45, '#8a2a20'); d.ellipse([18, 8, 47, 37], fill='#f1e8d2', outline='#8a2a20', width=2)
@@ -117,15 +117,15 @@ def trirreme():
         for l in (-1, 1):
             e = m.bone(f'esc{i}{l}', [l * 21.6, cv + 3.4, -40 + i * 14], 'balanco', rotation=[0, -90 * l, 0]); escudinho(e, l * 21.6, cv + 3.4, -40 + i * 14, '#c08a45', '#8a5e2a', '#8a1c1c')
     t = m.bone('toldo', [0, cv, 58], 'balanco')   # toldo do capitão e lemes
-    for x in (-10, 9): [t.add([x, cv, z], [1.2, 17, 1.2], '#7a4f2a', 'wood') for z in (46, 64)]
-    for i in range(5): t.add([-12 + i * 4.8, cv + 16.6 + (1.6 if i in (1, 3) else 2.6 if i == 2 else 0), 44], [4.9, 1, 24], '#a3262a' if i % 2 == 0 else '#f1e8d2', 'cloth')
+    for x in (-10, 9): [t.add([x, cv, z], [1.2, 26, 1.2], '#7a4f2a', 'wood') for z in (46, 64)]
+    for i in range(5): t.add([-12 + i * 4.8, cv + 25.6 + (1.6 if i in (1, 3) else 2.6 if i == 2 else 0), 44], [4.9, 1, 24], '#a3262a' if i % 2 == 0 else '#f1e8d2', 'cloth')
     for l in (-1, 1): g = m.bone('leme_' + ('d' if l < 0 else 'e'), [l * 13, cv + 4, C / 2 - 20], 'balanco', rotation=[28, 0, -l * 8]); g.add([l * 14 - .8, -20, C / 2 - 21], [1.6, 46, 1.6], '#94682f', 'wood'); g.add([l * 14 - .7, -26, C / 2 - 23.5], [1.4, 18, 6], '#94682f', 'wood')
-    for z in (-26, 18, 32): b.add([-9, cv + .2, z], [18, 4.4, 5], '#8a5e34', 'wood')          # bancos
+    for z in (-26, 18, 32, 50): b.add([-9, cv + .2, z], [18, 4.4, 5], '#8a5e34', 'wood')          # bancos
     return m
 
 
 def argo():
-    m = Model('geometry.olimpo.argo', 256, escala=1); m.bone('root', [0, 0, 0]); m.bone('balanco', [0, 0, 0], 'root'); C = 208; L = 54; cv = 19
+    m = Model('geometry.olimpo.argo', 256, escala=1); C = 208; L = 54; cv = 19; m.bone('root', [0, 0, 0]); m.bone('balanco', [0, cv, 0], 'root')
     b, sobe = casco(m, C, L, cv, -11, ('#c08d4c', '#8a5e34', '#2f5fa8', OURO, '#d0a263'), borda=6); olho(b, L, C, 12.5, -C / 2 + 27, '#2fa0a8')
     popa(b, C / 2 - 8, 24, '#c08d4c', '#2f5fa8', 1.15)
     im, d = _tela(82, 60, '#274b8c'); _meandro(d, 82, 2, '#e3bd4c'); _meandro(d, 82, 51, '#e3bd4c'); o = '#f0d488'   # coruja de Atena
@@ -148,15 +148,15 @@ def argo():
     # velocino de ouro no mastro, toldo azul
     v = m.bone('velocino', [0, 38, -2], 'mastro'); [v.add([-6 + (i % 2) * .6, 22 + i * 3, -3.2 + (i % 2) * .4], [12 - (i % 2) * 1.2, 3.4, 2.4], '#f2cf4e', 'fur', seed=i) for i in range(5)]
     t = m.bone('toldo', [0, cv, 62], 'balanco')
-    for x in (-13, 12): [t.add([x, cv, z], [1.4, 20, 1.4], '#8a5e34', 'wood') for z in (50, 74)]
-    for i in range(6): t.add([-15 + i * 5, cv + 19.6 + (1.6 if i in (1, 4) else 2.6 if i in (2, 3) else 0), 48], [5.1, 1, 30], '#2f5fa8' if i % 2 == 0 else '#f0d488', 'cloth')
+    for x in (-13, 12): [t.add([x, cv, z], [1.4, 27, 1.4], '#8a5e34', 'wood') for z in (50, 74)]
+    for i in range(6): t.add([-15 + i * 5, cv + 26.6 + (1.6 if i in (1, 4) else 2.6 if i in (2, 3) else 0), 48], [5.1, 1, 30], '#2f5fa8' if i % 2 == 0 else '#f0d488', 'cloth')
     for l in (-1, 1): g = m.bone('leme_' + ('d' if l < 0 else 'e'), [l * 15, cv + 4, C / 2 - 22], 'balanco', rotation=[28, 0, -l * 8]); g.add([l * 16 - .8, -22, C / 2 - 23], [1.8, 52, 1.8], '#c08d4c', 'wood'); g.add([l * 16 - .7, -28, C / 2 - 26], [1.6, 20, 7], '#c08d4c', 'wood')
-    for z in (-30, 20, 36): b.add([-12, cv + .2, z], [24, 4.6, 6], '#a9793f', 'wood')
+    for z in (-30, 20, 36, 56): b.add([-12, cv + .2, z], [24, 4.6, 6], '#a9793f', 'wood')
     return m
 
 
 def navio_pirata():
-    m = Model('geometry.olimpo.navio_pirata', 256, escala=1); m.bone('root', [0, 0, 0]); m.bone('balanco', [0, 0, 0], 'root'); C = 152; L = 40; cv = 15
+    m = Model('geometry.olimpo.navio_pirata', 256, escala=1); C = 152; L = 40; cv = 15; m.bone('root', [0, 0, 0]); m.bone('balanco', [0, cv, 0], 'root')
     b, _ = casco(m, C, L, cv, -9, ('#3f3128', '#2a211b', '#5a1420', '#2a211b', '#5a4838')); esporao(b, -C / 2 + 4, '#6d7078', y=2.5, e=1.1); olho(b, L, C, 9.5, -C / 2 + 19, '#c8221c'); proa(b, -C / 2 + 5, 17, '#2a211b', .9); popa(b, C / 2 - 7, 20, '#2a211b', '#5a1420', .85)
     im, d = _tela(60, 48, '#26242b', '#302d36', 12); c = '#e6e0d0'; d.ellipse([19, 8, 41, 30], fill=c); d.rectangle([24, 27, 36, 35], fill=c); [d.ellipse([x - 3, 16, x + 3, 23], fill='#7a1016') for x in (25, 35)]; d.polygon([(30, 23), (28, 27), (32, 27)], fill='#26242b'); [d.line([(x, 30), (x, 35)], fill='#26242b') for x in (26, 29, 32, 35)]
     d.line([(12, 40), (48, 28)], fill='#b8bcc4', width=2); d.line([(12, 28), (48, 40)], fill='#b8bcc4', width=2); vela(m, 60, 48, 32, -4, im, mastro='#2a211b', topo='#6d7078')
@@ -166,7 +166,7 @@ def navio_pirata():
 
 
 def barquinho():
-    m = Model('geometry.olimpo.barquinho', 128, escala=1); m.bone('root', [0, 0, 0]); m.bone('balanco', [0, 0, 0], 'root'); b, _ = casco(m, 60, 24, 7, -5, ('#e8e2d0', '#c9bfa6', '#2f78a8', '#2f5fa8', '#a9793f'), fatia=5, borda=3); olho(b, 24, 60, 4, -20, nivel=.9); b.add([-9, 5.4, -2], [18, 1.6, 4], '#8a5e34', 'wood'); b.add([-9, 5.4, 12], [18, 1.6, 4], '#8a5e34', 'wood')
+    m = Model('geometry.olimpo.barquinho', 128, escala=1); m.bone('root', [0, 0, 0]); m.bone('balanco', [0, 6, 0], 'root'); b, _ = casco(m, 60, 24, 7, -5, ('#e8e2d0', '#c9bfa6', '#2f78a8', '#2f5fa8', '#a9793f'), fatia=5, borda=3); olho(b, 24, 60, 4, -20, nivel=.9); b.add([-9, 5.4, -2], [18, 1.6, 4], '#8a5e34', 'wood'); b.add([-9, 5.4, 12], [18, 1.6, 4], '#8a5e34', 'wood')
     for l in 'de': remos(m, l, 0, 9, 1, 11, 9, 24, 24, 'a')
     return m
 

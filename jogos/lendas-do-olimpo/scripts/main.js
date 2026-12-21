@@ -27,6 +27,7 @@ import { abrirMissoes, marcarRaio, fatorFavor } from './missoes.js'; // Missões
 import { tocarAltarCeu, saltoDoTrovao, ganchosZeus, zeusOcupado, KEY_VITORIAS_ZEUS, VITORIAS_AMBROSIA } from './zeus.js'; // Etapa 4: Zeus no End, Águia de Zeus, Zeus, Raio Mestre e Salto do Trovão
 import { tocarAltarArena } from './arena.js'; // Arena com ondas: o Coliseu, 20 ondas, chefões, plateia, armadilhas e placar
 import { vilaPronta } from './vilas.js'; // Vilas gregas: plebeus, Esparta, litoral e Atenas; moradores, trocas em dracmas, baús escondidos e mapa do tesouro
+import './barcos.js'; // Barcos gregos: Trirreme, Argo, estaleiro, vento, ondas, esporão, piratas e a Caríbdis
 import './mochila.js'; // Mochila: 3 tamanhos, aberta no chão, guarda tudo, nas costas, só o dono abre
 
 // ------------------------------------------------------------------ utilidades
