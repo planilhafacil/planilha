@@ -1201,6 +1201,16 @@ pra baixo?"; "Zeus no End?". Escolhas: "Mapa desenhado", "O mapa" (o travamento)
 - Sobre a 2.3.1: Missões dos deuses (Altar do Olimpo, Favor e títulos, revanche da Ceto e do Cérbero) + Arena com ondas.
 - Próximo: Barco grego — mandar proposta e prévia antes (usar as ideias de transportes abaixo).
 
+## Barco grego (pedido de 21/12) — escolhas do usuário (prévia em imagens antes de construir)
+- Barcos: "Trirreme grega (Recomendado)" (vela, remos que se mexem, esporão de bronze, 4 lugares) e "Argo, o navio que
+  fala (Recomendado)" (a voz de Atena avisa monstros, tesouros e templos por perto). Não quis: Barco de Caronte, Navio de Teseu.
+- Como pegar: "Porto grego no litoral (Recomendado)" — porto com cais e estaleiro aparece na beira do mar (como os
+  templos, no mini mapa); lá monta o barco com madeira e ouro.
+- Extras: "Física das ondas e vento (Recomendado)" (balança, vela enche, acelera aos poucos, curva devagar), "Esporão de
+  bronze (Recomendado)" (bater de frente machuca e empurra, mais forte quanto mais rápido), "Piratas e monstros do mar".
+  Não quis: balista.
+- Outros transportes: "Só o barco agora (Recomendado)" — carruagens e voo ficam para depois.
+
 ## Ideias de transportes gregos (mandadas pelo usuário em 21/12, para a etapa do Barco grego)
 - Carruagens e bigas (de guerra), carruagens divinas puxadas pelo animal de cada deus (cavalos de vento de Zeus,
   hipocampos de Poseidon, cisnes de Apolo, cervos de Ártemis), animais de carga (bois, jumentos).
