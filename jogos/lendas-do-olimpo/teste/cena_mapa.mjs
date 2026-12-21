@@ -1,7 +1,7 @@
 // Monta 3 cenas de exemplo (superfície, caverna, Nether) e guarda o texto do mapa de cada uma.
 import * as mc from '@minecraft/server';
 import fs from 'node:fs';
-const { ENTS, dim, Player, Entity, BLOCKS, wdyn } = mc;
+const { ENTS, dim, Player, Entity, BLOCKS, wdyn, world } = mc;
 const mapa = await import('./mapa.js');
 const B = (x, y, z, id) => BLOCKS.set(`${x},${y},${z}`, id);
 const p = new Player('Teste', { x: 0.5, y: 65, z: 0.5 }, dim); ENTS.push(p);
@@ -24,6 +24,9 @@ mk('olimpo:minotauro', -20.5, 20.5, ['minotauro', 'olimpo_chefe', 'monster']);
 mk('olimpo:pegaso', 6.5, -6.5, ['pegaso', 'olimpo_montaria']);
 const amigo = new Player('Amigo', { x: -5.5, y: 65, z: 3.5 }, dim); ENTS.push(amigo);
 wdyn['olimpo:monte'] = JSON.stringify({ cx: 260, cz: -310 });
+wdyn['olimpo:templo_mar'] = JSON.stringify({ x: 19, y: 60, z: 13 }); // Templo do Mar perto, no rio
+wdyn['olimpo:templo_submundo'] = JSON.stringify({ x: -400, y: 70, z: 900 });
+world.hora = 6000;
 p.setRotation({ x: 0, y: -135 }); // olhando para nordeste
 saida.superficie = mapa.montarMapa(p, 1); for (let i = 2; i < 6; i++) saida.superficie = mapa.montarMapa(p, i);
 
@@ -37,6 +40,7 @@ for (let t = -30; t <= 30; t++) { for (let w = -2; w <= 2; w++) { cava(t, Math.r
 for (let x = 8; x <= 20; x++) for (let z = 8; z <= 18; z++) if (Math.hypot(x - 14, z - 13) < 6) { cava(x, z); for (let y = 100; y <= 103; y++) B(x, y, z, 'minecraft:lava'); }
 for (let x = -20; x <= -12; x++) for (let z = -16; z <= -10; z++) { cava(x, z); B(x, 103, z, 'minecraft:water'); }
 mk('minecraft:creeper', 9.5, 2.5, ['creeper', 'monster'], 105); mk('minecraft:zombie', -6.5, -14.5, ['zombie', 'monster'], 105);
+world.hora = 18000; // de noite
 p.setRotation({ x: 0, y: 90 });
 saida.caverna = mapa.montarMapa(p, 100); for (let i = 101; i < 105; i++) saida.caverna = mapa.montarMapa(p, i);
 

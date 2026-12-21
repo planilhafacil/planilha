@@ -3,7 +3,10 @@
 # Como funciona:
 # - Cada quadradinho do mapa é uma "letra" de uma fonte nossa (font/glyph_E2.png ... glyph_E5.png).
 #   E2xx = só a cor do terreno (3 tons: mais baixo, igual, mais alto).
-#   E3xx..E5xx = terreno com um ícone em cima (você, monstro, chefão, jogador, montaria, templo, seta).
+#   E3xx..EAxx = terreno com um ícone em cima (você, monstro, chefão, jogador, montaria, templos, setas).
+#   EBxx = peças soltas: vazio (fora do círculo), aro dourado, letras N/S/L/O, sol e lua.
+# - O mapa é REDONDO (pedido de 21/12): o que fica fora do círculo é a letra "vazio", em volta vai o aro dourado
+#   com N, S, L e O; embaixo, a sua posição (X Y Z) e o sol ou a lua.
 # - O script (scripts/mapa.js) monta o mapa como texto e manda como TÍTULO, com a palavra-chave CHAVE.
 # - ui/hud_screen.json: o título normal do jogo fica escondido quando tem a CHAVE, e um texto novo no canto
 #   guarda o último mapa (mesmo quando aparece um título de verdade, como o nome de um chefão).
@@ -14,7 +17,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 CHAVE = 'olimpomapa'
 LADO = 17          # 17 x 17 quadradinhos
 BLOCOS = 3         # cada quadradinho = 3 x 3 blocos (vê 25 blocos em volta)
-ESCALA = 0.35      # tamanho do mapa na tela (o usuário pediu menor que 0,5)
+ESCALA = 0.55      # tamanho do mapa na tela (era 0,35; o usuário pediu maior em 21/12, e depois 'um pouco maior')
 
 # tipos de terreno: (nome, cor)
 TIPOS = [
@@ -28,7 +31,15 @@ TIPOS = [
 ]
 ICONES = ['eu0', 'eu1', 'eu2', 'eu3', 'eu4', 'eu5', 'eu6', 'eu7', 'monstro', 'chefe', 'jogador', 'montaria', 'templo',
           'seta0', 'seta1', 'seta2', 'seta3', 'seta4', 'seta5', 'seta6', 'seta7',
-          'covil', 'cseta0', 'cseta1', 'cseta2', 'cseta3', 'cseta4', 'cseta5', 'cseta6', 'cseta7']
+          'covil', 'cseta0', 'cseta1', 'cseta2', 'cseta3', 'cseta4', 'cseta5', 'cseta6', 'cseta7',
+          # templos dos Três Grandes (21/12): Mar (Poseidon), Submundo (Hades, no Nether) e Céu (Zeus, no End)
+          'mar', 'submundo', 'ceu'] + [f'{k}seta{d}' for k in 'msu' for d in range(8)]
+# peças soltas (sem terreno embaixo), na página EB
+PECAS = ['vazio', 'aro', 'N', 'S', 'L', 'O', 'sol', 'lua']
+PAG_PECAS = 0xEB
+# cor das setas de cada lugar: (escuro, claro)
+SETAS = {'seta': ((60, 36, 0), (255, 210, 60)), 'cseta': ((60, 0, 0), (240, 60, 50)), 'mseta': ((0, 30, 70), (70, 180, 255)),
+         'sseta': ((30, 0, 50), (190, 100, 255)), 'useta': ((70, 70, 90), (255, 255, 235))}
 # direções (0 = leste/direita, 2 = sul/baixo, 4 = oeste/esquerda, 6 = norte/cima), como na tela
 
 
@@ -59,11 +70,23 @@ def desenha_icone(dr, nome):
         dr.polygon(p, fill=(20, 20, 20))
         p2 = seta(int(nome[2]), 5.4, 3.6, 4.2)
         dr.polygon(p2, fill=(255, 255, 255))
-    elif nome.startswith('cseta'):  # seta vermelha: covil de chefão
-        p = seta(int(nome[5]), 7.2, 5.0, 5.6)
-        dr.polygon(p, fill=(60, 0, 0))
-        p2 = seta(int(nome[5]), 5.4, 3.4, 4.0)
-        dr.polygon(p2, fill=(240, 60, 50))
+    elif nome[:-1] in SETAS:  # setas na borda: dourada (Monte), vermelha (covil), azul (Mar), roxa (Submundo), branca (Céu)
+        esc, clara = SETAS[nome[:-1]]
+        dr.polygon(seta(int(nome[-1]), 7.2, 5.0, 5.6), fill=esc)
+        dr.polygon(seta(int(nome[-1]), 5.4, 3.4, 4.0), fill=clara)
+    elif nome in ('mar', 'submundo', 'ceu'):  # templinho com o símbolo do deus
+        cor, esc = {'mar': ((70, 180, 255), (0, 30, 70)), 'submundo': ((190, 100, 255), (30, 0, 50)), 'ceu': ((255, 255, 235), (70, 70, 90))}[nome]
+        dr.rectangle((0, 1, 15, 15), fill=esc)
+        dr.polygon([(1, 5), (8, 1), (14, 5)], fill=cor)
+        dr.rectangle((1, 6, 14, 6), fill=cor)
+        for x in (2, 12): dr.rectangle((x, 7, x + 1, 12), fill=cor)
+        dr.rectangle((1, 13, 14, 14), fill=cor)
+        if nome == 'mar':  # tridente
+            dr.line([(7, 8), (7, 12)], fill=(255, 255, 255)); dr.point([(5, 8), (9, 8), (5, 9), (9, 9), (6, 10), (8, 10)], fill=(255, 255, 255))
+        elif nome == 'submundo':  # chama
+            dr.polygon([(7, 7), (9, 10), (8, 12), (6, 12), (5, 10)], fill=(120, 255, 160))
+        else:  # raio
+            dr.line([(8, 7), (6, 10), (9, 10), (7, 13)], fill=(255, 215, 40), width=1)
     elif nome == 'covil':  # espadas cruzadas num escudo vermelho
         dr.rectangle((1, 1, 14, 14), fill=(60, 0, 0))
         dr.rectangle((2, 2, 13, 13), fill=(200, 40, 35))
@@ -100,6 +123,46 @@ def desenha_icone(dr, nome):
         dr.rectangle((1, 13, 14, 14), fill=ouro)
 
 
+LETRA = {  # letras 5x7 (N, S, L, O)
+    'N': ['10001', '11001', '10101', '10011', '10001', '10001', '10001'],
+    'S': ['01111', '10000', '10000', '01110', '00001', '00001', '11110'],
+    'L': ['10000', '10000', '10000', '10000', '10000', '10000', '11111'],
+    'O': ['01110', '10001', '10001', '10001', '10001', '10001', '01110'],
+}
+
+
+def peca(nome):
+    """Peça solta 16x16 (vazio, aro, letras, sol, lua). Os cantos de baixo têm um pontinho quase invisível
+    para o jogo não encolher a letra (ele corta as colunas totalmente transparentes) e o mapa ficar alinhado."""
+    im = Image.new('RGBA', (16, 16), (0, 0, 0, 0))
+    dr = ImageDraw.Draw(im)
+    ouro, esc = (255, 205, 50, 255), (60, 38, 0, 255)
+    if nome == 'aro':  # conta dourada do aro
+        dr.ellipse((3, 3, 12, 12), fill=esc)
+        dr.ellipse((4, 4, 11, 11), fill=ouro)
+        dr.point([(6, 6), (7, 6), (6, 7)], fill=(255, 245, 190, 255))
+    elif nome in LETRA:
+        dr.ellipse((0, 0, 15, 15), fill=esc)
+        dr.ellipse((1, 1, 14, 14), fill=(120, 80, 10, 255))
+        le = Image.new('RGBA', (5, 7), (0, 0, 0, 0))
+        for y, linha in enumerate(LETRA[nome]):
+            for x, b in enumerate(linha):
+                if b == '1': le.putpixel((x, y), (255, 232, 130, 255))
+        le = le.resize((10, 12), Image.NEAREST)
+        im.alpha_composite(le, (3, 2))
+    elif nome == 'sol':
+        for k in range(8):
+            a = k * math.pi / 4
+            dr.line([(8 + 4.5 * math.cos(a), 8 + 4.5 * math.sin(a)), (8 + 7.2 * math.cos(a), 8 + 7.2 * math.sin(a))], fill=(255, 190, 30, 255), width=2)
+        dr.ellipse((4, 4, 11, 11), fill=(255, 230, 60, 255))
+    elif nome == 'lua':
+        dr.ellipse((2, 2, 13, 13), fill=(225, 230, 255, 255))
+        dr.ellipse((5, 0, 16, 11), fill=(0, 0, 0, 0))
+    im.putpixel((0, 15), (0, 0, 0, 4)) if im.getpixel((0, 15))[3] == 0 else None
+    im.putpixel((15, 15), (0, 0, 0, 4)) if im.getpixel((15, 15))[3] == 0 else None
+    return im
+
+
 def glifos(fontdir):
     """Escreve as folhas de letras do mapa (256x256, células de 16x16)."""
     os.makedirs(fontdir, exist_ok=True)
@@ -122,6 +185,11 @@ def glifos(fontdir):
             cell.alpha_composite(ic)
             p, x0, y0 = cel(0xE300 + i * 32 + t)
             p.paste(cell, (x0, y0))
+    pg = Image.new('RGBA', (256, 256), (0, 0, 0, 0))
+    for i, nome in enumerate(PECAS):
+        pg.paste(peca(nome), ((i % 16) * 16, (i // 16) * 16))
+    pag[PAG_PECAS] = pg
+    assert ultima < PAG_PECAS
     for k, im in pag.items():
         im.save(f'{fontdir}/glyph_{k:02X}.png')
     return pag
@@ -167,7 +235,7 @@ def hud(uidir):
         'namespace': 'hud',
         'olimpo_mapa_dados': dados,
         'olimpo_mini_mapa': {
-            'type': 'panel', 'size': [130, 150],
+            'type': 'panel', 'size': [200, 240],
             'anchor_from': 'top_right', 'anchor_to': 'top_right', 'offset': [-2, 2],  # bem no canto de cima (pedido do usuário)
             'layer': 20,
             'controls': [{'mapa@hud.olimpo_mapa_texto': {}}],
@@ -189,6 +257,8 @@ def dados_js(caminho):
         f.write(f'export const LADO = {LADO};\nexport const BLOCOS = {BLOCOS};\n')
         f.write('export const TIPOS = ' + json.dumps([n for n, _ in TIPOS]) + ';\n')
         f.write('export const ICONES = ' + json.dumps(ICONES) + ';\n')
+        f.write('export const PECAS = ' + json.dumps(PECAS) + ';\n')
+        f.write(f'export const PAG_PECAS = 0x{PAG_PECAS:X}00;\n')
 
 
 def build(rp, scripts_dir):

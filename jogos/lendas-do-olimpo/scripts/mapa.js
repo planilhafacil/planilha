@@ -4,11 +4,13 @@
 // - Em caverna, dentro de casa fechada e no Nether: mostra a altura dos seus pés (parede, chão, buraco).
 // - Ícones: você (seta branca), monstros (vermelho), chefões (caveira roxa), outros jogadores (azul),
 //   montarias (branco), Monte do Olimpo (templo dourado, ou seta dourada na borda quando está longe),
-//   covil de chefão mais perto ainda não vencido (escudo vermelho, ou seta vermelha na borda).
+//   covil de chefão mais perto ainda não vencido (escudo vermelho, ou seta vermelha na borda), e os templos dos
+//   Três Grandes na dimensão de cada um: Mar (azul), Submundo (roxo, no Nether) e Céu (branco, no End).
+// - Redondo (21/12): aro dourado com N, S, L e O; embaixo a sua posição (X Y Z) e o sol ou a lua.
 // - Agache e use uma bússola para desligar ou ligar.
 // O desenho das letras e a tela ficam em gen/mini_mapa.py; o mapa vai como título escondido com a CHAVE.
 import { world, system } from '@minecraft/server';
-import { CHAVE, LADO, BLOCOS, TIPOS, ICONES } from './mapa_dados.js';
+import { CHAVE, LADO, BLOCOS, TIPOS, ICONES, PECAS, PAG_PECAS } from './mapa_dados.js';
 import { tituloLivre } from './tela.js';
 import { covilMaisPerto } from './covis_jogo.js';
 
@@ -17,6 +19,8 @@ const safe = (f) => { try { return f(); } catch { return undefined; } };
 const T = Object.fromEntries(TIPOS.map((n, i) => [n, i]));
 /** @type {Record<string, number>} */
 const I = Object.fromEntries(ICONES.map((n, i) => [n, i]));
+/** peças soltas (vazio, aro, N, S, L, O, sol, lua) */
+const PC = Object.fromEntries(PECAS.map((n, i) => [n, String.fromCharCode(PAG_PECAS + i)]));
 
 export const MAPA = {
   meio: (LADO - 1) >> 1,
@@ -27,7 +31,40 @@ export const MAPA = {
 };
 const MEIO = MAPA.meio;
 const KEY_DESLIGADO = 'olimpo:mapa_desligado';
-const PRIORIDADE = { eu: 9, chefe: 6, jogador: 5, monstro: 4, montaria: 3, templo: 2, covil: 2, seta: 1, cseta: 1 };
+const PRIORIDADE = { eu: 9, chefe: 6, jogador: 5, monstro: 4, montaria: 3, templo: 2, covil: 2, mar: 2, submundo: 2, ceu: 2, seta: 1, cseta: 1, mseta: 1, sseta: 1, useta: 1 };
+/** o mapa é redondo: só os quadradinhos dentro do círculo mostram o terreno */
+const RAIO2 = (MAPA.meio + 0.5) ** 2;
+export function noCirculo(c, r) { return (c - MAPA.meio) ** 2 + (r - MAPA.meio) ** 2 <= RAIO2; }
+/** aro: os quadradinhos de fora que encostam no círculo (uma volta fina de contas douradas) */
+function noAro(c, r) {
+  for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) {
+    const cc = c + dc, rr = r + dr;
+    if (cc >= 0 && rr >= 0 && cc < LADO && rr < LADO && noCirculo(cc, rr)) return true;
+  }
+  return false;
+}
+/** templos dos Três Grandes: chave do mundo, dimensão, ícone, seta, cor e nome no rodapé */
+const TEMPLOS = [
+  { chave: 'olimpo:templo_mar', dim: 'minecraft:overworld', icone: 'mar', seta: 'mseta', cor: '§b', nome: 'Mar' },
+  { chave: 'olimpo:templo_submundo', dim: 'minecraft:nether', icone: 'submundo', seta: 'sseta', cor: '§d', nome: 'Submundo' },
+  { chave: 'olimpo:templo_ceu', dim: 'minecraft:the_end', icone: 'ceu', seta: 'useta', cor: '§f', nome: 'Céu' },
+];
+const templos = { ate: -1, pos: /** @type {Record<string, {x:number,z:number}|undefined>} */ ({}) };
+function posTemplos(agora) {
+  if (templos.ate > agora) return templos.pos;
+  const pos = {};
+  for (const t of TEMPLOS) {
+    const a = safe(() => JSON.parse(String(world.getDynamicProperty(t.chave))));
+    if (a && typeof a.x === 'number' && typeof a.z === 'number') pos[t.chave] = { x: a.x, z: a.z };
+  }
+  templos.ate = agora + 100; templos.pos = pos;
+  return pos;
+}
+/** dia (sol) ou noite (lua), pela hora do mundo */
+export function deDia() {
+  const h = safe(() => world.getTimeOfDay()) ?? 6000;
+  return h < 12500 || h >= 23500;
+}
 
 /** Que cor (tipo) um bloco tem no mapa. @param {string} id */
 export function tipoDoBloco(id) {
@@ -159,6 +196,8 @@ export function montarMapa(p, agora = system.currentTick) {
   for (let r = -1; r < LADO; r++) {
     const linha = [];
     for (let c = 0; c < LADO; c++) {
+      // redondo: só lê o que aparece (e a linha de cima, só para o tom da primeira linha)
+      if (!noCirculo(c, Math.max(0, r))) { linha.push(undefined); continue; }
       const cx = cx0 + c - MEIO, cz = cz0 + r - MEIO;
       const k = `${dim.id}|${m}|${cx}|${cz}`;
       const v = memoria.get(k);
@@ -179,7 +218,7 @@ export function montarMapa(p, agora = system.currentTick) {
   /** @type {Map<number, string>} */
   const icones = new Map();
   const por = (c, r, nome) => {
-    if (c < 0 || r < 0 || c >= LADO || r >= LADO) return;
+    if (c < 0 || r < 0 || c >= LADO || r >= LADO || !noCirculo(c, r)) return;
     const k = r * LADO + c, atual = icones.get(k);
     const pri = (n) => PRIORIDADE[n.replace(/\d$/, '')] ?? 0;
     if (!atual || pri(nome) > pri(atual)) icones.set(k, nome);
@@ -191,34 +230,47 @@ export function montarMapa(p, agora = system.currentTick) {
     if (!nome || Math.abs(e.location.y - p.location.y) > MAPA.alturaIcone) continue;
     por(Math.floor(e.location.x / BLOCOS) - cx0 + MEIO, Math.floor(e.location.z / BLOCOS) - cz0 + MEIO, nome);
   }
-  let rodape = '';
+  // lugares: o ícone no mapa quando está perto; longe, uma seta na borda do círculo; e a distância embaixo
+  const distancias = [];
+  const lugar = (pos, icone, setaNome, texto) => {
+    const dx = pos.x - p.location.x, dz = pos.z - p.location.z;
+    const mc = Math.floor(pos.x / BLOCOS) - cx0 + MEIO, mr = Math.floor(pos.z / BLOCOS) - cz0 + MEIO;
+    if (mc >= 0 && mr >= 0 && mc < LADO && mr < LADO && noCirculo(mc, mr)) por(mc, mr, icone);
+    else {
+      // a seta vai no último quadradinho de dentro do círculo, na direção do lugar
+      const n = Math.max(1e-6, Math.hypot(dx, dz));
+      for (let t = MEIO + 0.5; t > 0; t -= 0.25) {
+        const sc = MEIO + Math.round(dx / n * t), sr = MEIO + Math.round(dz / n * t);
+        if (noCirculo(sc, sr)) { por(sc, sr, setaNome + direcao(dx, dz)); break; }
+      }
+    }
+    distancias.push(`${texto}: ${Math.round(Math.hypot(dx, dz))}`);
+  };
   const mt = dim.id === 'minecraft:overworld' ? posMonte(agora) : undefined;
-  if (mt) {
-    const dx = mt.x - p.location.x, dz = mt.z - p.location.z;
-    const mc = Math.floor(mt.x / BLOCOS) - cx0 + MEIO, mr = Math.floor(mt.z / BLOCOS) - cz0 + MEIO;
-    if (mc >= 0 && mr >= 0 && mc < LADO && mr < LADO) por(mc, mr, 'templo');
-    else {
-      const s = MEIO / Math.max(Math.abs(dx), Math.abs(dz));
-      por(MEIO + Math.round(dx * s), MEIO + Math.round(dz * s), 'seta' + direcao(dx, dz));
-    }
-    rodape = `\n§6Monte: ${Math.round(Math.hypot(dx, dz))}`;
-  }
+  if (mt) lugar(mt, 'templo', 'seta', '§6Monte');
   const cv = dim.id === 'minecraft:overworld' ? safe(() => covilMaisPerto(p.location.x, p.location.z)) : undefined;
-  if (cv) {
-    const dx = cv.x - p.location.x, dz = cv.z - p.location.z;
-    const mc = Math.floor(cv.x / BLOCOS) - cx0 + MEIO, mr = Math.floor(cv.z / BLOCOS) - cz0 + MEIO;
-    if (mc >= 0 && mr >= 0 && mc < LADO && mr < LADO) por(mc, mr, 'covil');
-    else {
-      const s = MEIO / Math.max(Math.abs(dx), Math.abs(dz));
-      por(MEIO + Math.round(dx * s), MEIO + Math.round(dz * s), 'cseta' + direcao(dx, dz));
-    }
-    rodape += (rodape ? '  ' : '\n') + `§cCovil: ${Math.round(Math.hypot(dx, dz))}`;
-  }
+  if (cv) lugar(cv, 'covil', 'cseta', '§cCovil');
+  const tps = posTemplos(agora);
+  for (const t of TEMPLOS) if (t.dim === dim.id && tps[t.chave]) lugar(tps[t.chave], t.icone, t.seta, t.cor + t.nome);
+  // embaixo: sua posição e o sol ou a lua (só no mundo normal: no Nether e no End não tem dia e noite)
+  const L = p.location;
+  let rodape = `\n§fX ${Math.floor(L.x)} Y ${Math.floor(L.y)} Z ${Math.floor(L.z)}`;
+  if (dim.id === 'minecraft:overworld') rodape += ' ' + (deDia() ? PC.sol : PC.lua);
+  for (let i = 0; i < distancias.length; i += 2) rodape += '\n' + distancias.slice(i, i + 2).join('  ');
   // 3) texto: cada quadradinho é uma letra da nossa fonte
-  let txt = CHAVE + '§l§6N§r';
-  for (let r = 0; r < LADO; r++) {
+  // redondo: uma volta a mais em cada lado para o aro dourado e as letras N (cima), S (baixo), O (esquerda), L (direita)
+  let txt = CHAVE;
+  for (let r = -1; r <= LADO; r++) {
     txt += '\n';
-    for (let c = 0; c < LADO; c++) {
+    for (let c = -1; c <= LADO; c++) {
+      if (!(r >= 0 && c >= 0 && r < LADO && c < LADO && noCirculo(c, r))) {
+        if (r === -1 && c === MEIO) txt += PC.N;
+        else if (r === LADO && c === MEIO) txt += PC.S;
+        else if (c === -1 && r === MEIO) txt += PC.O;
+        else if (c === LADO && r === MEIO) txt += PC.L;
+        else txt += noAro(c, r) ? PC.aro : PC.vazio;
+        continue;
+      }
       const cel = grade[r + 1][c];
       const norte = grade[r][c];
       const t = cel ? cel.t : T.vazio;

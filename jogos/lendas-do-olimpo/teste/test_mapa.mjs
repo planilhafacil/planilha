@@ -4,7 +4,7 @@ import fs from 'node:fs';
 const { world, system, advance, LOG, ENTS, dim, Player, ItemStack, Entity, BLOCKS, TOPO, wdyn } = mc;
 await import('./main.js');
 const mapa = await import('./mapa.js');
-const { CHAVE, LADO, TIPOS, ICONES } = await import('./mapa_dados.js');
+const { CHAVE, LADO, TIPOS, ICONES, PECAS, PAG_PECAS } = await import('./mapa_dados.js');
 const { titulo } = await import('./tela.js');
 system.beforeEvents.startup.fire({ itemComponentRegistry: { registerCustomComponent: () => {} }, blockComponentRegistry: { registerCustomComponent: () => {} } });
 let ok = 0, falhou = 0;
@@ -12,27 +12,33 @@ function confere(nome, cond, extra = '') { if (cond) { ok++; console.log('  ok  
 const espera = async (n) => { for (let i = 0; i < n; i++) { advance(1); await Promise.resolve(); } };
 const MEIO = (LADO - 1) >> 1;
 
-/** Lê o texto do mapa de volta: [{tipo, tom, icone}] por linha. */
+/** Lê o texto do mapa de volta. O mapa é redondo: LADO+2 linhas de LADO+2 letras (o aro em volta);
+ *  grade = só o miolo LADO x LADO ({tipo, tom, icone}, ou {peca} fora do círculo). */
 function decodifica(txt) {
   const linhas = txt.split('\n');
-  const grade = linhas.slice(1, 1 + LADO).map((l) => [...l].map((ch) => {
+  const dec = (ch) => {
     const c = ch.charCodeAt(0);
     if (c >= 0xE200 && c < 0xE300) return { tipo: TIPOS[Math.floor((c - 0xE200) / 3)], tom: (c - 0xE200) % 3 };
     if (c >= 0xE300 && c < 0xE300 + ICONES.length * 32) return { tipo: TIPOS[(c - 0xE300) % 32], icone: ICONES[Math.floor((c - 0xE300) / 32)] };
+    if (c >= PAG_PECAS && c < PAG_PECAS + PECAS.length) return { peca: PECAS[c - PAG_PECAS] };
     return { outro: ch };
-  }));
-  return { topo: linhas[0], grade, rodape: linhas.slice(1 + LADO).join('\n') };
+  };
+  const aro = linhas.slice(1, 3 + LADO).map((l) => [...l].map(dec));
+  const grade = aro.slice(1, 1 + LADO).map((l) => l.slice(1, 1 + LADO));
+  return { topo: linhas[0], aro, grade, rodape: linhas.slice(3 + LADO).join('\n') };
 }
+const dentro = (c, r) => (c - MEIO) ** 2 + (r - MEIO) ** 2 <= (MEIO + 0.5) ** 2;
 const ultimoMapa = (nome = 'Teste') => { const t = LOG.filter((x) => x[0] === 'title' && x[1] === nome && String(x[2]).startsWith(CHAVE)).pop(); return t && t[2]; };
 
 console.log('Arquivos do pacote');
 const ADDON = process.env.ADDON || '../olimpo/addon';
 const RP = `${ADDON}/LendasDoOlimpo_RP`;
-for (const g of ['E2', 'E3', 'E4', 'E5']) confere(`folha de letras glyph_${g}.png existe`, fs.existsSync(`${RP}/font/glyph_${g}.png`));
+for (const g of ['E2', 'E3', 'E4', 'E5', 'E6', 'E7', 'E8', 'E9', 'EA', 'EB']) confere(`folha de letras glyph_${g}.png existe`, fs.existsSync(`${RP}/font/glyph_${g}.png`));
 const tela = JSON.parse(fs.readFileSync(`${RP}/ui/hud_screen.json`, 'utf8'));
 confere('tela: é do HUD (namespace hud)', tela.namespace === 'hud');
 confere('tela: o mapa entra no painel principal sem trocar o resto', tela.root_panel.modifications[0].operation === 'insert_back'
   && Object.keys(tela.root_panel.modifications[0].value[0])[0] === 'olimpo_mini_mapa@hud.olimpo_mini_mapa' && !tela.root_panel.controls);
+confere('tela: mapa maior (letras em 0,55)', tela.olimpo_mapa_texto.font_scale_factor === 0.55);
 confere('tela: mapa no canto de cima, à direita', tela.olimpo_mini_mapa.anchor_from === 'top_right' && tela.olimpo_mini_mapa.anchor_to === 'top_right');
 const dados = tela.olimpo_mapa_dados;
 confere('tela: guarda o último mapa (property_bag + visibility_changed)', dados.property_bag['#mapa_salvo'] === ''
@@ -64,17 +70,21 @@ confere(`cada atualização lê no máximo 110 colunas (${leitura1} na primeira)
 let m = ultimoMapa();
 confere('o mapa vai como título com a palavra-chave', !!m);
 let d = decodifica(m);
-confere('começa pelo meio: os cantos ainda estão sendo lidos', d.grade[MEIO][MEIO].icone === 'eu2' && d.grade[0][0].tipo === 'vazio');
+confere('começa pelo meio: a borda ainda está sendo lida', d.grade[MEIO][MEIO].icone === 'eu2' && d.grade[MEIO][0].tipo === 'vazio');
 await espera(30);
 m = ultimoMapa(); d = decodifica(m);
-confere(`tem ${LADO} linhas de ${LADO} quadradinhos`, d.grade.length === LADO && d.grade.every((l) => l.length === LADO), JSON.stringify(d.grade.map((l) => l.length)));
-confere('em cima, o N do norte', d.topo === CHAVE + '§l§6N§r');
+confere(`tem ${LADO + 2} linhas de ${LADO + 2} letras (o miolo e o aro)`, d.aro.length === LADO + 2 && d.aro.every((l) => l.length === LADO + 2), JSON.stringify(d.aro.map((l) => l.length)));
+confere('redondo: dentro do círculo tem terreno, fora não', d.grade.every((l, r) => l.every((c, k) => dentro(k, r) ? !!c.tipo : c.peca === 'vazio' || c.peca === 'aro')));
+confere('aro de contas douradas em volta do círculo', d.aro.flat().filter((c) => c.peca === 'aro').length >= 50);
+confere('N em cima, S embaixo, O à esquerda, L à direita', d.topo === CHAVE && d.aro[0][MEIO + 1].peca === 'N' && d.aro[LADO + 1][MEIO + 1].peca === 'S'
+  && d.aro[MEIO + 1][0].peca === 'O' && d.aro[MEIO + 1][LADO + 1].peca === 'L');
+confere('embaixo: a sua posição (X Y Z) e o sol de dia', d.rodape.startsWith(`§fX 0 Y 65 Z 0 ${String.fromCharCode(PAG_PECAS + PECAS.indexOf('sol'))}`), JSON.stringify(d.rodape));
 confere('covil de chefão: seta vermelha (ou ícone) no mapa e distância embaixo', d.grade.flat().some((c) => /^c(seta\d|ovil)$/.test(c.icone ?? '')) && /§cCovil: \d+/.test(d.rodape), JSON.stringify(d.rodape));
-confere('chão plano de grama: tudo verde, mesmo tom', d.grade.flat().filter((c) => !c.icone).every((c) => c.tipo === 'grama' && c.tom === 1));
+confere('chão plano de grama: tudo verde, mesmo tom', d.grade.flat().filter((c) => c.tipo && !c.icone).every((c) => c.tipo === 'grama' && c.tom === 1));
 confere('você no meio (seta branca para o sul, olhando para +Z)', d.grade[MEIO][MEIO].icone === 'eu2' && d.grade[MEIO][MEIO].tipo === 'grama');
 confere('título escondido: sem subtítulo, some na hora', LOG.filter((x) => x[0] === 'title').every((x) => x[3] === ''));
 const leituras = TOPO.n;
-confere(`o mapa inteiro precisou de ${leituras} leituras (17 x 18 colunas)`, leituras >= 300 && leituras <= 320);
+confere(`redondo: o mapa inteiro precisou de ${leituras} leituras (só o círculo, 230)`, leituras >= 225 && leituras <= 240);
 LOG.length = 0; TOPO.n = 0;
 await espera(40);
 confere('parado no mesmo lugar: não manda o mesmo mapa de novo', !LOG.some((x) => x[0] === 'title'));
@@ -121,11 +131,12 @@ wdyn['olimpo:monte'] = JSON.stringify({ cx: 300, cz: 0, rot: 0, y0: 64, estado: 
 await espera(110);
 m = ultimoMapa(); d = decodifica(m);
 confere('longe: seta dourada na borda da direita apontando para leste', d.grade[MEIO][LADO - 1].icone === 'seta0', JSON.stringify(d.grade[MEIO][LADO - 1]));
-confere('embaixo do mapa: a distância até o Monte', /§6Monte: 300(  §cCovil: \d+)?$/.test(d.rodape), JSON.stringify(d.rodape));
+confere('a posição continua na primeira linha de baixo', /^§fX 0 Y 65 Z 0 ./.test(d.rodape));
+confere('embaixo do mapa: a distância até o Monte', /\n§6Monte: 300(  §cCovil: \d+)?$/.test(d.rodape), JSON.stringify(d.rodape));
 wdyn['olimpo:monte'] = JSON.stringify({ cx: -200, cz: -200 });
 await espera(110);
 d = decodifica(ultimoMapa());
-confere('Monte a noroeste: seta no canto de cima à esquerda', d.grade[0][0].icone === 'seta5', JSON.stringify(d.grade[0][0]));
+confere('Monte a noroeste: seta na borda de cima à esquerda (dentro do círculo)', d.grade[2][2].icone === 'seta5', JSON.stringify(d.grade[2][2]));
 wdyn['olimpo:monte'] = JSON.stringify({ cx: 15, cz: -6 });
 await espera(110);
 d = decodifica(ultimoMapa());
@@ -136,6 +147,38 @@ await espera(110);
 d = decodifica(ultimoMapa());
 confere('mundo antigo (só a ruína do altar): seta para o sul', d.grade[LADO - 1][MEIO].icone === 'seta2');
 delete wdyn['olimpo:altar'];
+
+console.log('\nTemplos dos Três Grandes, coordenadas e hora');
+wdyn['olimpo:templo_mar'] = JSON.stringify({ x: 15, y: 62, z: 9 });
+wdyn['olimpo:templo_submundo'] = JSON.stringify({ x: 0, y: 70, z: -500 });
+wdyn['olimpo:templo_ceu'] = JSON.stringify({ x: 500, y: 70, z: 0 });
+await espera(110);
+d = decodifica(ultimoMapa());
+confere('Templo do Mar perto: templinho azul no lugar', celula(15, 9).icone === 'mar', JSON.stringify(celula(15, 9)));
+confere('e a distância dele embaixo (azul)', /§bMar: 17/.test(d.rodape), JSON.stringify(d.rodape));
+confere('no mundo normal não aparecem o Submundo nem o Céu', !/Submundo|Céu/.test(d.rodape) && !d.grade.flat().some((c) => /^(submundo|ceu|sseta\d|useta\d)$/.test(c.icone ?? '')));
+wdyn['olimpo:templo_mar'] = JSON.stringify({ x: -400, y: 62, z: 0 });
+await espera(110);
+d = decodifica(ultimoMapa());
+confere('Templo do Mar longe: seta azul na borda da esquerda', d.grade[MEIO][0].icone === 'mseta4', JSON.stringify(d.grade[MEIO][0]));
+mc.world.hora = 18000;
+await espera(110);
+d = decodifica(ultimoMapa());
+confere('de noite: a lua no lugar do sol', d.rodape.startsWith(`§fX 0 Y 65 Z 0 ${String.fromCharCode(PAG_PECAS + PECAS.indexOf('lua'))}`), JSON.stringify(d.rodape.slice(0, 30)));
+mc.world.hora = 6000;
+const dimId = dim.id;
+dim.id = 'minecraft:nether';
+await espera(110);
+d = decodifica(ultimoMapa());
+confere('no Nether: seta roxa para o Templo do Submundo (ao norte) e a distância', d.grade[0][MEIO].icone === 'sseta6' && /§dSubmundo: 50[01]/.test(d.rodape), JSON.stringify([d.grade[0][MEIO], d.rodape]));
+confere('no Nether: sem sol nem lua, sem Mar nem Monte', /^§fX 0 Y 65 Z 0\n/.test(d.rodape + '\n') && !/Mar|Monte/.test(d.rodape), JSON.stringify(d.rodape));
+dim.id = 'minecraft:the_end';
+await espera(110);
+d = decodifica(ultimoMapa());
+confere('no End: seta branca para o Templo do Céu (a leste)', d.grade[MEIO][LADO - 1].icone === 'useta0' && /§fCéu: 50[01]/.test(d.rodape), JSON.stringify([d.grade[MEIO][LADO - 1], d.rodape]));
+dim.id = dimId;
+for (const k of ['olimpo:templo_mar', 'olimpo:templo_submundo', 'olimpo:templo_ceu']) delete wdyn[k];
+await espera(110);
 
 console.log('\nCaverna');
 for (let x = -30; x <= 30; x++) for (let z = -30; z <= 30; z++) BLOCKS.set(`${x},72,${z}`, 'minecraft:stone'); // teto

@@ -980,3 +980,22 @@ jogador (tarefa antiga das animações), (4) monstros dos covis. Mostrar prévia
     repositório.
 - Falta: mini mapa (#38, perguntar o que mudar), armas dos 5 deuses do sorteio (#26, propor antes). Montar a 2.3.0 só
   no fim, perguntando antes.
+
+## Mini mapa redondo (pedido de 21/12; prévia `previa/Mini-Mapa.png` aprovada, tamanho "um pouco maior")
+- Escolhas do usuário (todas): templos novos no mapa, coordenadas e hora, mapa maior, mapa redondo com N/S/L/O.
+- `gen/mini_mapa.py`: `ESCALA` 0,35 → **0,55** (primeiro 0,45; o usuário pediu "um pouco maior"); painel 200x240.
+  Ícones novos (com o terreno embaixo, como os outros): `mar` (templinho azul com tridente), `submundo` (roxo com
+  chama), `ceu` (branco com raio) e as setas `mseta*` (azul), `sseta*` (roxa), `useta*` (branca). Letras agora vão
+  até a página EA. Página **EB** = peças soltas (`PECAS`): vazio, aro (conta dourada), N, S, L, O, sol, lua; as que
+  têm canto transparente ganham um pontinho quase invisível (alfa 4) nos cantos de baixo, para o jogo não encolher a
+  letra e o mapa ficar alinhado.
+- `scripts/mapa.js`: o texto tem LADO+2 linhas de LADO+2 letras: dentro do círculo (raio 8,5) o terreno; a volta
+  de fora que encosta no círculo = contas do aro; N em cima, S embaixo, O à esquerda, L à direita; o resto vazio.
+  Só lê o terreno de dentro do círculo (230 leituras em vez de 306). Setas de lugares longe vão no último
+  quadradinho de dentro do círculo na direção certa. Templos pelas chaves do mundo `olimpo:templo_mar` (mundo
+  normal), `olimpo:templo_submundo` (Nether) e `olimpo:templo_ceu` (End), cada um só na sua dimensão. Rodapé:
+  `X Y Z` + sol/lua (só no mundo normal; dia = hora < 12500 ou ≥ 23500) e depois as distâncias, duas por linha.
+- Testes: `teste/test_mapa.mjs` 100/100 (formato redondo, aro, letras, posição, sol/lua, templos em cada dimensão,
+  setas azuis/roxas/brancas). Prévia: `teste/cena_mapa.mjs` + `gen/prev_mapa.py <font> <cenas.json> <saida> 0.55`.
+- Validador: só o aviso informativo PATHLENGTH das folhas de letras novas (igual às antigas).
+
