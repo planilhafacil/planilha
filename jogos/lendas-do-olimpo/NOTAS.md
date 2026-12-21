@@ -1211,6 +1211,18 @@ pra baixo?"; "Zeus no End?". Escolhas: "Mapa desenhado", "O mapa" (o travamento)
   Não quis: balista.
 - Outros transportes: "Só o barco agora (Recomendado)" — carruagens e voo ficam para depois.
 
+## Mochila (ideia do usuário em 21/12: "guardar nossos itens sem abarrotar o inventário") — ANTES das Vilas + Barco
+- Explicado: add-on não abre tela de baú direto de um item; a mochila usada aparece aberta no chão na frente, toca nela
+  e abre a tela (igual baú); ao se afastar ou usar de novo, volta para o inventário com tudo dentro (itens guardados na
+  própria mochila, mesmo encantados/com nome; vão junto se der a mochila para alguém).
+- Respostas: "3 tamanhos (Recomendado)" (Pequena 9, Média 18, Grande 27; melhora com couro, ferro e ouro sem perder os
+  itens), "Nas costas (Recomendado)" (na segunda mão aparece nas costas, couro com detalhes gregos), extras "Não perde ao
+  morrer", "Guardar tudo de uma vez" (agachado + usar guarda o inventário menos a barra de baixo), "Só o dono abre"
+  (não quis: cores), ordem "Mochila primeiro (Recomendado)".
+- Perguntou se podia juntar um add-on de mochila de outra pessoa: explicado que pode ativar os dois no mesmo mundo (o
+  nosso não mexe nos arquivos do jogador), mas não dá para colocar o trabalho de outro criador dentro do nosso.
+  Escolheu "Fazer a nossa (Recomendado)" — prévia antes.
+
 ## Vilas gregas (ideia do usuário em 21/12: "trocar os aldeões por plebeus ou pessoal de Esparta, trocar com eles,
 ## baús escondidos, vilas que aparecem normalmente pelo mundo") — JUNTO com o Barco grego (prévia antes de construir)
 - Avisado: add-on não muda a geração das vilas do Minecraft; as vilas gregas são novas (aparecem como covis/templos,
