@@ -1211,7 +1211,7 @@ pra baixo?"; "Zeus no End?". Escolhas: "Mapa desenhado", "O mapa" (o travamento)
   Não quis: balista.
 - Outros transportes: "Só o barco agora (Recomendado)" — carruagens e voo ficam para depois.
 
-### Prévia da Mochila (mandada em 21/12, esperando aprovação)
+### Prévia da Mochila (mandada em 21/12) — APROVADA ("Aprovado (Recomendado)", com a receita, a melhoria e agachar+pular)
 - Imagens: `previa/Previa-Mochila.png` (3 tamanhos nas costas, aberta no chão, abertas lado a lado, ícones e receitas),
   `previa/Previa-Mochila-Como-Funciona.png` (tela de baú, guardar tudo, nas costas, só o dono, não perde ao morrer, melhorar).
 - Modelos e ícones: `gen/mochila_pacote.py` (`modelo_costas`, `modelo_chao`, `icone`).
