@@ -9,7 +9,7 @@ OUT = os.path.join(ROOT, 'addon')
 BP = os.path.join(OUT, 'LendasDoOlimpo_BP')
 RP = os.path.join(OUT, 'LendasDoOlimpo_RP')
 VANILLA = os.path.join(os.path.dirname(ROOT), 'vanilla')
-VERSION = [2, 4, 0]
+VERSION = [2, 4, 1]
 SERVER_VER = '2.11.0'
 SERVER_UI_VER = '2.3.0'
 MIN_ENGINE = [1, 26, 60]
@@ -221,6 +221,8 @@ def rp_extras(item_ids):
     write(f'{RP}/texts/languages.json', ['en_US', 'pt_BR', 'pt_PT'])
     sons(RP)
 
+FORA_DO_PACOTE = {'mapa.js', 'mapa_dados.js'}   # mini mapa tirado (21/12)
+
 def build():
     if os.path.exists(OUT): shutil.rmtree(OUT)
     U = uuids()
@@ -267,7 +269,8 @@ def build():
     icons.armor_textures(f'{RP}/textures/models/armor')
     icons.block_textures(f'{RP}/textures/blocks')
     nb = blocos_gregos.gerar(f'{RP}/textures/blocks')  # Etapa 7: blocos do Minecraft com cara grega
-    mini_mapa.build(RP, os.path.join(ROOT, 'scripts'))  # mini mapa: letras de quadradinhos + tela no canto
+    # mini mapa: tirado em 21/12 a pedido do usuário ("dá mais emoção no jogo"); gen/mini_mapa.py e scripts/mapa.js ficam
+    # guardados, mas não entram no pacote (nem a tela do HUD, nem as letras do mapa)
     print('blocos gregos:', nb, 'texturas')
     icons.pack_icon(f'{RP}/pack_icon.png')
     icons.pack_icon(f'{BP}/pack_icon.png')
@@ -276,7 +279,7 @@ def build():
     print('mira ajustada em', build_bp_submundo.ajustar_mira(BP), 'monstros')
     os.makedirs(f'{BP}/scripts', exist_ok=True)
     for nome in sorted(os.listdir(os.path.join(ROOT, 'scripts'))):
-        if nome.endswith('.js'): shutil.copy(os.path.join(ROOT, 'scripts', nome), f'{BP}/scripts/{nome}')
+        if nome.endswith('.js') and nome not in FORA_DO_PACOTE: shutil.copy(os.path.join(ROOT, 'scripts', nome), f'{BP}/scripts/{nome}')
     print('ok:', OUT)
 
 if __name__ == '__main__':

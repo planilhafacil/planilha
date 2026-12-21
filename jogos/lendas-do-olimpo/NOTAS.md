@@ -1201,6 +1201,20 @@ pra baixo?"; "Zeus no End?". Escolhas: "Mapa desenhado", "O mapa" (o travamento)
 - Sobre a 2.3.1: Missões dos deuses (Altar do Olimpo, Favor e títulos, revanche da Ceto e do Cérbero) + Arena com ondas.
 - Próximo: Barco grego — mandar proposta e prévia antes (usar as ideias de transportes abaixo).
 
+### Versão 2.4.1 — SEM o mini mapa (21/12): `pacotes/LendasDoOlimpo-2.4.1.mcaddon` (1533 arquivos, ~10,9 MB, mesmos UUIDs)
+- O usuário mandou foto do celular: o mapa desenhado aparecia só como um círculo verde listrado (só a camada de fundo,
+  que vai no subtítulo; a camada de cima, que vai no título, com aro, N/S/L/O, ícones e coordenadas, não aparecia).
+  Depois pediu: "Que tal retirar o mapa, dá mais emoção no jogo" / "Faz uma versão sem mapa e depois volta pro que tá
+  fazendo". Resposta: "Tirar o mapa de vez (Recomendado)".
+- O que mudou: `scripts/main.js` não importa mais `mapa.js`; `gen/build_addon.py` não chama `mini_mapa.build` (sem
+  `ui/hud_screen.json` e sem `font/glyph_E2..EC`: o HUD do jogo fica o original) e não põe `mapa.js`/`mapa_dados.js` no
+  pacote (`FORA_DO_PACOTE`); a mensagem do Coliseu não fala mais do mini mapa. `gen/mini_mapa.py`, `scripts/mapa.js` e
+  `teste/test_mapa.mjs` ficam guardados (não rodam mais). Patch usado: `tirar_mapa.py` (no rascunho).
+- Montada a partir da 2.4.0 (sem a mochila, que ainda está sendo feita). Testes: todos ok (test_zeus teve 1 falha de
+  sorteio numa rodada; 3 rodadas seguidas 113 ok). Validador: 1789 itens, nenhum tipo novo de erro/aviso.
+- Daqui para frente: sem mini mapa. Vilas gregas, porto e barco aparecem no mundo e se acham explorando (o que antes
+  dizia "aparece no mini mapa" não vale mais).
+
 ## Barco grego (pedido de 21/12) — escolhas do usuário (prévia em imagens antes de construir)
 - Barcos: "Trirreme grega (Recomendado)" (vela, remos que se mexem, esporão de bronze, 4 lugares) e "Argo, o navio que
   fala (Recomendado)" (a voz de Atena avisa monstros, tesouros e templos por perto). Não quis: Barco de Caronte, Navio de Teseu.

@@ -11,12 +11,11 @@ import { ondaDeTerra, terremoto, golpeFoice, usarAmpulheta } from './armas.js'; 
 import { golpe, somMob } from './fisica.js'; // física: golpes, empurrões e pedaços ao morrer
 import { ganchos } from './submundo.js'; // Templo do Submundo, Cérbero (guardião), Hades e os prêmios deles
 import './montarias.js'; // Pégaso, Grifo, Hipocampo e as Asas de Pégaso
-import './mapa.js'; // mini mapa de quadradinhos no canto da tela
 import './covis_jogo.js'; // covis dos chefões espalhados pelo mundo (labirinto, jardim, pântano e forja)
 import './armas_deuses.js'; // armas dos 5 deuses do sorteio (Espada de Ares, Lança de Atena, Caduceu de Hermes, Arco de Ártemis, Lira de Apolo)
 import { acao, reacao, manter, ultima, ocupado as movOcupado, quandoLivre, QUADROS } from './movchefes.js'; // movimentos dos chefões dos covis (Parte 4 do realismo)
 import { chefeEmAtaque, definirChefeOcupado } from './combate.js'; // combate novo: esquiva, combo, defesa perfeita, golpes fortes dos monstros
-import { titulo } from './tela.js'; // títulos (o mini mapa espera eles sumirem)
+import { titulo } from './tela.js'; // títulos
 import { turbinada, transformarArmadura, PODER_ARMADURA, RELIQUIA_TURBINADA, FORCA_LUGAR, forcaDoLugar, apoloSemSol } from './armaduras_deuses.js';
 import { usarSupremo, NOME_SUPREMO, cargaSupremo, furiaAres, disparadaHermes, flechasGuiadas, luzQueima, registrarFlecha, chamarLoba } from './poderes_deuses.js'; // reforço dos deuses e poderes supremos // armaduras dos deuses, poderes e voo
 import { toqueDaMorte, exercitoDosMortos, ganchosHades, KEY_VITORIAS, VITORIAS_ROMA, podeVirarHades } from './hades.js'; // Etapa 2: graça de Hades, exército, Bidente, Romã e Selos

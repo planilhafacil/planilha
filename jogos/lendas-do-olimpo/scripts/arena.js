@@ -454,7 +454,7 @@ function anunciarColiseu(dim, c) {
   for (const q of world.getAllPlayers()) {
     if (!valid(q) || safe(() => q.dimension.id) !== OVER) continue;
     if (dist2(q.location, a) < 200) titulo(q, '§6O Coliseu surgiu!', { subtitle: `§fArena com ondas: X ${c.x}  Y ${c.y + 1}  Z ${c.z}`, stayDuration: 90 });
-    q.sendMessage(`§6O Coliseu §fapareceu em §eX ${c.x}, Y ${c.y + 1}, Z ${c.z}§f. Ele está no seu mini mapa (anel laranja).`);
+    q.sendMessage(`§6O Coliseu §fapareceu em §eX ${c.x}, Y ${c.y + 1}, Z ${c.z}§f.`);
     q.sendMessage(`§fEntre pelo §6portão do leste§f: no §6Altar da Arena§f pague §e${PRECO_ARENA} lingotes de ouro§f e enfrente §c20 ondas§f de monstros, cada uma mais difícil. Chefões nas ondas §c5, 10, 15 e 20§f.`);
   }
   som(dim, 'trombeta', centro(c, 6), 1.2);
