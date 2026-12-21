@@ -1167,7 +1167,7 @@ pra baixo?"; "Zeus no End?". Escolhas: "Mapa desenhado", "O mapa" (o travamento)
 - Proposta junto: Coroa de Louros (só quem vence a onda 20) + título "Campeão da Arena"; ~32 espectadores (entidade nova
   com toga, braços para cima, sons de torcida feitos por código); placar com os 5 melhores; perde se morrer ou sair da areia.
 
-### Arena com ondas — construída (21/12; testes `teste/test_arena.mjs` 102 ok) — ainda NÃO empacotada
+### Arena com ondas — construída (21/12; testes `teste/test_arena.mjs` 102 ok) — empacotada na 2.4.0
 - Ligada no `main.js` (`import { tocarAltarArena } from './arena.js'` + relíquia mirando o `olimpo:altar_arena`).
 - **Onde aparece** (`procurarColiseu`, a cada 5 s, depois de 2 min de jogo; um por mundo, chave `olimpo:coliseu` =
   `{x, y, z, est}` com y = piso da areia, `est` = `construindo`/`pronto`): perto de quem anda na superfície, a 48-62 blocos,
@@ -1195,6 +1195,11 @@ pra baixo?"; "Zeus no End?". Escolhas: "Mapa desenhado", "O mapa" (o travamento)
 - Sons novos (`sons/arena/`, 25 arquivos feitos por código: torcida, murmúrio, óóóh, vaia, aplauso, coro, gongo,
   trombeta, grade, alçapão, chiado, fogo, lanças). Conteúdo do pacote em `gen/arena_pacote.py` (espectador, marca,
   letreiro, Coroa, Altar da Arena).
+
+### Versão 2.4.0 — montada em 21/12: `pacotes/LendasDoOlimpo-2.4.0.mcaddon` (1547 arquivos, ~11,6 MB, mesmos UUIDs)
+- Resposta do usuário: "Montar a 2.4.0 agora (Recomendado)".
+- Sobre a 2.3.1: Missões dos deuses (Altar do Olimpo, Favor e títulos, revanche da Ceto e do Cérbero) + Arena com ondas.
+- Próximo: Barco grego — mandar proposta e prévia antes (usar as ideias de transportes abaixo).
 
 ## Ideias de transportes gregos (mandadas pelo usuário em 21/12, para a etapa do Barco grego)
 - Carruagens e bigas (de guerra), carruagens divinas puxadas pelo animal de cada deus (cavalos de vento de Zeus,
