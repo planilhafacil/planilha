@@ -1211,6 +1211,21 @@ pra baixo?"; "Zeus no End?". Escolhas: "Mapa desenhado", "O mapa" (o travamento)
   Não quis: balista.
 - Outros transportes: "Só o barco agora (Recomendado)" — carruagens e voo ficam para depois.
 
+## Vilas gregas (ideia do usuário em 21/12: "trocar os aldeões por plebeus ou pessoal de Esparta, trocar com eles,
+## baús escondidos, vilas que aparecem normalmente pelo mundo") — JUNTO com o Barco grego (prévia antes de construir)
+- Avisado: add-on não muda a geração das vilas do Minecraft; as vilas gregas são novas (aparecem como covis/templos,
+  no mini mapa) e as vilas normais continuam.
+- Aldeões: "Visual grego + gregos novos (Recomendado)" — todos os aldeões do Minecraft ficam com roupa grega (trocas
+  iguais); nas vilas novas moram plebeus e espartanos com trocas gregas próprias.
+- Tipos (todos): "Vila de plebeus" (casas brancas de telha vermelha, ágora, templo pequeno, poço, oliveiras e parreiras),
+  "Cidade de Esparta" (muralha, quartel, guerreiros de capacete e escudo que treinam e defendem), "Vila do litoral"
+  (pescadores, cais e o estaleiro do barco), "Atenas (cidade grande)" (rara: mercado grande, teatro, estátua de Atena).
+- Extras (todos): "Baús escondidos" (debaixo do piso, fundo do poço, atrás de estátua), "Dracmas, moeda grega" (prata, no
+  lugar das esmeraldas nas trocas gregas), "Espartanos defendem a vila" (lutam contra monstros e ajudam o jogador),
+  "Mapas do tesouro" (alguns gregos vendem mapas para tesouro enterrado).
+- Ordem: "Juntar os dois (Recomendado)" — o porto/estaleiro do Barco grego fica na Vila do litoral; uma prévia só com
+  vilas + barco.
+
 ## Ideias de transportes gregos (mandadas pelo usuário em 21/12, para a etapa do Barco grego)
 - Carruagens e bigas (de guerra), carruagens divinas puxadas pelo animal de cada deus (cavalos de vento de Zeus,
   hipocampos de Poseidon, cisnes de Apolo, cervos de Ártemis), animais de carga (bois, jumentos).
