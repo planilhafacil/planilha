@@ -1371,10 +1371,10 @@ pra baixo?"; "Zeus no End?". Escolhas: "Mapa desenhado", "O mapa" (o travamento)
 - Voo: asas de Dédalo e Ícaro (penas e cera; derretem perto do calor), sandálias aladas de Hermes, cavalos alados.
   (Já existem: Asas de Pégaso, montaria de Águia, voo de Hermes/Zeus/Apolo pela armadura e graça.)
 
-## Vilas gregas + Barco grego — PRÉVIA em imagens feita em 21/12 (nada no jogo ainda; falta a aprovação do usuário)
+## Vilas gregas + Barco grego — PRÉVIA em imagens feita e APROVADA em 21/12 (vilas construídas; ver a seção seguinte)
 - Imagens: `previa/Previa-Vila-{1-Plebeus,2-Esparta,3-Litoral,4-Atenas,5-Povo,6-Trocas-e-Segredos}.jpg` e
   `previa/Previa-Barco-{1-Os-Barcos,2-Como-Funciona}.jpg`.
-- Plantas (blocos de verdade, prontas para virar script do jogo): `viewer/vilas/plantas.js` + `plantas_pecas.js`. y=0 é o chão.
+- Plantas (blocos de verdade): `gen/vilas/plantas.js` + `plantas_pecas.js` (mudaram de pasta; o jogo e a prévia usam as mesmas). y=0 é o chão.
   Plebeus 4703 blocos (±27), Esparta 9972 (±36), Litoral 43408 (com mar; cais e estaleiro), Atenas 29016 (x -44..56, z -49..52).
   Blocos novos propostos: telha grega, toldo de barraca, estátuas, vaso, cestos.
 - Modelos: `gen/models_povo.py` (8 aldeões com roupa grega, plebeus, espartanos, ateniense, piratas) e `gen/models_barcos.py`
@@ -1385,3 +1385,28 @@ pra baixo?"; "Zeus no End?". Escolhas: "Mapa desenhado", "O mapa" (o travamento)
 - Sugestões minhas mostradas na prévia (podem mudar): trocas em dracmas (tabela na imagem 6), Trirreme 64 madeiras + 12 ouros,
   Argo 96 madeiras + 24 ouros, esporão 2/5/10 corações conforme a velocidade, Caríbdis como monstro do mar (redemoinho que puxa).
 - Avisado na prévia: a água do Minecraft continua plana; quem sobe, desce e balança é o barco.
+- Respostas do usuário: Vilas "Aprovado (Recomendado)"; Barcos "Aprovado (Recomendado)"; Caríbdis "Sim, só como perigo" (puxa os
+  barcos e some depois de um tempo; não dá para vencer); preços em dracmas "Estão bons (Recomendado)".
+
+## Vilas gregas — CONSTRUÍDAS em 21/12 (entram na 2.5.0; ainda não testadas no celular)
+- Arquivos: `gen/vilas/converte.mjs` (plantas → `scripts/vilas_dados.js`: blocos de verdade, estados para as 4 direções, juntos em
+  caixas por pedaço de 16x16), `gen/vilas_blocos.py` (21 blocos novos), `gen/vilas_pacote.py` (povo, trocas, roupa dos aldeões, dracma,
+  mapa), `scripts/vilas.js` (tudo que acontece no jogo), `teste/test_vilas.mjs`.
+- Onde nascem: mundo dividido em regiões de 480 blocos; 68% têm vila de terra (56% plebeus, 27% Esparta, 17% Atenas), até 4 lugares
+  tentados por região; bioma de campo/floresta/savana, terreno sem morro alto, pouca água, sem construção, longe do começo do mundo, Monte,
+  altar, Coliseu, templo do mar e covis. Vila do Litoral: procura uma praia reta em volta do jogador (até uma por região, 70%).
+  Constrói quando alguém chega a 150 blocos; a frente fica virada para quem chega. Se o jogo fechar no meio, continua de onde parou.
+- Chão: plano dentro, 12 blocos de mistura com o terreno na borda; no litoral o mar só é cavado onde falta e os postes descem até o fundo.
+- Moradores: 17 tipos `olimpo:povo_*`, 3 aparências cada (`olimpo:cor`), `olimpo:pose` (0 normal, 1 treino/trabalho, 2 luta, 3 sentado).
+  Cada um sabe o seu posto (`olimpo:morador` = vila#número); quem morre volta no dia seguinte; quem se perde volta para o posto.
+- Soldados: 40 a 80 de vida, atacam monstros e quem machucar o jogador perto da vila (etiqueta `olimpo_inimigo`, 30 s). Nunca jogadores.
+  Treinam de dia, fazem guarda à noite. Explosão de monstro na vila machuca mas não quebra as casas (TNT do jogador quebra).
+- Trocas: a tabela aprovada + 2 vendedores que faltavam nela (Mercador: 6 couros→1 dracma, vende telhas, cesto de frutas e floreiras;
+  Mercadora: 12 lãs→1, vende toldos, parreira e estandarte). Reposição a cada 10 minutos. Construtor, crianças, ator e soldados só conversam.
+- Baús escondidos: 3 / 2 / 1 / 2 por vila; aviso com a conta ao achar; todos achados = +6 dracmas. Mapa do tesouro: 180 a 380 blocos,
+  seta e distância na barra, X vermelho no chão e baú 3 blocos embaixo (no mar, fica no fundo).
+- Aldeões do Minecraft: só a roupa muda (8 roupas x 3 cores, pela profissão); bebês continuam como no jogo.
+- Convivência: Coliseu, templo do mar e Monte não nascem em cima de vila (a Semente do Olimpo avisa e não gasta).
+- Testado sem o jogo: as 4 vilas nas 4 direções iguais às plantas, bloco por bloco; moradores em pé; praia nos 4 lados do mar.
+- Conferir no celular: aparência das vilas e da borda do terreno, velocidade da construção, tela de trocas, roupa dos aldeões (andando,
+  dormindo), treino e luta dos espartanos, portas, vozes, mapa do tesouro na mão.

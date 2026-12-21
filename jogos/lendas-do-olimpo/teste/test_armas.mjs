@@ -3,6 +3,7 @@ import * as mc from '@minecraft/server';
 const { world, system, advance, LOG, ENTS, dim, Player, Entity, ItemStack, BLOCKS } = mc;
 const comps = { item: {}, block: {} };
 await import('./main.js');
+{ const { REGRAS_VILA } = await import('./vilas.js'); REGRAS_VILA.chance = REGRAS_VILA.chanceMar = 0; }   // sem vilas no caminho (elas têm o teste delas)
 system.beforeEvents.startup.fire({ itemComponentRegistry: { registerCustomComponent: (n, c) => { comps.item[n] = c; } }, blockComponentRegistry: { registerCustomComponent: (n, c) => { comps.block[n] = c; } } });
 const pega = (f) => { const out = LOG.filter(f); LOG.length = 0; return out; };
 const tipos = (...t) => (l) => t.includes(l[0]);

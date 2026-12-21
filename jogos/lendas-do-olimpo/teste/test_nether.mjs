@@ -2,6 +2,7 @@
 import * as mc from '@minecraft/server';
 const { world, system, advance, LOG, ENTS, dim, Player, Entity } = mc;
 await import('./main.js');
+{ const { REGRAS_VILA } = await import('./vilas.js'); REGRAS_VILA.chance = REGRAS_VILA.chanceMar = 0; }   // sem vilas no caminho (elas têm o teste delas)
 const pega = (f) => { const out = LOG.filter(f); LOG.length = 0; return out; };
 let ok = 0, falhou = 0;
 function confere(nome, cond, extra = '') { if (cond) { ok++; console.log('  ok  ', nome); } else { falhou++; console.log('  FALHOU', nome, extra); } }

@@ -3,7 +3,9 @@ const { world, system, advance, LOG, ENTS, dim, Player, BLOCKS, wdyn, ItemStack 
 // mundo antigo: já tem a ruína
 wdyn['olimpo:altar'] = JSON.stringify({ x: 15, y: 65, z: 0 });
 const comps = {};
+wdyn['olimpo:vila:0,0'] = JSON.stringify({ t: 'plebeus', est: 'pronta', cx: 96, cz: 0, y0: 64, g: 1, achados: [] });   // vila grega do lado de +x
 await import('./main.js');
+{ const { REGRAS_VILA } = await import('./vilas.js'); REGRAS_VILA.chance = REGRAS_VILA.chanceMar = 0; }   // sem vilas no caminho (elas têm o teste delas)
 system.beforeEvents.startup.fire({ itemComponentRegistry: { registerCustomComponent(n, c) { comps[n] = c; } }, blockComponentRegistry: { registerCustomComponent() {} } });
 const p = new Player('Teste', { x: 0.5, y: 65, z: 0.5 }, dim); ENTS.push(p);
 world.afterEvents.playerSpawn.fire({ player: p, initialSpawn: true });
@@ -14,8 +16,10 @@ console.log('monte criado sozinho no mundo antigo?', !!wdyn['olimpo:monte']);
 console.log('aviso:', msgs().filter((t) => /Semente/.test(t)));
 // usa a semente olhando para -x
 p.slots[0] = new ItemStack('olimpo:semente_olimpo', 2);
-p.view = { x: -1, y: 0, z: 0.1 };
 const usar = () => comps['olimpo:semente'].onUse({ source: p, itemStack: p.slots[0] });
+p.view = { x: 1, y: 0, z: 0.1 }; msgs(); usar(); await tick(2); usar(); await tick(2);
+if (!msgs().some((m) => /vila grega nessa direção/.test(m)) || p.slots[0].amount !== 2 || wdyn['olimpo:monte']) { console.log('FALHOU: o Monte não pode nascer em cima da vila'); process.exitCode = 1; } else console.log('para o lado da vila: não deixa, e não gasta a semente');
+p.view = { x: -1, y: 0, z: 0.1 };
 usar(); await tick(2);
 console.log('1º uso:', msgs(), 'sementes:', p.slots[0]?.amount);
 await tick(250); usar(); await tick(2);

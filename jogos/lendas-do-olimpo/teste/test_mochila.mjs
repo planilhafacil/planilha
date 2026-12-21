@@ -4,6 +4,7 @@ import * as mc from '@minecraft/server';
 import fs from 'node:fs';
 const { world, system, advance, LOG, ENTS, dim, Player, ItemStack, Entity, ESTRUTURAS, wdyn, TA } = mc;
 await import('./main.js');
+{ const { REGRAS_VILA } = await import('./vilas.js'); REGRAS_VILA.chance = REGRAS_VILA.chanceMar = 0; }   // sem vilas no caminho (elas têm o teste delas)
 const M = await import('./mochila.js');
 const COMP = {};
 system.beforeEvents.startup.fire({ itemComponentRegistry: { registerCustomComponent: (n, c) => { COMP[n] = c; } }, blockComponentRegistry: { registerCustomComponent: () => {} } });

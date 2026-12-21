@@ -16,6 +16,7 @@ import { titulo } from './tela.js';
 import { RAROS } from './missoes.js';
 import { sitio, REGRAS } from './covis_jogo.js';
 import { criarArma, sortearArma, nomeArma } from './armas_arena.js';
+import { temVila } from './vilas.js';
 
 function safe(fn) { try { return fn(); } catch (e) { return undefined; } }
 
@@ -373,6 +374,7 @@ export function longeDeTudo(x, z) {
     const s = safe(() => sitio(rx0 + a, rz0 + b));
     if (s && Math.hypot(s.x - x, s.z - z) < LUGAR.longeCovil) return false;
   }
+  if (temVila(x, z, 60)) return false;   // nunca em cima de uma vila grega
   return true;
 }
 /** Mede o chão onde o Coliseu ficaria: {y, nota} (nota = desnível) ou {ruim} ou undefined (não carregou). */

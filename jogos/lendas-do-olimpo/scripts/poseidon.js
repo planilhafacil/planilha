@@ -20,6 +20,7 @@ import { arremessar } from './poderes_deuses.js';
 import { golpe, somMob } from './fisica.js';
 import { chefeEmAtaque } from './combate.js';
 import { titulo } from './tela.js';
+import { vilaPronta } from './vilas.js';
 
 const PLAYER = 'minecraft:player';
 const KEY_GRACA = 'olimpo:graca';
@@ -186,6 +187,7 @@ function acharLugarMar(p) {
     for (let a = 0; a < 360; a += 45) {
       const cx = Math.floor(base.x + Math.cos((a * Math.PI) / 180) * d);
       const cz = Math.floor(base.z + Math.sin((a * Math.PI) / 180) * d);
+      if (vilaPronta(cx, cz, 10)) continue;   // o cais da Vila do Litoral fica livre
       const cantos = [[-12, -12], [12, -12], [-12, 12], [12, 12]];
       if (!cantos.every(([dx, dz]) => safe(() => dim.isChunkLoaded({ x: cx + dx, y: 40, z: cz + dz })))) continue;
       const amostras = [[0, 0], [8, 0], [-8, 0], [0, 8], [0, -8], [10, 10], [-10, 10], [10, -10], [-10, -10]];

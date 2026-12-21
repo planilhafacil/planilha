@@ -26,6 +26,7 @@ import { tocarAltarMar, prisaoDeAgua, ganchosPoseidon, poseidonOcupado, podeVira
 import { abrirMissoes, marcarRaio, fatorFavor } from './missoes.js'; // Missões dos deuses no Altar do Olimpo e o Favor dos deuses
 import { tocarAltarCeu, saltoDoTrovao, ganchosZeus, zeusOcupado, KEY_VITORIAS_ZEUS, VITORIAS_AMBROSIA } from './zeus.js'; // Etapa 4: Zeus no End, Águia de Zeus, Zeus, Raio Mestre e Salto do Trovão
 import { tocarAltarArena } from './arena.js'; // Arena com ondas: o Coliseu, 20 ondas, chefões, plateia, armadilhas e placar
+import { vilaPronta } from './vilas.js'; // Vilas gregas: plebeus, Esparta, litoral e Atenas; moradores, trocas em dracmas, baús escondidos e mapa do tesouro
 import './mochila.js'; // Mochila: 3 tamanhos, aberta no chão, guarda tudo, nas costas, só o dono abre
 
 // ------------------------------------------------------------------ utilidades
@@ -767,6 +768,7 @@ async function escolherLugar(dim, base) {
   for (let rot = 0; rot < 4; rot++) {
     const [cx, cz] = centroDoMonte(base, rot);
     const av = await avaliarLugar(dim, cx, cz);
+    if (av && vilaPronta(cx, cz, 75)) av.nota += 1000;   // o Monte não nasce em cima de uma vila grega
     if (av && (!melhor || av.nota < melhor.nota)) melhor = { cx, cz, rot, y0: av.y0, nota: av.nota };
   }
   if (melhor) melhor.y0 = Math.max(-40, Math.min(250, melhor.y0));
@@ -956,6 +958,11 @@ function usarSemente(p) {
   }
   if (construindoMonte || cfg) { actionbar(p, '§6O Monte do Olimpo já está surgindo...'); return; }
   if (p.dimension.id !== 'minecraft:overworld') { actionbar(p, '§cA Semente só funciona no mundo normal.'); return; }
+  const v = p.getViewDirection();
+  // olhando para +z, a frente do templo fica para -z (rot 0), e assim por diante
+  const rot = Math.abs(v.x) > Math.abs(v.z) ? (v.x > 0 ? 3 : 1) : (v.z > 0 ? 0 : 2);
+  const [mx, mz] = centroDoMonte(p.location, rot);
+  if (vilaPronta(mx, mz, 65)) { actionbar(p, '§cTem uma vila grega nessa direção. Olhe para outro lado ou vá mais longe.'); return; }
   const s = S(p);
   if (!s.semente || system.currentTick - s.semente > 200) {
     s.semente = system.currentTick;
@@ -964,9 +971,6 @@ function usarSemente(p) {
     return;
   }
   s.semente = 0;
-  const v = p.getViewDirection();
-  // olhando para +z, a frente do templo fica para -z (rot 0), e assim por diante
-  const rot = Math.abs(v.x) > Math.abs(v.z) ? (v.x > 0 ? 3 : 1) : (v.z > 0 ? 0 : 2);
   gastarItemNaMao(p);
   construindoMonte = true;
   criarMonte(p, undefined, rot).catch(() => {}).finally(() => { construindoMonte = false; });

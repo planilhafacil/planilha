@@ -6,6 +6,7 @@ import * as mc from '@minecraft/server';
 import { RESPOSTA, RESPOSTA_MSG } from '@minecraft/server-ui';
 const { world, system, advance, LOG, ENTS, dim, Player, Entity, ItemStack, wdyn, BLOCKS, BIOMA } = mc;
 await import('./main.js');
+{ const { REGRAS_VILA } = await import('./vilas.js'); REGRAS_VILA.chance = REGRAS_VILA.chanceMar = 0; }   // sem vilas no caminho (elas têm o teste delas)
 const PD = await import('./poderes_deuses.js');
 const P = await import('./poseidon.js');
 const COMP = {};

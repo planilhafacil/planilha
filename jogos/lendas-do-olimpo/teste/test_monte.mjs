@@ -4,6 +4,7 @@ const { world, system, advance, LOG, ENTS, dim, Player, BLOCKS, wdyn, TA } = mc;
 const MODO = process.argv[2] || 'novo';
 if (MODO === 'retomar') Object.assign(wdyn, JSON.parse(fs.readFileSync('estado_meio.json', 'utf8')));
 await import('./main.js');
+{ const { REGRAS_VILA } = await import('./vilas.js'); REGRAS_VILA.chance = REGRAS_VILA.chanceMar = 0; }   // sem vilas no caminho (elas têm o teste delas)
 system.beforeEvents.startup.fire({ itemComponentRegistry: { registerCustomComponent() {} }, blockComponentRegistry: { registerCustomComponent() {} } });
 const p = new Player('Teste', { x: 0.5, y: 65, z: 0.5 }, dim); ENTS.push(p);
 world.afterEvents.playerSpawn.fire({ player: p, initialSpawn: true });

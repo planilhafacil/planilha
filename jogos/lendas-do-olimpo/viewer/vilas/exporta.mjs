@@ -1,4 +1,4 @@
-import { VILAS } from './plantas.js'; import fs from 'node:fs';
+import { VILAS } from '../../gen/vilas/plantas.js'; import fs from 'node:fs';
 const T = new Set();
 for (const [n, f] of Object.entries(VILAS)) { const P = f(); let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9, ymax = 0; const tipos = new Map(), b = [];
   for (const [k, v] of P.b) { const [x, y, z] = k.split(',').map(Number); if (![x, y, z].every(Number.isInteger)) throw Error('quebrado ' + k + v.id); x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); ymax = Math.max(ymax, y); const t = JSON.stringify(v); if (!tipos.has(t)) tipos.set(t, tipos.size); b.push(x, y, z, tipos.get(t)); T.add(v.id); }

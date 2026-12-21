@@ -2,6 +2,7 @@ import * as mc from '@minecraft/server';
 const { world, system, advance, LOG, ENTS, dim, Player, Entity, ItemStack } = mc;
 const comps = { item: {}, block: {} };
 await import('./main.js');
+{ const { REGRAS_VILA } = await import('./vilas.js'); REGRAS_VILA.chance = REGRAS_VILA.chanceMar = 0; }   // sem vilas no caminho (elas têm o teste delas)
 system.beforeEvents.startup.fire({ itemComponentRegistry: { registerCustomComponent: (n, c) => { comps.item[n] = c; } }, blockComponentRegistry: { registerCustomComponent: (n, c) => { comps.block[n] = c; } } });
 const p = new Player('Teste', { x: 0.5, y: 65, z: 0.5 }, dim); ENTS.push(p);
 world.afterEvents.playerSpawn.fire({ player: p, initialSpawn: true }); advance(400); LOG.length = 0;

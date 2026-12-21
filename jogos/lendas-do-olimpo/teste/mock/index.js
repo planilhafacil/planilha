@@ -115,10 +115,10 @@ const areas = new Map();
 export const world = {
   hora: 6000, dia: 0, getTimeOfDay() { return this.hora; }, getDay() { return this.dia; }, getAbsoluteTime() { return this.dia * 24000 + this.hora; }, setAbsoluteTime(v) { this.dia = Math.floor(v / 24000); this.hora = ((v % 24000) + 24000) % 24000; LOG.push(['tempo', v]); }, getDefaultSpawnLocation() { return { x: 0, y: 64, z: 0 }; }, setTimeOfDay(h) { this.hora = h; LOG.push(['hora', h]); },
   beforeEvents: evs(['entityHurt', 'effectAdd', 'explosion', 'playerInteractWithEntity']),
-  afterEvents: evs(['playerSpawn', 'worldLoad', 'playerLeave', 'entitySpawn', 'entityHurt', 'entityDie', 'projectileHitEntity', 'playerButtonInput', 'entityRemove', 'projectileHitBlock', 'playerDimensionChange', 'itemUse', 'playerInteractWithBlock', 'playerSwingStart', 'entityHitEntity', 'weatherChange']),
+  afterEvents: evs(['playerSpawn', 'worldLoad', 'playerLeave', 'entitySpawn', 'entityHurt', 'entityDie', 'projectileHitEntity', 'playerButtonInput', 'entityRemove', 'projectileHitBlock', 'playerDimensionChange', 'itemUse', 'playerInteractWithBlock', 'playerSwingStart', 'entityHitEntity', 'weatherChange', 'playerBreakBlock', 'playerPlaceBlock', 'playerInteractWithEntity']),
   getAllPlayers: () => ENTS.filter((e) => e instanceof Player), getDimension: (id) => (id === 'overworld' || id === 'minecraft:overworld' ? dim : { getEntities: () => [] }),
   getEntity: (id) => ENTS.find((e) => e.id === id && e.isValid),
-  getDynamicProperty: (k) => wdyn[k], setDynamicProperty: (k, v) => { if (v === undefined) delete wdyn[k]; else wdyn[k] = v; LOG.push(['wdyn', k, typeof v === 'string' ? v.length : v]); },
+  getDynamicProperty: (k) => wdyn[k], getDynamicPropertyIds: () => Object.keys(wdyn), setDynamicProperty: (k, v) => { if (v === undefined) delete wdyn[k]; else wdyn[k] = v; LOG.push(['wdyn', k, typeof v === 'string' ? v.length : v]); },
   structureManager: {
     get: (n) => ESTRUTURAS.get(n),
     delete: (n) => ESTRUTURAS.delete(n),

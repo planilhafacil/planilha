@@ -79,7 +79,7 @@ export function esparta() {
   caminho(P, [[0, 29], [0, 44]], 1);
   P.pessoa('espartano', -6, 1, -4, 90, { pose: 'estoca' }).pessoa('espartano', -6, 1, 0, 90, { pose: 'estoca' }).pessoa('espartano', -6, 1, 4, 90, { pose: 'estoca' });
   P.pessoa('espartano', 1, 1, -2, 270, { pose: 'guarda' }).pessoa('espartano', -1.4, 1, -2, 90, { pose: 'estoca' }).pessoa('espartana', 3, 1, 3, 270, { pose: 'arco' }).pessoa('capitao', 0, 1, 5, 180, { pose: 'aponta' });
-  for (const x of [-3, 3]) P.pessoa('espartano', x, 1, 29, 0, { pose: 'guarda' }); for (const [x, z] of [[-12, 27], [12, 27], [-27, 5], [27, -5]]) P.pessoa('espartano', x, 6, z, z === 27 ? 0 : x < 0 ? 90 : 270, { pose: 'parado' });
+  for (const x of [-3, 3]) P.pessoa('espartano', x, 1, 29, 0, { pose: 'guarda' }); for (const [x, z] of [[-12, 27], [12, 27], [-27, 5], [27, -5]]) P.pessoa('espartano', x, z === 27 ? 6 : 7, z, z === 27 ? 0 : x < 0 ? 90 : 270, { pose: 'parado' });
   P.pessoa('ferreiro', 17, 1, 14, 270).pessoa('espartana', -14, 1, 5, 200).pessoa('hilota', 12, 1, 12, 120).pessoa('crianca', -4, 1, 12, 160, { v: 2 });
   return P;
 }
@@ -129,7 +129,7 @@ export function litoral() {
   caminho(P, [[-30, -4], [30, -7]], 1); caminho(P, [[-3, -8], [-3, -18]], 1); caminho(P, [[-20, -12], [12, -12]], 0);
   [[-36, -14], [-14, -16], [4, -14], [22, -20], [38, -8], [28, -24], [-28, -22]].forEach(([x, z], i) => oliveira(P, x, 1, z, i)); [[-11, -26], [4, -26], [18, -28], [-36, -4]].forEach(([x, z]) => cipreste(P, x, 1, z, 7));
   for (const [x, z] of [[-14, -4], [6, -5], [13, -5], [-26, -4]]) tocha(P, x, 1, z);
-  P.pessoa('pescador', -6, 1, 24, 180).pessoa('pescador', -12, 1, 31, 0, { v: 1, pose: 'pesca' }).pessoa('pescador', -1, 1, -5, 0).pessoa('mercadora', 2, 1, 2, 180).pessoa('camponesa', 0, 1, -1, 20, { v: 1 }).pessoa('construtor', 17, 1, 1, 60).pessoa('construtor', 24, 1, 6, 270, { v: 1 }).pessoa('marinheiro', -7, 1, 14, 0).pessoa('crianca', -14, 1, 3, 40).pessoa('sacerdotisa', -4, 1, -16, 0).pessoa('espartano', -3, 1, 4, 180);
+  P.pessoa('pescador', -6, 1, 24, 180).pessoa('pescador', -12, 1, 31, 0, { v: 1, pose: 'pesca' }).pessoa('pescador', -1, 1, -5, 0).pessoa('mercadora', 2, 1, 2, 180).pessoa('camponesa', 0, 1, -1, 20, { v: 1 }).pessoa('construtor', 17, 1, 1, 60).pessoa('construtor', 24, 1, 6, 270, { v: 1 }).pessoa('marinheiro', -7, 1, 14, 0).pessoa('crianca', -14, 1, 1, 40).pessoa('sacerdotisa', -4, 1, -16, 0).pessoa('espartano', -3, 1, 4, 180);
   return P;
 }
 
@@ -194,7 +194,7 @@ export function atenas() {
   caminho(P, [[0, 27], [0, 50]], 2, 'smooth_stone'); caminho(P, [[-27, -28], [-27, 32]], 1, 'smooth_stone'); caminho(P, [[27, 0], [27, 32]], 1, 'smooth_stone'); caminho(P, [[-27, 30], [27, 30]], 1, 'smooth_stone'); caminho(P, [[0, -5], [0, 0]], 3, 'smooth_stone'); caminho(P, [[-27, -3], [30, -3]], 1, 'smooth_stone'); caminho(P, [[36, -3], [36, -10]], 1, 'smooth_stone');
   [[-28, -36], [-32, -34], [24, 41], [-21, 41], [40, 14], [-41, 10], [-41, -2], [41, 24], [44, 0], [-7, 40], [7, 40]].forEach(([x, z], i) => oliveira(P, x, 1, z, i)); [[-9, -8], [9, -8], [-14, -7], [14, -7], [-3, 41], [3, 41], [55, -20], [21, -8]].forEach(([x, z]) => cipreste(P, x, 1, z, 8));
   for (const [x, z] of [[-7, 1], [7, 1], [-7, 26], [7, 26], [-3, 33], [3, 33], [-27, 9], [27, 10]]) tocha(P, x, 1, z);
-  P.pessoa('mercador', -11, 1, 5, 0).pessoa('pescador', -4, 1, 5, 0).pessoa('mercadora', 4, 1, 5, 0).pessoa('oleiro', 11, 1, 5, 0).pessoa('mercadora', -11, 1, 22, 180, { v: 1 }).pessoa('campones', 11, 1, 22, 180).pessoa('filosofo', -4, 1, 10, 60).pessoa('filosofo', -2, 1, 11, 250, { v: 1 }).pessoa('camponesa', 6, 1, 9, 200).pessoa('crianca', 8, 1, 14, 30).pessoa('sacerdotisa', 0, 8, -18, 0).pessoa('espartano', -6, 1, 1, 0, { pose: 'guarda' }).pessoa('hoplita_atenas', 6, 1, -5, 0, { pose: 'guarda' }).pessoa('hoplita_atenas', -6, 1, -5, 0, { pose: 'guarda' }).pessoa('ator', 38, 2, -14, 180).pessoa('ator', 40, 2, -14, 200, { v: 1 }).pessoa('campones', -8, 1, 12, 120, { v: 1 }).pessoa('camponesa', 9, 1, 18, 140, { v: 1 });
+  P.pessoa('mercador', -11, 1, 5, 0).pessoa('pescador', -4, 1, 5, 0).pessoa('mercadora', 4, 1, 5, 0).pessoa('oleiro', 11, 1, 5, 0).pessoa('mercadora', -11, 1, 22, 180, { v: 1 }).pessoa('campones', 11, 1, 22, 180).pessoa('filosofo', -4, 1, 10, 60).pessoa('filosofo', -6, 1, 10, 270, { v: 1 }).pessoa('camponesa', 6, 1, 9, 200).pessoa('crianca', 8, 1, 14, 30).pessoa('sacerdotisa', 0, 8, -18, 0).pessoa('espartano', -6, 1, 1, 0, { pose: 'guarda' }).pessoa('hoplita_atenas', 6, 1, -5, 0, { pose: 'guarda' }).pessoa('hoplita_atenas', -6, 1, -5, 0, { pose: 'guarda' }).pessoa('ator', 38, 2, -14, 180).pessoa('ator', 40, 2, -14, 200, { v: 1 }).pessoa('campones', -8, 1, 12, 120, { v: 1 }).pessoa('camponesa', 9, 1, 18, 140, { v: 1 });
   [[34, -30], [36, -31], [40, -31], [42, -30], [38, -33], [31, -27], [45, -27], [44, -31]].forEach(([x, z], i) => { const r = Math.hypot(x - 38, z + 20), h = Math.floor(Math.floor(r - 6) * .8) + 1; P.pessoa(['camponesa', 'campones', 'mercador', 'filosofo'][i % 4], x, h + 1, z, 0, { v: i % 2, pose: 'sentado' }); });
   return P;
 }

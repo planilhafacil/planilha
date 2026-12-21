@@ -83,7 +83,7 @@ export const CHEFOES = {
   'olimpo:hades': { dano: [7, 7, 12], alcance: 4.5, investida: false }, // de longe ele some e aparece atrás
   'olimpo:cronos': { dano: [9, 9, 15], alcance: 7.0, investida: false }, // de longe ele joga a areia do tempo
 };
-const AMIGOS = /^olimpo:(cerberinho|cerbero_amigo|pegaso|grifo|hipocampo|pedaco|pedra|filhote_ceto|ceto_montaria|tridente_voador|bolha|filhote_aguia|aguia_montaria|raio_voador)$/;
+const AMIGOS = /^olimpo:(cerberinho|cerbero_amigo|pegaso|grifo|hipocampo|pedaco|pedra|filhote_ceto|ceto_montaria|tridente_voador|bolha|filhote_aguia|aguia_montaria|raio_voador|povo_\w+)$/;
 const ESCUDOS = new Set(['minecraft:shield', 'olimpo:egide', ...['bronze', 'ferro', 'campea', 'lendaria'].map((n) => 'olimpo:arena_escudo_' + n)]);
 const GREGO = (e) => { const id = safe(() => e.typeId) ?? ''; return id.startsWith('olimpo:') && !AMIGOS.test(id); };
 

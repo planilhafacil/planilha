@@ -2,7 +2,7 @@
 import json, os, re, sys, uuid, shutil
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-import build_bp, build_bp_nether, build_bp_submundo, build_bp_cronos, build_bp_montarias, build_bp_mar, build_bp_ceu, build_rp_entities, icons, luz_grega, arte_submundo, arte_cronos, arte_asas, blocos_gregos, mini_mapa, arte_deuses, arte_mar, arte_ceu, build_bp_armas_deuses, arte_armas_deuses, arena_pacote, mochila_pacote, armas_arena_pacote
+import build_bp, build_bp_nether, build_bp_submundo, build_bp_cronos, build_bp_montarias, build_bp_mar, build_bp_ceu, build_rp_entities, icons, luz_grega, arte_submundo, arte_cronos, arte_asas, blocos_gregos, mini_mapa, arte_deuses, arte_mar, arte_ceu, build_bp_armas_deuses, arte_armas_deuses, arena_pacote, mochila_pacote, armas_arena_pacote, vilas_pacote, vilas_blocos
 
 ROOT = os.path.dirname(HERE)
 OUT = os.path.join(ROOT, 'addon')
@@ -164,6 +164,7 @@ def sons(rp):
         for k in ('ambient', 'ambient.in.water', 'death'):
             if k in ents['olimpo:alma_penada']['events']: ev[k] = dict(ents['olimpo:alma_penada']['events'][k])
         ents['olimpo:sombra_guerreiro'] = {'volume': 0.8, 'pitch': 1.15, 'events': ev}
+    ents.update(vilas_pacote.sons())   # moradores das vilas
     write(f'{rp}/sounds.json', {'entity_sounds': {'entities': ents}})
     with open(os.path.join(ROOT, 'scripts', 'sons_dados.js'), 'w', encoding='utf-8') as f:
         f.write('// Gerado por gen/build_addon.py: sons próprios que existem no pacote.\n')
@@ -178,8 +179,8 @@ def rp_extras(item_ids):
                                                                        'olimpo_altar_submundo_lado', 'olimpo_altar_submundo_topo', 'olimpo_altar_submundo_base', 'olimpo_areia_movedica',
                                                                        'olimpo_altar_mar_lado', 'olimpo_altar_mar_topo', 'olimpo_altar_mar_base',
                                                                        'olimpo_altar_ceu_lado', 'olimpo_altar_ceu_topo', 'olimpo_altar_ceu_base',
-                                                                       'olimpo_altar_arena_lado', 'olimpo_altar_arena_topo', 'olimpo_altar_arena_base')}})
-    write(f'{RP}/blocks.json', {'format_version': '1.21.40', 'olimpo:altar': {'sound': 'stone'}, 'olimpo:nuvem': {'sound': 'cloth'}, 'olimpo:altar_submundo': {'sound': 'stone'}, 'olimpo:areia_movedica': {'sound': 'sand'}, 'olimpo:altar_mar': {'sound': 'stone'}, 'olimpo:altar_ceu': {'sound': 'stone'}, 'olimpo:altar_arena': {'sound': 'stone'}})
+                                                                       'olimpo_altar_arena_lado', 'olimpo_altar_arena_topo', 'olimpo_altar_arena_base', *vilas_blocos.texturas())}})
+    write(f'{RP}/blocks.json', {'format_version': '1.21.40', 'olimpo:altar': {'sound': 'stone'}, 'olimpo:nuvem': {'sound': 'cloth'}, 'olimpo:altar_submundo': {'sound': 'stone'}, 'olimpo:areia_movedica': {'sound': 'sand'}, 'olimpo:altar_mar': {'sound': 'stone'}, 'olimpo:altar_ceu': {'sound': 'stone'}, 'olimpo:altar_arena': {'sound': 'stone'}, **vilas_blocos.SOM})
     # armaduras vestidas
     parts = {'capacete': ('helmet', 'helmet_layer_visible', 1), 'peitoral': ('chestplate', 'chest_layer_visible', 1),
              'calcas': ('leggings', 'leg_layer_visible', 2), 'botas': ('boots', 'boot_layer_visible', 1)}
@@ -213,7 +214,10 @@ def rp_extras(item_ids):
     lines.append('tile.olimpo:altar_ceu.name=Altar do Céu')
     lines.append('tile.olimpo:altar_arena.name=Altar da Arena')
     for k, n in arena_pacote.NOMES.items(): lines.append(f'entity.olimpo:{k}.name={n}')
-    for k, n in {**mochila_pacote.NOMES, **armas_arena_pacote.NOMES}.items(): lines.append(f'entity.olimpo:{k}.name={n}')
+    for k, n in {**mochila_pacote.NOMES, **armas_arena_pacote.NOMES, **vilas_pacote.NOMES}.items(): lines.append(f'entity.olimpo:{k}.name={n}')
+    for k, n in vilas_pacote.NOMES.items(): lines.append(f'item.spawn_egg.entity.olimpo:{k}.name=Ovo de {n}')
+    for k, n in vilas_blocos.NOMES.items(): lines.append(f'tile.olimpo:{k}.name={n}')
+    lines.append('action.interact.olimpo_conversar=Conversar')
     lines.append('item.elytra.name=Asas de Pégaso')
     lines.append('pack.name=Lendas do Olimpo')
     os.makedirs(f'{RP}/texts', exist_ok=True)
@@ -238,6 +242,8 @@ def build():
     build_bp_armas_deuses.build(BP)   # armas dos 5 deuses do sorteio (itens) e a lança e a flecha que voam
     arena_pacote.build_bp(BP, write)   # Arena com ondas: espectador, marca da onda, letreiro, Coroa de Louros e o Altar da Arena
     mochila_pacote.build_bp(BP, write)   # Mochila: 3 tamanhos, a mochila aberta no chão, o cadeado e a receita
+    print('vilas:', vilas_pacote.plantas())
+    vilas_pacote.build_bp(BP, write)   # Vilas gregas: moradores, trocas em dracmas, blocos novos, dracma e mapa do tesouro
     armas_arena_pacote.build_bp(BP, write)   # Armas da Arena (10 x 4 níveis), o que voa, Sandálias Aladas e a receita
     spawn_rules()
     build_rp_entities.build(RP)
@@ -252,6 +258,8 @@ def build():
     ids += mochila_pacote.icones(f'{RP}/textures/items')
     mochila_pacote.build_rp(RP, write)   # mochila nas costas e na mão (attachables) e aberta no chão
     ids += armas_arena_pacote.icones(f'{RP}/textures/items')
+    ids += vilas_pacote.icones(f'{RP}/textures/items')
+    vilas_pacote.build_rp(RP, write)   # Vilas gregas: moradores (3 cores), aldeões do Minecraft com roupa grega e os blocos novos
     armas_arena_pacote.build_rp(RP, write)   # armas da Arena na mão e voando, sandálias vestidas (asas que batem)
     ids += arte_deuses.recursos(RP, write)  # armaduras dos deuses: modelos, texturas, attachables e ícones
     for k, v in arte_deuses.itens(build_bp.armor).items(): write(f'{BP}/items/{k}.json', v)

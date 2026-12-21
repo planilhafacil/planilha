@@ -7,6 +7,7 @@ import * as mc from '@minecraft/server';
 import { RESPOSTA_MSG } from '@minecraft/server-ui';
 const { world, system, advance, LOG, ENTS, dim, Player, Entity, ItemStack, wdyn } = mc;
 await import('./main.js');
+{ const { REGRAS_VILA } = await import('./vilas.js'); REGRAS_VILA.chance = REGRAS_VILA.chanceMar = 0; }   // sem vilas no caminho (elas têm o teste delas)
 const A = await import('./arena.js');
 const COMP = {};
 system.beforeEvents.startup.fire({
@@ -52,6 +53,7 @@ t(!A.coliseu(), 'a 28 blocos do começo do mundo: nada de Coliseu');
 t(A.longeDeTudo(400, 400) && !A.longeDeTudo(40, 40), 'longeDeTudo: longe sim, perto do spawn não');
 wdyn['olimpo:monte'] = JSON.stringify({ cx: 500, cz: 500 });
 t(!A.longeDeTudo(560, 560), 'perto do Monte do Olimpo: não');
+{ let perto = 0, longe = 0; for (let k = 20; k < 40; k++) { const cx = k * 1920 + 240, cz = 240; wdyn['olimpo:vila:' + k * 4 + ',0'] = JSON.stringify({ t: 'plebeus', est: 'pronta', cx, cz, y0: 70, g: 0 }); if (A.longeDeTudo(cx + 80, cz)) perto++; if (A.longeDeTudo(cx + 130, cz + 60)) longe++; } t(perto === 0 && longe > 2, 'nunca em cima de uma vila grega', perto + ' ' + longe); }
 delete wdyn['olimpo:monte'];
 
 // ---------------------------------------------------------------- longe: procura o campo e constrói

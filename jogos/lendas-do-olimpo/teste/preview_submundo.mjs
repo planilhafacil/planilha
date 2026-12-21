@@ -3,6 +3,7 @@ import * as mc from '@minecraft/server';
 import fs from 'node:fs';
 const { world, advance, ENTS, dim, Player, BLOCKS } = mc;
 await import('./main.js');
+{ const { REGRAS_VILA } = await import('./vilas.js'); REGRAS_VILA.chance = REGRAS_VILA.chanceMar = 0; }   // sem vilas no caminho (elas têm o teste delas)
 const p = new Player('Teste', { x: 0.5, y: 65, z: 0.5 }, dim); ENTS.push(p);
 // um lago de lava perto, como no Nether
 for (let x = 14; x <= 30; x++) for (let z = -8; z <= 8; z++) if (Math.hypot(x - 22, z) < 7) BLOCKS.set(`${x},64,${z}`, 'minecraft:lava');

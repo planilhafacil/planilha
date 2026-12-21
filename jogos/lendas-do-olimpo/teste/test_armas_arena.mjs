@@ -6,6 +6,7 @@ const { world, system, advance, LOG, ENTS, dim, Player, Entity, ItemStack, BLOCK
 const PARTICULAS = [];
 dim.spawnParticle = (id, l, mv) => { PARTICULAS.push([id, { ...l }, mv?.v]); };
 await import('./main.js');
+{ const { REGRAS_VILA } = await import('./vilas.js'); REGRAS_VILA.chance = REGRAS_VILA.chanceMar = 0; }   // sem vilas no caminho (elas têm o teste delas)
 const AA = await import('./armas_arena.js');
 const AR = await import('./arena.js');
 const MOV = await import('./movimentos.js');
