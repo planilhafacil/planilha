@@ -96,10 +96,14 @@ def _mat(r):
     return mul(rz, mul(ry, rx))
 
 
-def arma(braco, rede, lado=0.0):
+def arma(braco, rede, lado=0.0, cotovelo=None):
     """Rotação da arma (osso filho do braço) para ela ficar 'rede' graus no corpo (0 = em pé, 90 = deitada
-    apontando para a frente), com o braço na rotação 'braco'. Conta exata (inversa do braço vezes a pose)."""
+    apontando para a frente), com o braço na rotação 'braco'. Conta exata (inversa do braço vezes a pose).
+    cotovelo: rotação do antebraço (osso filho do braço, pai da arma), se o braço tiver cotovelo."""
     A = _mat(braco)
+    if cotovelo is not None:
+        B = _mat(cotovelo)
+        A = [[sum(A[i][k] * B[k][j] for k in range(3)) for j in range(3)] for i in range(3)]
     At = [[A[j][i] for j in range(3)] for i in range(3)]
     T = _mat((rede, 0, lado))
     Rm = [[sum(At[i][k] * T[k][j] for k in range(3)) for j in range(3)] for i in range(3)]

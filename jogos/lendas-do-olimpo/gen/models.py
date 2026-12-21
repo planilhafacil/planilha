@@ -1,6 +1,7 @@
 # Modelos das criaturas de "Lendas do Olimpo". Frente = norte (-Z). 16 unidades = 1 bloco.
 from geo import Model
 import armas3d as A3
+from anims_deuses import arma as angulo_arma
 
 BRONZE = '#b5813f'; BONE = '#e3dcc8'; LEATHER = '#6b4423'; WOOD = '#6e4a2a'; GOLD = '#d9b13a'
 DARK = '#140d06'
@@ -322,6 +323,17 @@ def hidra():
         hd.add([x - 1, topo + 3, -14], [2, 2, 3], '#d8cfb0', 'bone')
     return m, {'walk': 'quad', 'hydra': True, 'tailchain': ['tail1', 'tail2', 'tail3']}
 
+# pose de descanso do Ciclope (martelo no ombro): o braço direito tem cotovelo. O braço quase solto
+# (CICLOPE_BRACO), o antebraço dobrado para a frente (CICLOPE_COTOVELO) com a mão na frente do peito, e o cabo
+# sobe por cima do ombro: CICLOPE_REDE = ângulo do martelo no corpo (0 = em pé, negativo = a ponta para trás),
+# CICLOPE_LADO = inclinação para fora, CICLOPE_CABO = comprimento do cabo acima da mão.
+# (conta em gen/prev_ombro/solve.py: a cabeça do martelo descansa logo atrás do ombro direito)
+CICLOPE_BRACO = (-10, 0, 8)
+CICLOPE_COTOVELO = (-70, 0, 0)
+CICLOPE_REDE = -42.5
+CICLOPE_LADO = 13
+CICLOPE_CABO = 12
+
 def ciclope():
     m = Model('geometry.olimpo.ciclope', 128)
     SK = '#b39a7c'
@@ -335,17 +347,22 @@ def ciclope():
     h.add([-2, 64, -2], [4, 2, 4], '#3a2a1a', 'fur')
     h.add([-8, 55, -1], [1, 4, 3], SK, 'pele')
     h.add([7, 55, -1], [1, 4, 3], SK, 'pele')
-    for name, x, piv in (('right_arm', -17, -12), ('left_arm', 10, 12)):
-        a = m.bone(name, [piv, 48, 0], 'body')
-        a.add([x, 25, -4], [7, 23, 8], SK, 'pele')
-        a.add([x, 20, -4], [7, 5, 8], '#9e8468', 'flat')
-        a.add([x, 40, -4], [7, 3, 8], '#6e4b2c', 'fur', inflate=.3)
-        if name == 'right_arm':
-            ra = a
-    # martelo de forja na mão direita, pesado: seguro pelo fim do cabo, com a cabeça para baixo perto do chão
-    # (o olho do ciclope gravado na cabeça olha para fora); o braço abre um pouco para o martelo não bater na perna
-    mt = segurar(m, ra, 10, [-13.5, 22.5, 0], 'martelo', incl=180, abre=8)
-    A3.martelo(mt, [-13.5, 22.5, 0], 2.0, plano='z', baixo=3, cima=5)
+    # braço esquerdo inteiro; o direito (o do martelo) tem cotovelo: braço + antebraço
+    a = m.bone('left_arm', [12, 48, 0], 'body')
+    a.add([10, 25, -4], [7, 23, 8], SK, 'pele')
+    a.add([10, 20, -4], [7, 5, 8], '#9e8468', 'flat')
+    a.add([10, 40, -4], [7, 3, 8], '#6e4b2c', 'fur', inflate=.3)
+    ra = m.bone('right_arm', [-12, 48, 0], 'body', rotation=list(CICLOPE_BRACO))
+    ra.add([-17, 36, -4], [7, 12, 8], SK, 'pele')
+    ra.add([-17, 40, -4], [7, 3, 8], '#6e4b2c', 'fur', inflate=.3)
+    ab = m.bone('right_forearm', [-13.5, 36, 0], 'right_arm', rotation=list(CICLOPE_COTOVELO))
+    ab.add([-17, 25, -4], [7, 12, 8], SK, 'pele', inflate=-.05)
+    ab.add([-17, 20, -4], [7, 5, 8], '#9e8468', 'flat')
+    # martelo de forja apoiado no ombro direito (pedido do usuário em 21/12): a mão segura o cabo na frente do peito,
+    # o cabo comprido passa por cima do ombro e a cabeça do martelo descansa logo atrás dele
+    mt = m.bone('martelo', [-13.5, 22.5, 0], 'right_forearm',
+                rotation=list(angulo_arma(CICLOPE_BRACO, CICLOPE_REDE, CICLOPE_LADO, CICLOPE_COTOVELO)))
+    A3.martelo(mt, [-13.5, 22.5, 0], 2.0, plano='z', baixo=3, cima=CICLOPE_CABO)
     # pedra que ele arranca do chão para arremessar: na palma da mão esquerda (só aparece na hora, pelo script)
     pm = m.bone('pedra_mao', [13.5, 20, 0], 'left_arm')
     pm.add([9.5, 12, -4], [8, 8, 8], '#7d7d78', 'stone')
@@ -353,7 +370,7 @@ def ciclope():
         l = m.bone(name, [x + 4.5, 26, 0], 'body')
         l.add([x, 3, -5], [9, 23, 10], SK, 'pele')
         l.add([x, 0, -5], [9, 3, 10], LEATHER, 'cloth', inflate=.3)
-    return m, {'walk': 'biped'}
+    return m, {'walk': 'biped', 'ombro': True}
 
 def pedra():
     m = Model('geometry.olimpo.pedra', 32)

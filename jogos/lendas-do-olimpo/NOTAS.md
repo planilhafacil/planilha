@@ -1076,3 +1076,22 @@ pra baixo?"; "Zeus no End?". Escolhas: "Mapa desenhado", "O mapa" (o travamento)
   60 ticks depois) sem Zeus ter chegado e sem Hades vencido, mostra "O céu ainda está fechado" + mensagem dizendo
   para vencer Hades no Templo do Submundo (no Nether). Depois de vencer Hades não aparece mais.
   `teste/test_zeus.mjs` **113 ok**.
+
+### Ciclope com o martelo no ombro (prévia `previa/Previa-Ciclope-Martelo-no-Ombro.mp4` APROVADA)
+- `gen/models.py` ciclope(): o braço direito ganhou **cotovelo** (`right_arm` = braço, `right_forearm` = antebraço,
+  pivô [-13.5, 36, 0]; o `martelo` agora é filho do antebraço). Descanso: `CICLOPE_BRACO` (-10,0,8),
+  `CICLOPE_COTOVELO` (-70,0,0) → mão na frente do peito; `CICLOPE_REDE` -42,5 e `CICLOPE_LADO` 13 → o cabo passa
+  por cima do ombro e a cabeça do martelo descansa logo atrás dele; `CICLOPE_CABO` 12 (antes 5: cabo mais comprido).
+  Conta da pose: `gen/prev_ombro/solve.py`. `anims_deuses.arma(braco, rede, lado, cotovelo)` aceita o antebraço.
+- `gen/anims_covis.py`: `AD.BASE['ciclope']` tem o antebraço dobrado; nos movimentos o `P` do bípede põe
+  `right_forearm` (0,0,0) (estica o braço; as contas da arma contam com isso). Andando (`anims.py`, `'ombro': True`)
+  o braço do martelo quase não balança (±4°).
+- **Martelo sem entrar no chão**: `gen/checa_martelo.py` faz a conta dos ossos (igual à prévia) e dá o ponto mais
+  baixo do martelo em cada quadro (`python3 checa_martelo.py <RP>`). `no_chao()` sobe o martelo de cada pose
+  (2,5° por vez) até só encostar no piso, e `ciclope_no_chao()` sobe o piso de cada movimento até nenhum quadro,
+  nem a curva entre as chaves, passar de -0,5 (pisos em `PISO_CICLOPE`: golpe 8,5, combo 10, pisão/fúria 5,5,
+  arremesso/tonto 7, investida/carga/recupera 1). Investida e recupera ganharam uma chave do meio para o martelo
+  passar por trás (e não pela frente, rodando para baixo). Conferido também no navegador (`gen/prev_ombro/mede.cjs`).
+- Prévia: `gen/prev_ombro/` (ombro.html precisa de `three.min.js` (copiar do `viewer/`) e
+  `data_ombro.js` de `dados_ombro.py <mcaddon antigo> <RP novo> data_ombro.js`).
+- Testes: covis 236307, covis_jogo 163, movchefes 69, combate 86, mobs 31, nether 25 ok; validador igual (1092).

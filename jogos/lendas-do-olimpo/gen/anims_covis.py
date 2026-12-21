@@ -10,10 +10,14 @@
 # "lado" inclina a ponta da arma para a direita dele (positivo) ou para a esquerda (negativo).
 import anims_deuses as AD
 from anims_deuses import mao, tremido, LISO, _v
+import models as MOD
 
 AD.BASE.update({
     'minotauro': {'right_arm': (-40, 0, 0), 'machado': (60, 0, 0)},   # segurar(ang=40, incl=20)
-    'ciclope': {'right_arm': (-10, 0, 8), 'martelo': (190, 0, -8)},   # segurar(ang=10, incl=180, abre=8)
+    # Ciclope: martelo apoiado no ombro (a mesma pose do modelo, gen/models.py)
+    # (o braço direito dele tem cotovelo: no descanso o antebraço fica dobrado; nos golpes ele estica, ângulo 0)
+    'ciclope': {'right_arm': MOD.CICLOPE_BRACO, 'right_forearm': MOD.CICLOPE_COTOVELO,
+                'martelo': AD.arma(MOD.CICLOPE_BRACO, MOD.CICLOPE_REDE, MOD.CICLOPE_LADO, MOD.CICLOPE_COTOVELO)},
     'medusa': {}, 'hidra': {},
 })
 AD.ARMA.update({'minotauro': 'machado', 'ciclope': 'martelo'})
@@ -28,6 +32,46 @@ SOLTA_PEDRA = 0.75  # Ciclope: a pedra sai da mão (15 ticks)
 CUSPE = 0.30        # Hidra: o veneno sai (6 ticks)
 # comprimento das pernas (para o passo aberto não enterrar os pés)
 PERNA = {'minotauro': 24, 'ciclope': 26}
+
+
+def geo_de(m):
+    """Os ossos de um modelo (gen/models.py) no formato do .geo.json (para a conta de onde a arma fica)."""
+    return {'bones': [{'name': b.name, 'pivot': b.pivot, 'parent': b.parent, 'rotation': b.rotation,
+                       'cubes': [{'origin': c.origin, 'size': c.size, 'inflate': c.inflate, 'rotation': c.rotation,
+                                  'pivot': c.pivot} for c in b.cubes]} for b in m.bones]}
+
+
+def no_chao(P, geo, piso=1.0):
+    """O martelo do Ciclope tem o cabo comprido: se uma pose enfia o martelo no chão, o martelo sobe (a 'rede'
+    vai chegando para o em pé, de 2,5 em 2,5 graus) até só encostar no chão (piso = altura do ponto mais baixo)."""
+    import checa_martelo as CM
+
+    def baixo(pose):
+        rot = {k: v for k, v in pose.items() if not k.endswith('_pos')}
+        if any(not isinstance(x, (int, float)) for v in rot.values() for x in v): return 1e9
+        return CM.ponto_mais_baixo(geo, rot, {'root': pose.get('root_pos', (0, 0, 0))}, somar_base=False)
+
+    def ajusta(braco, rede, lado=0.0, **k):
+        """A 'rede' mais baixa (mais perto da pedida) em que o martelo não passa do piso."""
+        r = rede
+        while baixo(P(braco, r, lado, **k)) < P2.piso and abs(r) > 0:
+            r = max(0.0, r - 2.5) if r > 0 else min(0.0, r + 2.5)
+        return r
+
+    def P2(braco, rede, lado=0.0, **k):
+        return P(braco, ajusta(braco, rede, lado, **k), lado, **k)
+    P2.piso, P2.baixo, P2.ajusta = piso, baixo, ajusta
+    return P2
+
+
+def menor_altura(geo, anim, passo=0.02):
+    """O ponto mais baixo da arma em toda a animação (também entre as chaves)."""
+    import checa_martelo as CM
+    j = anim.json() if hasattr(anim, 'json') else anim
+    dur, t, m = j.get('animation_length', 1), 0.0, 1e9
+    while t <= dur + 1e-6:
+        m = min(m, CM.mais_baixo(geo, j, t)); t += passo
+    return m
 
 
 class Mov(AD.Mov):
@@ -64,13 +108,17 @@ def pernas(mid, corpo, d=0, e=0, apoio='ambas'):
 
 def bipede(mid):
     """Pose de um chefão de duas pernas com arma: P(braço da arma, rede, ...)."""
+    base = AD.BASE[mid]
+    # braço com cotovelo (Ciclope): nos movimentos o antebraço fica esticado (as contas da arma contam com isso)
+    estica = {'right_forearm': (0, 0, 0)} if 'right_forearm' in base else {}
+
     def P(braco, rede, lado=0.0, esq=(0, 0, 0), corpo=(0, 0, 0), cab=(0, 0, 0), pos=(0, 0, 0), d=0, e=0, apoio='ambas'):
         pe, desce = pernas(mid, corpo, d, e, apoio)
         return dict(mao(mid, braco, rede, lado), left_arm=esq, body=corpo, head=cab,
-                    root_pos=(pos[0], round(pos[1] - desce, 2), pos[2]), **pe)
-    base = AD.BASE[mid]
+                    root_pos=(pos[0], round(pos[1] - desce, 2), pos[2]), **pe, **estica)
     rep = dict(right_arm=base['right_arm'], left_arm=(0, 0, 0), body=(0, 0, 0), head=(0, 0, 0), root_pos=(0, 0, 0),
-               right_leg=(0, 0, 0), left_leg=(0, 0, 0), **{AD.ARMA[mid]: base[AD.ARMA[mid]]})
+               right_leg=(0, 0, 0), left_leg=(0, 0, 0), **{AD.ARMA[mid]: base[AD.ARMA[mid]]},
+               **({'right_forearm': base['right_forearm']} if estica else {}))
     return P, rep
 
 
@@ -162,9 +210,11 @@ def carga(D, P, corpo, cab, braco_tras, braco_frente, ciclo=0.32):
     return m
 
 
-def recupera(D, de, rep):
+def recupera(D, de, rep, meio=None):
     m = Mov(D, 0.5)
-    m.chave(0, **de).chave(0.5, **rep)
+    m.chave(0, **de)
+    if meio: m.chave(meio[0], **meio[1])
+    m.chave(0.5, **rep)
     return m
 
 
@@ -368,9 +418,27 @@ def hidra():
 
 
 # ---------------------------------------------------------------------------------------------- Ciclope
-def ciclope():
+def ciclope_no_chao(limite=-0.5):
+    """Movimentos do Ciclope com o martelo sem entrar no chão: para cada movimento, sobe o piso das poses até
+    nenhum quadro (nem a curva entre as chaves) passar do limite. O piso que serviu fica no PISO_CICLOPE."""
+    m0 = MOD.ciclope()[0]
+    geo = geo_de(m0)
+    final, pisos = {}, {}
+    for piso in (1, 2.5, 4, 5.5, 7, 8.5, 10, 12, 14, 17, 20):
+        for nome, m in ciclope(piso).items():
+            if nome not in final and (menor_altura(geo, m) >= limite or piso == 20):
+                final[nome], pisos[nome] = m, piso
+    PISO_CICLOPE.clear(); PISO_CICLOPE.update(pisos)
+    return {nome: final[nome] for nome in ciclope(1)}
+
+
+PISO_CICLOPE = {}
+
+
+def ciclope(piso=1.0):
     D = 'ciclope'
     P, rep = bipede(D)
+    P = no_chao(P, geo_de(MOD.ciclope()[0]), piso)
     A = {}
     # golpe comum: ergue o martelo e desce com uma mão
     m = Mov(D, 0.7)
@@ -405,22 +473,24 @@ def ciclope():
     treme = dict(alto, right_leg=(tremido(alto['right_leg'][0], 2.5), 0, -6))
     m.chave(1.0, **treme)
     m.chave(PISAO - 0.10, **P((-70, 0, 50), 110, esq=(-70, 0, -50), corpo=(-12, 0, 6), cab=(-10, 0, 0), d=-70, apoio='esq'))
-    m.chave(PISAO, **P((-30, 0, 20), 150, esq=(-25, 0, -25), corpo=(14, 0, -2), cab=(-12, 0, 0), d=-12, e=8))
-    m.chave(PISAO + 0.15, **P((-30, 0, 20), 150, esq=(-25, 0, -25), corpo=(13, 0, -2), cab=(-11, 0, 0), d=-12, e=8))
+    m.chave(PISAO, **P((-30, 0, 20), 132, esq=(-25, 0, -25), corpo=(14, 0, -2), cab=(-12, 0, 0), d=-12, e=8))
+    m.chave(PISAO + 0.15, **P((-30, 0, 20), 132, esq=(-25, 0, -25), corpo=(13, 0, -2), cab=(-11, 0, 0), d=-12, e=8))
     m.chave(1.9, **rep)
     A['pisao'] = m
 
     # investida (1,0 s): abaixa o ombro, martelo para trás, bate o pé e parte
     m = Mov(D, 1.0, loop='segura')
     m.chave(0, **rep)
-    m.chave(0.30, **P((25, 0, 20), 170, esq=(-35, 0, -10), corpo=(16, 0, 0), cab=(-6, 0, 0), d=-8, e=6))
-    m.chave(0.55, **P((25, 0, 20), 170, esq=(-35, 0, -10), corpo=(17, 0, 0), cab=(-7, 0, 0), d=-25, e=6, apoio='esq'))
-    m.chave(0.70, **P((25, 0, 20), 170, esq=(-35, 0, -10), corpo=(18, 0, 0), cab=(-8, 0, 0), d=-2, e=6))
-    corre = P((30, 0, 22), 160, esq=(-50, 0, -15), corpo=(24, 10, 0), cab=(-12, -6, 0), pos=(0, 0, -0.5), d=-14, e=14)
+    # (chave do meio: o martelo passa por trás, e não pela frente rodando para baixo)
+    m.chave(0.15, **P((5, 0, 14), -85, esq=(-20, 0, -10), corpo=(8, 0, 0), cab=(-3, 0, 0), d=-4, e=3))
+    m.chave(0.30, **P((25, 0, 20), -125, esq=(-35, 0, -10), corpo=(16, 0, 0), cab=(-6, 0, 0), d=-8, e=6))
+    m.chave(0.55, **P((25, 0, 20), -125, esq=(-35, 0, -10), corpo=(17, 0, 0), cab=(-7, 0, 0), d=-25, e=6, apoio='esq'))
+    m.chave(0.70, **P((25, 0, 20), -125, esq=(-35, 0, -10), corpo=(18, 0, 0), cab=(-8, 0, 0), d=-2, e=6))
+    corre = P((30, 0, 22), -120, esq=(-50, 0, -15), corpo=(24, 10, 0), cab=(-12, -6, 0), pos=(0, 0, -0.5), d=-14, e=14)
     m.chave(1.0, **corre)
     A['investida'] = m
-    A['carga'] = carga(D, P, (24, 0, 0), (-12, 0, 0), ((30, 0, 22), 160), ((-15, 0, 22), 165), ciclo=0.4)
-    A['recupera'] = recupera(D, corre, rep)
+    A['carga'] = carga(D, P, (24, 0, 0), (-12, 0, 0), ((30, 0, 22), -120), ((-15, 0, 22), -130), ciclo=0.4)
+    A['recupera'] = recupera(D, corre, rep, meio=(0.25, P((0, 0, 14), -80, esq=(-20, 0, -10), corpo=(8, 0, 0), cab=(-4, 0, 0))))
 
     # arremesso: abaixa, pega a pedra do chão com a mão esquerda (PEGA_PEDRA), ergue por cima da cabeça e joga
     # (a pedra sai da mão em SOLTA_PEDRA)
@@ -428,10 +498,10 @@ def ciclope():
     m.chave(0, **rep)
     m.chave(PEGA_PEDRA - 0.02, **P((-45, 0, 12), 125, esq=(-50, 0, -8), corpo=(55, 0, 0), cab=(-30, 0, 0), pos=(0, -0.5, 0), d=-10, e=20))
     m.chave(PEGA_PEDRA + 0.08, **P((-45, 0, 12), 125, esq=(-46, 0, -4), corpo=(50, 0, 0), cab=(-28, 0, 0), pos=(0, -0.4, 0), d=-10, e=20))
-    m.chave(0.58, **P((-10, 0, 15), 180, esq=(-172, 0, -6), corpo=(-14, 0, 0), cab=(-18, 0, 0), pos=(0, 0, 0.6)))
-    m.chave(SOLTA_PEDRA - 0.07, **P((-10, 0, 15), 180, esq=(-195, 0, -4), corpo=(-18, -12, 0), cab=(-16, 8, 0), pos=(0, 0, 0.8)))
-    m.chave(SOLTA_PEDRA, **P((-15, 0, 15), 175, esq=(-110, 0, -5), corpo=(6, -6, 0), cab=(-10, 4, 0), pos=(0, 0, -0.5), d=-8, e=8))
-    m.chave(0.86, **P((-20, 0, 15), 170, esq=(-40, 0, -10), corpo=(18, -18, 0), cab=(-12, 12, 0), pos=(0, 0, -1), d=-14, e=12))
+    m.chave(0.58, **P((-10, 0, 15), 115, esq=(-172, 0, -6), corpo=(-14, 0, 0), cab=(-18, 0, 0), pos=(0, 0, 0.6)))
+    m.chave(SOLTA_PEDRA - 0.07, **P((-10, 0, 15), 115, esq=(-195, 0, -4), corpo=(-18, -12, 0), cab=(-16, 8, 0), pos=(0, 0, 0.8)))
+    m.chave(SOLTA_PEDRA, **P((-15, 0, 15), 115, esq=(-110, 0, -5), corpo=(6, -6, 0), cab=(-10, 4, 0), pos=(0, 0, -0.5), d=-8, e=8))
+    m.chave(0.86, **P((-20, 0, 15), 120, esq=(-40, 0, -10), corpo=(18, -18, 0), cab=(-12, 12, 0), pos=(0, 0, -1), d=-14, e=12))
     m.chave(1.2, **rep)
     A['arremesso'] = m
 
@@ -439,8 +509,8 @@ def ciclope():
     m = Mov(D, 1.8)
     m.chave(0, **rep)
     for t in (0.22, 0.47, 0.72):
-        m.chave(t - 0.1, **P((-20, 0, 15), 160, esq=(-45, 0, 12), corpo=(-6, 0, 0), cab=(-10, 0, 0)))
-        m.chave(t, **P((-20, 0, 15), 160, esq=(-62, 0, 46), corpo=(-2, 0, 0), cab=(-8, 0, 0), pos=(0, 0, 0.3)))
+        m.chave(t - 0.1, **P((-20, 0, 15), 125, esq=(-45, 0, 12), corpo=(-6, 0, 0), cab=(-10, 0, 0)))
+        m.chave(t, **P((-20, 0, 15), 125, esq=(-62, 0, 46), corpo=(-2, 0, 0), cab=(-8, 0, 0), pos=(0, 0, 0.3)))
     m.chave(1.0, **P((-160, 0, 30), 0, esq=(-150, 0, -30), corpo=(-12, 0, 0), cab=(-30, 0, 0), pos=(0, 0.3, 0.4)))
     tre = P((-160, 0, 30), 0, esq=(-150, 0, -30), corpo=(-12, 0, 0), cab=(-30, 0, 0), pos=(0, 0.3, 0.4))
     tre['head'] = (tremido(-30, 4, 2200), 0, 0)
@@ -450,7 +520,8 @@ def ciclope():
 
     # tonto curto: tranco, cabeça balançando e o martelo pesando para baixo
     recuo = P((-30, 0, 30), 120, esq=(-30, 0, -30), corpo=(-12, 0, 0), cab=(-25, 0, 0), pos=(0, 0, 1.5))
-    bal = dict(mao(D, (0, 0, 12), 180), left_arm=(5, 0, -8), body=(4, 0, 'math.sin(query.anim_time * 180) * 5'),
+    # (o martelo pesa para baixo e encosta no chão, sem entrar)
+    bal = dict(mao(D, (0, 0, 12), P.ajusta((0, 0, 12), 115, pos=(0, 0, 0.8))), right_forearm=(0, 0, 0), left_arm=(5, 0, -8), body=(4, 0, 'math.sin(query.anim_time * 180) * 5'),
                head=('12 + math.sin(query.anim_time * 240) * 10', 'math.sin(query.anim_time * 160) * 16', 0),
                right_leg=(-4, 0, 'math.sin(query.anim_time * 180) * -5'), left_leg=(-4, 0, 'math.sin(query.anim_time * 180) * -5'),
                root_pos=(0, 0, 0.8))
@@ -466,7 +537,8 @@ REACAO = {'nasce4', 'nasce5', 'medo'}
 def anims(mid):
     """Animações dos chefões dos covis: {nome completo: json} (todas tocadas pelo script)."""
     if mid not in CHEFES: return {}
-    return {'animation.olimpo.%s.%s' % (mid, nome): m.json() for nome, m in CHEFES[mid]().items()}
+    lista = ciclope_no_chao() if mid == 'ciclope' else CHEFES[mid]()
+    return {'animation.olimpo.%s.%s' % (mid, nome): m.json() for nome, m in lista.items()}
 
 
 def duracoes():

@@ -18,7 +18,8 @@ def anims_for(mid, spec, bone_names):
         walk['right_leg'] = {'rotation': [cosw(40), 0, 0]}
         walk['left_leg'] = {'rotation': [cosw(-40), 0, 0]}
         a = 12 if spec.get('arms_static') else 30
-        if has('right_arm'): walk['right_arm'] = {'rotation': [cosw(-a), 0, 0]}
+        # martelo no ombro (Ciclope): o braço da arma quase não balança
+        if has('right_arm'): walk['right_arm'] = {'rotation': [cosw(-4 if spec.get('ombro') else -a), 0, 0]}
         if has('left_arm'): walk['left_arm'] = {'rotation': [cosw(a), 0, 0]}
         if has('right_arm'): idle['right_arm'] = {'rotation': [0, 0, 'math.sin(query.life_time * 60) * 2 + 2']}
         if has('left_arm'): idle['left_arm'] = {'rotation': [0, 0, '-math.sin(query.life_time * 60) * 2 - 2']}
