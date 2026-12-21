@@ -1,0 +1,70 @@
+<!doctype html><html><head><meta charset="utf-8"><style>html,body{margin:0;background:transparent;overflow:hidden;font-family:DejaVu Sans,sans-serif}
+.l{position:absolute;color:#fff;font-size:13px;text-shadow:0 1px 2px #000}</style></head><body>
+<canvas id="c"></canvas>
+<script src="three.min.js"></script><script src="data_galeria.js"></script><script>
+const P = new URLSearchParams(location.search);
+const W = +(P.get('w') || 1600), H = +(P.get('h') || 900), D2R = Math.PI / 180;
+const cv = document.getElementById('c'); cv.width = W; cv.height = H;
+const R = new THREE.WebGLRenderer({ canvas: cv, antialias: true, preserveDrawingBuffer: true, alpha: true }); R.setSize(W, H, false); R.outputEncoding = THREE.sRGBEncoding;
+R.setScissorTest(true);
+// ---------------------------------------------------------------- modelos Bedrock
+function faceUV(geo, uv) { const w = geo.texture_width, h = geo.texture_height; const [u, v] = uv.uv, [sw, sh] = uv.uv_size; return [u / w, v / h, (u + sw) / w, (v + sh) / h]; }
+function makeCube(c, geo, mat) {
+  const sx = c.size[0], sy = c.size[1], sz = c.size[2], inf = c.inflate || 0;
+  const g = new THREE.BoxGeometry(Math.max(sx + 2 * inf, 0.001), Math.max(sy + 2 * inf, 0.001), Math.max(sz + 2 * inf, 0.001));
+  const order = ['west', 'east', 'up', 'down', 'south', 'north'];
+  const uvAttr = g.attributes.uv;
+  for (let f = 0; f < 6; f++) {
+    const fu = c.uv[order[f]];
+    if (!fu) { for (let k = 0; k < 4; k++) uvAttr.setXY(f * 4 + k, 0, 0); continue; }
+    const [u0, v0, u1, v1] = faceUV(geo, fu);
+    uvAttr.setXY(f * 4 + 0, u0, 1 - v0); uvAttr.setXY(f * 4 + 1, u1, 1 - v0); uvAttr.setXY(f * 4 + 2, u0, 1 - v1); uvAttr.setXY(f * 4 + 3, u1, 1 - v1);
+  }
+  const m = new THREE.Mesh(g, mat);
+  const cx = -(c.origin[0] + sx / 2), cy = c.origin[1] + sy / 2, cz = c.origin[2] + sz / 2;
+  if (c.rotation) {
+    const pv = c.pivot, piv = new THREE.Group(); piv.position.set(-pv[0], pv[1], pv[2]);
+    piv.rotation.set(-c.rotation[0] * D2R, -c.rotation[1] * D2R, c.rotation[2] * D2R, 'ZYX');
+    m.position.set(cx + pv[0], cy - pv[1], cz - pv[2]); piv.add(m); return piv;
+  }
+  m.position.set(cx, cy, cz); return m;
+}
+const IMGS = {};
+function build(id) {
+  const d = DATA[id], geo = d.geo['minecraft:geometry'][0], desc = geo.description;
+  const tex = new THREE.Texture(IMGS[id]); tex.needsUpdate = true; tex.magFilter = THREE.NearestFilter; tex.minFilter = THREE.NearestFilter; tex.encoding = THREE.sRGBEncoding; tex.flipY = true;
+  const mat = new THREE.MeshLambertMaterial({ map: tex, transparent: true, alphaTest: 0.1, side: THREE.DoubleSide });
+  const root = new THREE.Group(), bones = {};
+  for (const b of geo.bones) { const grp = new THREE.Group(); grp.userData = { b }; bones[b.name] = grp; }
+  for (const b of geo.bones) {
+    const grp = bones[b.name], par = b.parent ? bones[b.parent] : null, pp = par ? par.userData.b.pivot : [0, 0, 0];
+    grp.userData.pos0 = [-(b.pivot[0] - pp[0]), b.pivot[1] - pp[1], b.pivot[2] - pp[2]];
+    grp.position.set(...grp.userData.pos0);
+    grp.userData.base = b.rotation || [0, 0, 0];
+    for (const c of (b.cubes || [])) { const m = makeCube(c, desc, mat); m.position.x += b.pivot[0]; m.position.y -= b.pivot[1]; m.position.z -= b.pivot[2]; grp.add(m); }
+    (par || root).add(grp);
+  }
+  return { root, bones, anims: d.anims, id };
+}
+
+const nomes = Object.keys(DATA), cols = +(P.get('cols') || 8), rows = Math.ceil(nomes.length / cols);
+const yaw = +(P.get('yaw') || 35), pitch = +(P.get('pitch') || 10);
+function go() {
+  const cw = W / cols, ch = H / rows;
+  nomes.forEach((n, i) => {
+    const sc = new THREE.Scene(); 
+    sc.add(new THREE.AmbientLight(0xffffff, 0.55)); const dl = new THREE.DirectionalLight(0xffffff, 0.75); dl.position.set(-30, 60, -50); sc.add(dl);
+    const M = build(n); const GG = new THREE.Group(); GG.rotation.z = -(/escudo/.test(n) ? 0 : /rede/.test(n) ? 0 : +(P.get('roll') || 0)) * D2R; GG.add(M.root); sc.add(GG); GG.updateMatrixWorld(true);
+    const box = new THREE.Box3().setFromObject(GG), c = box.getCenter(new THREE.Vector3()), s = box.getSize(new THREE.Vector3());
+    const r = Math.max(s.x * ch / cw, s.y) * 0.54 + 0.4;
+    const cam = new THREE.PerspectiveCamera(30, cw / ch, 0.1, 500);
+    const a = yaw * D2R, b = pitch * D2R, dist = r / Math.tan(15 * D2R);
+    cam.position.set(c.x + Math.sin(a) * Math.cos(b) * dist, c.y + Math.sin(b) * dist, c.z - Math.cos(a) * Math.cos(b) * dist); cam.lookAt(c);
+    const x = (i % cols) * cw, y = H - (Math.floor(i / cols) + 1) * ch;
+    R.setViewport(x, y, cw - 2, ch - 2); R.setScissor(x, y, cw - 2, ch - 2); R.render(sc, cam);
+    const d = document.createElement('div'); d.className = 'l'; d.textContent = ''; d.style.left = (x + 6) + 'px'; d.style.top = (H - y - ch + 4) + 'px'; document.body.appendChild(d);
+  });
+  window.ready = true;
+}
+Promise.all(nomes.map((id) => new Promise((r) => { const im = new Image(); im.onload = () => { IMGS[id] = im; r(); }; im.src = DATA[id].tex; }))).then(go);
+</script></body></html>

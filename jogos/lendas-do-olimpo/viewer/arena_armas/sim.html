@@ -1,0 +1,237 @@
+<!doctype html><html><head><meta charset="utf-8"><style>html,body{margin:0;background:#000;overflow:hidden;font-family:DejaVu Sans,sans-serif}
+#cap{position:absolute;left:0;right:0;bottom:0;padding:14px 18px 18px;background:linear-gradient(rgba(0,0,0,0),rgba(0,0,0,.78) 35%);color:#fff}
+#cap b{display:block;font-size:28px;margin-bottom:3px}#cap span{font-size:18px;color:#e4e8f0}
+#tag{position:absolute;left:16px;top:12px;color:#fff;font-size:22px;font-weight:700;text-shadow:0 2px 4px #000}</style></head><body>
+<canvas id="c"></canvas><div id="tag"></div><div id="cap"><b></b><span></span></div>
+<script src="three.min.js"></script><script src="data_jogador.js"></script><script>
+// Simulador do jogador segurando as armas 3D: mesmas contas do Bedrock (ossos, animações do jogador do
+// Minecraft em 1ª e 3ª pessoa, binding do attachable: (0,24,0) do item cai no pivô do osso da mão).
+const P = new URLSearchParams(location.search);
+const W = +(P.get('w') || 720), H = +(P.get('h') || 720), D2R = Math.PI / 180;
+const cv = document.getElementById('c'); cv.width = W; cv.height = H;
+const R = new THREE.WebGLRenderer({ canvas: cv, antialias: true, preserveDrawingBuffer: true }); R.setSize(W, H, false); R.outputEncoding = THREE.sRGBEncoding;
+function faceUV(geo, uv) { const w = geo.texture_width, h = geo.texture_height; const [u, v] = uv.uv, [sw, sh] = uv.uv_size; return [u / w, v / h, (u + sw) / w, (v + sh) / h]; }
+function makeCube(c, geo, mat) {
+  const sx = c.size[0], sy = c.size[1], sz = c.size[2], inf = c.inflate || 0;
+  const g = new THREE.BoxGeometry(Math.max(sx + 2 * inf, 0.001), Math.max(sy + 2 * inf, 0.001), Math.max(sz + 2 * inf, 0.001));
+  const order = ['west', 'east', 'up', 'down', 'south', 'north'];
+  const uvAttr = g.attributes.uv;
+  for (let f = 0; f < 6; f++) {
+    const fu = c.uv[order[f]];
+    if (!fu) { for (let k = 0; k < 4; k++) uvAttr.setXY(f * 4 + k, 0, 0); continue; }
+    const [u0, v0, u1, v1] = faceUV(geo, fu);
+    uvAttr.setXY(f * 4 + 0, u0, 1 - v0); uvAttr.setXY(f * 4 + 1, u1, 1 - v0); uvAttr.setXY(f * 4 + 2, u0, 1 - v1); uvAttr.setXY(f * 4 + 3, u1, 1 - v1);
+  }
+  const m = new THREE.Mesh(g, mat);
+  const cx = -(c.origin[0] + sx / 2), cy = c.origin[1] + sy / 2, cz = c.origin[2] + sz / 2;
+  if (c.rotation) {
+    const pv = c.pivot, piv = new THREE.Group(); piv.position.set(-pv[0], pv[1], pv[2]);
+    piv.rotation.set(-c.rotation[0] * D2R, -c.rotation[1] * D2R, c.rotation[2] * D2R, 'ZYX');
+    m.position.set(cx + pv[0], cy - pv[1], cz - pv[2]); piv.add(m); return piv;
+  }
+  m.position.set(cx, cy, cz); return m;
+}
+
+// ---------------------------------------------------------------- Molang
+const M = { sin: (a) => Math.sin(a * D2R), cos: (a) => Math.cos(a * D2R), pow: Math.pow, sqrt: Math.sqrt, abs: Math.abs, min: Math.min, max: Math.max,
+  clamp: (x, a, b) => Math.min(b, Math.max(a, x)), lerp: (a, b, t) => a + (b - a) * t, pi: Math.PI, floor: Math.floor, mod: (a, b) => a % b };
+const zero = (o) => new Proxy(o, { get: (t, k) => (k in t ? t[k] : 0) });
+const CACHE = {};
+function molang(expr, Q, V, C, THIS) {
+  if (typeof expr === 'number') return expr;
+  let f = CACHE[expr];
+  if (!f) {
+    const s = String(expr).toLowerCase().replace(/\bmath\./g, 'M.').replace(/\b(variable|v)\./g, 'V.').replace(/\b(query|q)\./g, 'Q.')
+      .replace(/\b(context|c)\./g, 'C.').replace(/\b(temp|t)\./g, 'V.').replace(/\bthis\b/g, 'THIS').replace(/;\s*$/, '');
+    try { f = Function('M', 'Q', 'V', 'C', 'THIS', 'return (' + s + ');'); } catch (e) { console.error('molang', expr); f = () => 0; }
+    CACHE[expr] = f;
+  }
+  try { const r = f(M, Q, V, C, THIS); return typeof r === 'boolean' ? +r : (r || 0); } catch (e) { return 0; }
+}
+// ---------------------------------------------------------------- modelos
+const IMGS = {};
+function montar(geoJson, texId) {
+  const geo = geoJson['minecraft:geometry'][0], desc = geo.description;
+  const tex = new THREE.Texture(IMGS[texId]); tex.needsUpdate = true; tex.magFilter = THREE.NearestFilter; tex.minFilter = THREE.NearestFilter; tex.encoding = THREE.sRGBEncoding;
+  const mat = new THREE.MeshLambertMaterial({ map: tex, transparent: true, alphaTest: 0.1, side: THREE.DoubleSide });
+  const root = new THREE.Group(), bones = {};
+  for (const b of geo.bones) { const grp = new THREE.Group(); grp.userData = { b }; bones[b.name.toLowerCase()] = grp; }
+  for (const b of geo.bones) {
+    const grp = bones[b.name.toLowerCase()], par = b.parent ? bones[b.parent.toLowerCase()] : null, pp = par ? par.userData.b.pivot : [0, 0, 0];
+    grp.userData.pos0 = [-(b.pivot[0] - pp[0]), b.pivot[1] - pp[1], b.pivot[2] - pp[2]];
+    grp.position.set(...grp.userData.pos0); grp.userData.base = b.rotation || [0, 0, 0];
+    for (const c of (b.cubes || [])) { const m = makeCube(c, desc, mat); m.position.x += b.pivot[0]; m.position.y -= b.pivot[1]; m.position.z -= b.pivot[2]; m.userData.osso = b.name.toLowerCase(); grp.add(m); }
+    (par || root).add(grp);
+  }
+  return { root, bones };
+}
+function aplicar(bones, lista, Q, V, C) {
+  const rot = {}, pos = {}, esc = {};
+  for (const [a, t] of lista) {
+    if (!a) continue;
+    Q.anim_time = t;
+    for (const [bn0, ch] of Object.entries(a.bones || {})) {
+      const bn = bn0.toLowerCase();
+      for (const [k, alvo] of [['rotation', rot], ['position', pos]]) {
+        let c = ch[k]; if (c === undefined) continue;
+        if (!Array.isArray(c) && typeof c === 'object') { const ks = Object.keys(c).map(Number).sort((x, y) => x - y); let kk = ks[0]; for (const x of ks) if (t >= x) kk = x; c = c[String(kk)] || c[kk.toFixed(1)] || Object.values(c)[0]; if (!Array.isArray(c)) c = c.post || c.pre; }
+        if (!Array.isArray(c)) c = [c, c, c];
+        const at = alvo[bn] || [0, 0, 0];
+        alvo[bn] = at.map((v, i) => v + molang(c[i], Q, V, C, v));
+      }
+      if (ch.scale !== undefined) { let s = ch.scale; if (!Array.isArray(s)) s = [s, s, s]; esc[bn] = (esc[bn] || [1, 1, 1]).map((v, i) => v * molang(s[i], Q, V, C, v)); }
+    }
+  }
+  for (const [bn, g] of Object.entries(bones)) {
+    const b = g.userData.base, r = rot[bn] || [0, 0, 0], p = pos[bn] || [0, 0, 0], p0 = g.userData.pos0, s = esc[bn] || [1, 1, 1];
+    g.rotation.set(-(b[0] + r[0]) * D2R, -(b[1] + r[1]) * D2R, (b[2] + r[2]) * D2R, 'ZYX');
+    g.position.set(p0[0] - p[0], p0[1] + p[1], p0[2] + p[2]); g.scale.set(s[0], s[1], s[2]);
+  }
+}
+const A = DATA.anims, an = (n) => A[n];
+// ---------------------------------------------------------------- cena
+let SNEAK = 0; let J = null, sc = null, itens = {};
+function cena() {
+  sc = new THREE.Scene(); sc.background = new THREE.Color(0x8fc4ee); sc.fog = new THREE.Fog(0x8fc4ee, 200, 900);
+  sc.add(new THREE.AmbientLight(0xffffff, 0.6)); const dl = new THREE.DirectionalLight(0xfff4dd, 0.7); dl.position.set(-40, 90, -60); sc.add(dl);
+  const cvx = document.createElement('canvas'); cvx.width = cvx.height = 64; const g = cvx.getContext('2d');
+  for (let i = 0; i < 16; i++) for (let j = 0; j < 16; j++) { g.fillStyle = ((i * 7 + j * 13) % 5) ? '#6aa84a' : '#5e9a40'; g.fillRect(i * 4, j * 4, 4, 4); }
+  const tx = new THREE.CanvasTexture(cvx); tx.magFilter = THREE.NearestFilter; tx.wrapS = tx.wrapT = THREE.RepeatWrapping; tx.repeat.set(60, 60);
+  const chao = new THREE.Mesh(new THREE.PlaneGeometry(1600, 1600), new THREE.MeshLambertMaterial({ map: tx })); chao.rotation.x = -Math.PI / 2; sc.add(chao);
+  if (P.get('fundo') === 'arena') {
+    sc.background = new THREE.Color(0x9ccbee); sc.fog = new THREE.Fog(0xcfe0ea, 260, 1100);
+    const areia = tela(128, 128, (g) => { for (let i = 0; i < 32; i++) for (let j = 0; j < 32; j++) { const v = rnd(i, j); g.fillStyle = `rgb(${212 + v * 18},${184 + v * 18},${128 + v * 16})`; g.fillRect(i * 4, j * 4, 4, 4); } });
+    areia.repeat.set(26, 26); chao.material = new THREE.MeshLambertMaterial({ map: areia });
+    const pedra = tela(128, 64, (g) => { g.fillStyle = '#b9ab8e'; g.fillRect(0, 0, 128, 64); for (let l = 0; l < 4; l++) for (let c = 0; c < 4; c++) { const v = rnd(c + 3, l + 9); g.fillStyle = `rgb(${205 + v * 22},${192 + v * 22},${164 + v * 20})`; g.fillRect(c * 32 + (l % 2) * 16 + 1, l * 16 + 1, 30, 14); if (l % 2 && c === 3) g.fillRect(1, l * 16 + 1, 14, 14); } });
+    const RA = 190, muro = (r, h, y, tx, rx, ry) => { const t = tx.clone(); t.needsUpdate = true; t.repeat.set(rx, ry); const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, h, 64, 1, true), new THREE.MeshLambertMaterial({ map: t, side: THREE.BackSide })); m.position.y = y + h / 2; sc.add(m); return m; };
+    muro(RA, 44, 0, pedra, 36, 1.4);
+    const faixa = tela(64, 16, (g) => { g.fillStyle = '#9a231f'; g.fillRect(0, 0, 64, 16); g.fillStyle = '#e2b43c'; g.fillRect(0, 0, 64, 2); g.fillRect(0, 14, 64, 2); for (let i = 0; i < 4; i++) { g.fillRect(i * 16 + 3, 5, 9, 2); g.fillRect(i * 16 + 3, 5, 2, 6); g.fillRect(i * 16 + 3, 9, 6, 2); } });
+    muro(RA - 1, 8, 32, faixa, 60, 1);
+    // arquibancada com gente
+    const gente = tela(256, 32, (g) => { g.fillStyle = '#d2c6a8'; g.fillRect(0, 0, 256, 32); const cs = ['#efe6d2', '#a3262a', '#3f6fb0', '#d9b13a', '#6a8a3a', '#e8e0d0', '#7a4aa0']; for (let i = 0; i < 21; i++) { if (rnd(i, 77) < .12) continue; const x = i * 12 + 2; g.fillStyle = cs[Math.floor(rnd(i, 5) * 7)]; g.fillRect(x, 14, 8, 18); g.fillStyle = '#c8946a'; g.fillRect(x + 1, 6, 6, 8); g.fillStyle = '#4a2e18'; g.fillRect(x + 1, 5, 6, 3); } });
+    for (let k = 0; k < 6; k++) { muro(RA + 12 + k * 16, 16, 44 + k * 13, gente, 20 + k * 2, 1); const d = new THREE.Mesh(new THREE.RingGeometry(RA + k * 16, RA + 14 + k * 16, 64), new THREE.MeshLambertMaterial({ color: 0xd8ccb0, side: THREE.DoubleSide })); d.rotation.x = -Math.PI / 2; d.position.y = 44 + k * 13; sc.add(d); }
+  }
+  J = montar(DATA.jogador.geo, 'jogador'); sc.add(J.root);
+}
+function rnd(a, b) { const v = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return v - Math.floor(v); }
+function tela(w, h, f) { const c = document.createElement('canvas'); c.width = w; c.height = h; f(c.getContext('2d')); const t = new THREE.CanvasTexture(c); t.magFilter = THREE.NearestFilter; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.encoding = THREE.sRGBEncoding; return t; }
+let EX = null;
+const G2 = (v) => (v || 0) * D2R;
+const MB = (cor, op) => new THREE.MeshBasicMaterial({ color: cor, transparent: true, opacity: op ?? 1, side: THREE.DoubleSide, depthWrite: (op ?? 1) >= 1 });
+function sombra(x, z, r) { const m = new THREE.Mesh(new THREE.CircleGeometry(r, 20), MB(0x3a2a14, 0.32)); m.rotation.x = -Math.PI / 2; m.position.set(x, 0.15, z); EX.add(m); }
+// coisas extras da cena: monstros, armas voando, rastros, anéis, setas, partículas
+function extras(L) {
+  if (EX) sc.remove(EX); EX = new THREE.Group(); sc.add(EX);
+  for (const e of L || []) {
+    if (e.m) {
+      const d = DATA.modelos[e.m], md = montar(d.geo, 'mod:' + e.m); const g = new THREE.Group(); g.rotation.order = 'YXZ';
+      if (e.pose) aplicar(md.bones, [[{ bones: Object.fromEntries(Object.entries(e.pose).map(([k, v]) => [k, { rotation: v }])) }, 0]], zero({}), zero({}), zero({}));
+      g.position.set(e.x || 0, e.y || 0, e.z || 0); g.rotation.set(G2(e.rx), G2(e.ry), G2(e.rz)); g.scale.setScalar(e.s || 1); g.add(md.root); EX.add(g);
+      if (e.tinta || e.op) md.root.traverse((o) => { if (o.isMesh) { o.material = o.material.clone(); if (e.tinta) { o.material.emissive = new THREE.Color(e.tinta); o.material.emissiveIntensity = .3; } if (e.op) { o.material.opacity = e.op; o.material.depthWrite = false; } } });
+      if (e.sombra) sombra(e.x || 0, e.z || 0, e.sombra);
+    } else if (e.linha) { // rastro/caminho: tubo por pontos (tracejado e com seta se pedir)
+      const c = new THREE.CatmullRomCurve3(e.linha.map((p) => new THREE.Vector3(...p)));
+      const n = e.traco ? (e.n || 14) : 1, mat = MB(e.cor, e.op);
+      for (let i = 0; i < n; i++) { const a = i / n, b = e.traco ? a + 0.55 / n : 1; const sub = new THREE.CatmullRomCurve3([0, .25, .5, .75, 1].map((t) => c.getPoint(a + (b - a) * t))); EX.add(new THREE.Mesh(new THREE.TubeGeometry(sub, e.traco ? 6 : 50, e.r || 0.5, 6), mat)); }
+      if (e.seta) { const p = c.getPoint(1), t = c.getTangent(1); const k = new THREE.Mesh(new THREE.ConeGeometry((e.r || .5) * 3.2, (e.r || .5) * 7, 12), mat); k.position.copy(p); k.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), t.normalize()); EX.add(k); }
+    } else if (e.corte) { // meia-lua do golpe
+      const [r0, r1, a0, a1] = e.corte, N = 40, geo = new THREE.BufferGeometry(), pos = [], col = [], idx = [], cc = new THREE.Color(e.cor);
+      for (let i = 0; i <= N; i++) { const f = i / N, a = G2(a0 + (a1 - a0) * f), w = Math.sin(Math.pow(f, .55) * Math.PI) ; const ri = r1 - (r1 - r0) * Math.max(.04, w); pos.push(Math.cos(a) * ri, Math.sin(a) * ri, 0, Math.cos(a) * r1, Math.sin(a) * r1, 0); col.push(cc.r, cc.g, cc.b, 1, 1, 1); if (i < N) { const k = i * 2; idx.push(k, k + 1, k + 2, k + 1, k + 3, k + 2); } }
+      geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); geo.setIndex(idx);
+      const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: e.op ?? .75, side: THREE.DoubleSide, depthWrite: false })); m.rotation.order = 'YXZ'; m.position.set(e.x || 0, e.y || 0, e.z || 0); m.rotation.set(G2(e.rx), G2(e.ry), G2(e.rz)); EX.add(m);
+    } else if (e.anel) { const m = new THREE.Mesh(new THREE.TorusGeometry(e.anel, e.r || .6, 6, 48), MB(e.cor, e.op)); m.rotation.x = Math.PI / 2; m.position.set(e.x || 0, e.y || .6, e.z || 0); m.scale.z = e.achata ?? 1; EX.add(m);
+    } else if (e.pts) { for (let i = 0; i < e.pts; i++) { const a = rnd(i, 1 + (e.sem || 0)) * 6.283, b = rnd(i, 2 + (e.sem || 0)), r = (e.raio || 6) * (e.borda ? .75 + .35 * b : Math.sqrt(b)); const t = (e.tam || 1) * (.5 + rnd(i, 3 + (e.sem || 0))); const m = new THREE.Mesh(new THREE.BoxGeometry(t, t, t), MB(Array.isArray(e.cor) ? e.cor[i % e.cor.length] : e.cor, e.op ?? .9)); m.position.set((e.x || 0) + Math.cos(a) * r, (e.y || 0) + rnd(i, 4 + (e.sem || 0)) * (e.alto || 6), (e.z || 0) + Math.sin(a) * r); m.rotation.set(a, b * 6, a * 2); EX.add(m); }
+    } else if (e.estrelas) { for (let i = 0; i < e.estrelas; i++) { const a = i / e.estrelas * 6.283; const sh = new THREE.Shape(); for (let k = 0; k < 10; k++) { const rr = k % 2 ? 1 : 2.3, aa = k / 10 * 6.283 + Math.PI / 2; sh[k ? 'lineTo' : 'moveTo'](Math.cos(aa) * rr, Math.sin(aa) * rr); } const m = new THREE.Mesh(new THREE.ShapeGeometry(sh), MB('#ffe14a')); m.position.set(e.x + Math.cos(a) * e.raio, e.y + (i % 2) * 1.2, e.z + Math.sin(a) * e.raio * .8); m.rotation.y = G2(e.ry ?? 90); m.scale.setScalar(e.s || 1); EX.add(m); }
+    } else if (e.fantasma) { const c = J.root.clone(true); c.traverse((o) => { if (o.isMesh) { o.material = o.material.clone(); o.material.opacity = e.op || .3; o.material.depthWrite = false; } }); c.position.set(...e.fantasma); EX.add(c); }
+  }
+}
+function segurar(item, mao) {
+  const d = DATA.itens[item]; const md = montar(d.geo, item);
+  md.root.traverse((o) => { if (o.isMesh) o.userData.item = item; });
+  const ancora = new THREE.Group(); ancora.position.set(0, +(P.get('quirk') ?? -24), 0);
+  if (md.bones.costas && md.bones.mao) {
+    // mochila: o osso 'costas' tem binding no corpo e o osso 'mao' na mão
+    const a1 = new THREE.Group(); a1.position.set(0, -24, 0); a1.add(md.bones.costas); J.bones.body.add(a1);
+    ancora.add(md.bones.mao); ancora.userData.extra = a1;
+  } else ancora.add(md.root);
+  J.bones[mao === 'off_hand' ? 'leftitem' : 'rightitem'].add(ancora);
+  const C = { item_slot: mao, is_first_person: 0 }, V = {};
+  for (const s of (d.att.scripts && d.att.scripts.initialize) || []) { const m = s.match(/variable\.([a-z_]+)\s*=\s*([^;]+);/i); if (m) V[m[1].toLowerCase()] = +m[2]; }
+  return { md, d, C, V: zero(V), ancora, item };
+}
+function animsItem(it, fp) {
+  const d = it.d, a = d.att.animations, C = it.C; C.is_first_person = fp ? 1 : 0;
+  const L = [];
+  for (const e of d.att.scripts.animate) {
+    if (typeof e === 'string') {
+      const nome = a[e];
+      if (nome && nome.startsWith('controller.')) {  // controladores do tridente/escudo do Minecraft (simplificado)
+        if (it.item === 'mc_tridente') L.push(an(fp ? a.wield_first_person : a.wield_third_person));
+        if (it.item === 'mc_escudo') L.push(an(fp ? (C.item_slot === 'main_hand' ? a.wield_main_hand_first_person : a.wield_off_hand_first_person) : a.wield_third_person));
+      } else L.push(an(nome));
+    } else for (const [k, cond] of Object.entries(e)) if (molang(cond, zero({}), it.V, C, 0)) L.push(an(a[k]));
+  }
+  return L.map((x) => [x, 0]);
+}
+// estado: t (tempo), atk (0..1 do golpe, -1 sem golpe), anda (passo)
+function posar(fp, t, atk, anda) {
+  const Q = zero({ life_time: t, target_x_rotation: 0, target_y_rotation: 0, is_on_ground: 1, is_alive: 1, is_sneaking: SNEAK,
+    get_default_bone_pivot: (b, i) => (J.bones[b.toLowerCase()] ? J.bones[b.toLowerCase()].userData.b.pivot[i] : 0), get_equipped_item_name: () => '' });
+  const V = zero({ attack_time: Math.max(0, atk), is_holding_right: itens.main_hand ? 1 : 0, is_holding_left: 0, player_arm_height: 1, bob_animation: 1,
+    hand_bob: anda ? 0.1 : 0, short_arm_offset_right: 0, short_arm_offset_left: 0, tcos0: anda ? Math.cos(t * 360 * 1.6) * 30 : 0 });
+  V.first_person_item_rotation_factor = Math.sin((1 - V.attack_time) * Math.PI);
+  V.attack_body_rot_y = Math.sin(2 * Math.PI * Math.sqrt(V.attack_time)) * 10;
+  const C = zero({});
+  let L;
+  if (fp) L = ['animation.player.first_person.base_pose', 'animation.player.first_person.breathing_bob', 'animation.player.first_person.swap_item',
+    atk > 0 ? 'animation.player.first_person.attack_rotation' : null, 'animation.player.first_person.empty_hand', anda ? 'animation.player.first_person.walk' : null];
+  else L = ['animation.player.move.arms', 'animation.player.holding', 'animation.player.bob', atk > 0 ? 'animation.player.attack.rotations' : null];
+  aplicar(J.bones, L.filter(Boolean).map((n) => [an(n), t]), Q, V, C);
+  if (!fp && anda) { J.bones.rightleg.rotation.x = -Math.cos(t * 360 * 1.6 * D2R) * 0.6; J.bones.leftleg.rotation.x = Math.cos(t * 360 * 1.6 * D2R) * 0.6; }
+  for (const it of Object.values(itens)) {
+    const L2 = (window.OV && window.OV[it.item]) ? [[{ bones: { arma: window.OV[it.item], mao: window.OV[it.item], costas: { scale: 0 } } }, 0]] : animsItem(it, fp);
+    aplicar(it.md.bones, L2, Q, it.V, it.C);
+  }
+  J.root.traverse((o) => { if (o.isMesh && o.userData.osso) o.visible = !fp || o.userData.osso === 'rightarm' || !!o.userData.item; });
+}
+let ROUPA = null;
+function vestir(liga, asa) {   // sandálias: os ossos das pernas do item entram nos ossos das pernas do jogador
+  if (ROUPA) { for (const g of ROUPA.g) g.parent.remove(g); ROUPA = null; }
+  if (!liga) return;
+  const md = montar(DATA.modelos.sandalias.geo, 'mod:sandalias'); ROUPA = { g: [] };
+  for (const b of ['rightleg', 'leftleg']) { const g = md.bones[b]; g.position.set(0, 0, 0); g.traverse((o) => { if (o.isMesh) o.userData.item = 'sandalias'; }); J.bones[b].add(g); ROUPA.g.push(g); }
+  for (const [n, s] of [['asa_e', 1], ['asa_d', -1]]) { const b = md.bones[n].userData.base; md.bones[n].rotation.set(-(b[0] + (asa ? asa[1] || 0 : 0)) * D2R, -(b[1] + s * (asa ? asa[0] : 0)) * D2R, 0, 'ZYX'); }
+}
+function quadro(o) { vestir(o.sandalias, o.asa); SNEAK = o.sneak ? 1 : 0;
+  posar(o.fp, o.t || 0, o.atk === undefined ? -1 : o.atk, o.anda);
+  J.root.rotation.order = 'YXZ'; J.root.rotation.set(G2(o.jrx), o.fp ? Math.PI : G2(o.jry), 0); J.root.position.set(...(o.j || [0, 0, 0]));
+  for (const [b, r] of Object.entries(o.pose || {})) { const g = J.bones[b]; if (g) { g.rotation.set(-r[0] * D2R, -r[1] * D2R, r[2] * D2R, 'ZYX'); } }
+  J.root.updateMatrixWorld(true);
+  document.getElementById('cap').style.display = (o.tit || o.sub) ? '' : 'none';
+  extras(o.ex); if (o.ex && !o.fp) sombra((o.j || [0])[0], (o.j || [0, 0, 0])[2], 7);
+  let cam;
+  if (o.fp) {
+    // 1ª pessoa: o corpo vira para onde você olha; a câmera fica no olho
+    cam = new THREE.PerspectiveCamera(o.fov || 70, W / H, 0.5, 2000);
+    cam.position.set(0, o.olho || 24, 0); cam.lookAt(0, o.olho || 24, -100);
+  } else {
+    const [x, y, z, tx, ty, tz, fov] = o.cam || [-40, 30, -55, 0, 16, 0, 40];
+    cam = new THREE.PerspectiveCamera(fov || 40, W / H, 0.5, 2000); cam.position.set(x, y, z); cam.lookAt(tx, ty, tz);
+  }
+  document.getElementById('tag').textContent = o.tag || '';
+  document.querySelector('#cap b').textContent = o.tit || ''; document.querySelector('#cap span').textContent = o.sub || '';
+  R.render(sc, cam);
+}
+window.pegar = (main, off) => {
+  for (const it of Object.values(itens)) { it.ancora.parent.remove(it.ancora); const x = it.ancora.userData.extra; if (x) x.parent.remove(x); }
+  itens = {};
+  if (main) itens.main_hand = segurar(main, 'main_hand');
+  if (off) itens.off_hand = segurar(off, 'off_hand');
+};
+window.quadro = quadro;
+const ids = ['jogador', ...Object.keys(DATA.itens), ...Object.keys(DATA.modelos || {}).map((k) => 'mod:' + k)];
+Promise.all(ids.map((id) => new Promise((r) => { const im = new Image(); im.onload = () => { IMGS[id] = im; r(); }; im.src = id === 'jogador' ? DATA.jogador.tex : id.startsWith('mod:') ? DATA.modelos[id.slice(4)].tex : DATA.itens[id].tex; }))).then(() => {
+  cena(); window.ready = true;
+  if (P.get('q')) { const o = JSON.parse(P.get('q')); window.pegar(o.main, o.off); quadro(o); }
+});
+</script></body></html>

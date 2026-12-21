@@ -1313,6 +1313,21 @@ pra baixo?"; "Zeus no End?". Escolhas: "Mapa desenhado", "O mapa" (o travamento)
   Validador: nenhum tipo novo de erro/aviso. **Falta conferir no celular**: se tocar na entidade abre a tela de baú,
   se o binding `'body'` põe a mochila nas costas, se o `lockMode` funciona dentro da tela da mochila.
 
+### Armas da Arena + Sandálias Aladas — prévia (21/12), esperando aprovação
+- Imagens: `previa/Previa-Armas-da-Arena.jpg` (10 armas x 4 níveis, ícones, na mão), `Previa-Armas-da-Arena-Golpes.jpg`,
+  `Previa-Sandalias-Aladas.jpg`. Modelos, poses e ícones em `gen/armas_arena_pacote.py` (ainda NÃO ligado no
+  `build_addon.py`). Cenas em `viewer/arena_armas/` (emulador do jogador com fundo da Arena, monstros e efeitos).
+- Níveis: onda 5 Bronze, 10 Ferro (+2), 15 Campeã (+4), 20 Lendária (+6 e brilho); arma sorteada entre as 10.
+  Dano (Bronze): lança 7, espada 6, escudo 4, machado 7, clava 7, espada curva 7, tridente 7, rede 2, dardos 4,
+  machadinha 6 (a Lendária chega a 13, igual às armas dos deuses).
+- Golpes (descanso): lança voa 20 blocos e volta (6 s); espada investida de 5 blocos (5 s); escudo carga que empurra (7 s),
+  na segunda mão tira 25% do dano; machado giro (7 s); clava tontos 2 s (8 s); espada curva sangra 5 s (6 s); tridente puxa
+  de até 8 blocos (6 s); rede prende 3/4/5/6 s, chefão só lento (10 s); 3 dardos (3 s); machadinha ricocheteia (4 s).
+- Escudo: com o braço abaixado o escudo do jogo fica deitado; como o nosso é redondo, o osso `disco` gira 90 graus para o
+  Λ ficar em pé (agachado = 0). Lâminas de um lado só (machado, machadinha, espada curva) usam a pose `corte`.
+- Sandálias: receita 4 penas + 4 ouros + 1 Adamante; +20% de velocidade, pulo duplo, sem dano de queda, voo de 5 s com
+  barra que enche no chão; protegem como botas de ouro.
+
 ## Vilas gregas (ideia do usuário em 21/12: "trocar os aldeões por plebeus ou pessoal de Esparta, trocar com eles,
 ## baús escondidos, vilas que aparecem normalmente pelo mundo") — JUNTO com o Barco grego (prévia antes de construir)
 - Avisado: add-on não muda a geração das vilas do Minecraft; as vilas gregas são novas (aparecem como covis/templos,

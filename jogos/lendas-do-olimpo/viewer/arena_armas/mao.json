@@ -1,0 +1,4 @@
+[{"main":"arena_lanca_campea","off":"arena_escudo_campea","cam":[-30,32,-56,0,19,0,40],"ex":[]},
+{"main":"arena_machado_lendaria","cam":[-40,30,-46,2,18,0,36],"ex":[]},
+{"main":"arena_rede_bronze","off":"arena_escudo_bronze","cam":[-36,30,-50,0,16,0,38],"ex":[]},
+{"main":"arena_xifos_lendaria","fp":1},{"main":"arena_clava_ferro","fp":1},{"main":"arena_tridente_campea","fp":1}]
