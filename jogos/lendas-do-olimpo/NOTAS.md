@@ -1221,6 +1221,8 @@ pra baixo?"; "Zeus no End?". Escolhas: "Mapa desenhado", "O mapa" (o travamento)
 - Perguntou se as armas dos chefões vêm com poder (sim; 15% de chance, Cabeça da Medusa sempre). Ideia nova: "Os chefões
   da arena não [soltar as armas lendárias], ficaria chato; pode ser outras armas, tipo armas de bárbaros ou espartanos" →
   chefões da Arena NÃO soltam as armas lendárias; a Arena dá armas novas (espartanas/bárbaras). Detalhes a perguntar.
+- "Coloca cada uma delas com um dano maior, de acordo com a onda a espada vem mais forte" → arma da Arena mais forte
+  quanto mais alta a onda em que foi ganha (ideia: nível guardado na arma, dano extra no golpe, mostrado no texto da arma).
 
 ## Mochila (ideia do usuário em 21/12: "guardar nossos itens sem abarrotar o inventário") — ANTES das Vilas + Barco
 - Explicado: add-on não abre tela de baú direto de um item; a mochila usada aparece aberta no chão na frente, toca nela
