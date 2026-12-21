@@ -1218,6 +1218,9 @@ pra baixo?"; "Zeus no End?". Escolhas: "Mapa desenhado", "O mapa" (o travamento)
   a resposta e o resto das ideias.
 - Perguntou se o Aquiles seria imortal (explicado: quase; ponto fraco no calcanhar). Depois: "Não precisa desses deuses aí"
   — graça de semideus DESCARTADA.
+- Perguntou se as armas dos chefões vêm com poder (sim; 15% de chance, Cabeça da Medusa sempre). Ideia nova: "Os chefões
+  da arena não [soltar as armas lendárias], ficaria chato; pode ser outras armas, tipo armas de bárbaros ou espartanos" →
+  chefões da Arena NÃO soltam as armas lendárias; a Arena dá armas novas (espartanas/bárbaras). Detalhes a perguntar.
 
 ## Mochila (ideia do usuário em 21/12: "guardar nossos itens sem abarrotar o inventário") — ANTES das Vilas + Barco
 - Explicado: add-on não abre tela de baú direto de um item; a mochila usada aparece aberta no chão na frente, toca nela
