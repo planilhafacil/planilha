@@ -1211,6 +1211,12 @@ pra baixo?"; "Zeus no End?". Escolhas: "Mapa desenhado", "O mapa" (o travamento)
   Não quis: balista.
 - Outros transportes: "Só o barco agora (Recomendado)" — carruagens e voo ficam para depois.
 
+## Ideias novas do usuário (21/12, "Pausa aí que não acabou as ideias") — PAUSADO, juntando as ideias antes de seguir
+- Ordem combinada até agora: Mochila → Vilas gregas + Barco grego. Prévia da mochila ainda não começada.
+- "Mais uma graça do semideus Kratos e as Lâminas do Caos": Kratos/Lâminas do Caos são de God of War (outra empresa) —
+  não pode copiar. Proposto: semideus da mitologia de verdade (Héracles, Perseu ou Aquiles) com arma própria. Esperando
+  a resposta e o resto das ideias.
+
 ## Mochila (ideia do usuário em 21/12: "guardar nossos itens sem abarrotar o inventário") — ANTES das Vilas + Barco
 - Explicado: add-on não abre tela de baú direto de um item; a mochila usada aparece aberta no chão na frente, toca nela
   e abre a tela (igual baú); ao se afastar ou usar de novo, volta para o inventário com tudo dentro (itens guardados na
