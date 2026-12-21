@@ -2,7 +2,7 @@
 import json, os, re, sys, uuid, shutil
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-import build_bp, build_bp_nether, build_bp_submundo, build_bp_cronos, build_bp_montarias, build_bp_mar, build_bp_ceu, build_rp_entities, icons, luz_grega, arte_submundo, arte_cronos, arte_asas, blocos_gregos, mini_mapa, arte_deuses, arte_mar, arte_ceu
+import build_bp, build_bp_nether, build_bp_submundo, build_bp_cronos, build_bp_montarias, build_bp_mar, build_bp_ceu, build_rp_entities, icons, luz_grega, arte_submundo, arte_cronos, arte_asas, blocos_gregos, mini_mapa, arte_deuses, arte_mar, arte_ceu, build_bp_armas_deuses, arte_armas_deuses
 
 ROOT = os.path.dirname(HERE)
 OUT = os.path.join(ROOT, 'addon')
@@ -103,7 +103,8 @@ NAMES = {
     'cronos': 'Titã Cronos', 'pegaso': 'Pégaso', 'grifo': 'Grifo', 'hipocampo': 'Hipocampo',
     'ceto': 'Ceto', 'filhote_ceto': 'Filhote de Ceto', 'ceto_montaria': 'Ceto', 'poseidon': 'Poseidon',
     'tridente_voador': 'Tridente de Poseidon', 'bolha': 'Bolha de Água',
-    'aguia': 'Águia de Zeus', 'filhote_aguia': 'Filhote de Águia', 'aguia_montaria': 'Águia de Zeus', 'zeus': 'Zeus', 'raio_voador': 'Raio Mestre'}
+    'aguia': 'Águia de Zeus', 'filhote_aguia': 'Filhote de Águia', 'aguia_montaria': 'Águia de Zeus', 'zeus': 'Zeus', 'raio_voador': 'Raio Mestre',
+    'lanca_voadora': 'Lança de Atena', 'flecha_prata': 'Flecha de Prata'}
 MONTARIAS = ('pegaso', 'grifo', 'hipocampo', 'ceto_montaria', 'filhote_ceto', 'aguia_montaria', 'filhote_aguia')
 
 # Sons próprios (feitos do zero por gen/sons.py e guardados em olimpo/sons/).
@@ -140,7 +141,7 @@ def sons(rp):
         chefe = info['chefe']
         passo = nome.endswith('.step')
         mob = nome.split('.')[2]
-        defs[nome] = {'category': 'neutral' if mob in MONTARIAS or mob == 'asas' else ('player' if mob == 'combate' else 'hostile'), 'min_distance': 1.0 if passo else 2.0,
+        defs[nome] = {'category': 'neutral' if mob in MONTARIAS or mob == 'asas' else ('player' if mob in ('combate', 'armas') else 'hostile'), 'min_distance': 1.0 if passo else 2.0,
                       'max_distance': (24.0 if chefe else 12.0) if passo else (48.0 if chefe else 20.0),
                       'sounds': [{'name': f'sounds/olimpo/{a}', 'volume': 1.0, 'load_on_low_memory': True} for a in info['arquivos']]}
         for a in info['arquivos']:
@@ -151,7 +152,7 @@ def sons(rp):
     ents = {}
     mobs = sorted({n.split('.')[2] for n in man})
     for mob in mobs:
-        if mob == 'combate': continue  # sons do combate: só tocados pelos scripts
+        if mob in ('combate', 'armas'): continue  # sons do combate e das armas: só tocados pelos scripts
         ev = {}
         for evento, nosso in {**EVENTOS, **EXTRA.get(mob, {})}.items():
             if f'mob.olimpo.{mob}.{nosso}' in man:
@@ -202,7 +203,7 @@ def rp_extras(item_ids):
     lines = []
     for k, n in NAMES.items():
         lines.append(f'entity.olimpo:{k}.name={n}')
-        if k not in ('pedra', 'tridente_voador', 'bolha', 'raio_voador'): lines.append(f'item.spawn_egg.entity.olimpo:{k}.name=Ovo de {n}')
+        if k not in ('pedra', 'tridente_voador', 'bolha', 'raio_voador', 'lanca_voadora', 'flecha_prata'): lines.append(f'item.spawn_egg.entity.olimpo:{k}.name=Ovo de {n}')
     lines.append('tile.olimpo:altar.name=Altar do Olimpo')
     lines.append('tile.olimpo:nuvem.name=Nuvem do Olimpo')
     lines.append('tile.olimpo:altar_submundo.name=Altar do Submundo')
@@ -228,6 +229,7 @@ def build():
     build_bp_montarias.build(BP)
     build_bp_mar.build(BP)   # Etapa 3: Ceto, Poseidon, filhote, montaria, tridente, bolha, itens e o Altar do Mar
     build_bp_ceu.build(BP)   # Etapa 4: Águia de Zeus, Zeus, filhote, montaria, Raio Mestre, itens e o Altar do Céu
+    build_bp_armas_deuses.build(BP)   # armas dos 5 deuses do sorteio (itens) e a lança e a flecha que voam
     spawn_rules()
     build_rp_entities.build(RP)
     ids = icons.icons(f'{RP}/textures/items')
@@ -235,12 +237,15 @@ def build():
     ids += arte_cronos.icones(f'{RP}/textures/items')
     ids += arte_mar.icones(f'{RP}/textures/items')
     ids += arte_ceu.icones(f'{RP}/textures/items')
+    ids += arte_armas_deuses.icones(f'{RP}/textures/items')
     ids += arte_deuses.recursos(RP, write)  # armaduras dos deuses: modelos, texturas, attachables e ícones
     for k, v in arte_deuses.itens(build_bp.armor).items(): write(f'{BP}/items/{k}.json', v)
     import attach_armas  # armas e relíquias em 3D na mão do jogador (attachables, como o tridente e o escudo do jogo)
     print('armas 3D na mão:', len(attach_armas.gerar(RP, write)))
     import anims_jogador  # movimentos do jogador (andar, correr, pulo, queda, golpes, esquiva, defesa), somados aos do Minecraft
     print('movimentos do jogador:', len(anims_jogador.gerar(RP, write)['animations']))
+    import particulas, anims_efeitos  # armas dos deuses: partículas próprias (notas, Zzz, estrelas...) e sono/tontura dos monstros
+    print('partículas:', len(particulas.gerar(RP, write)), '| efeitos nos monstros:', len(anims_efeitos.gerar(RP, write)['animations']))
     import anims_covis  # movimentos dos chefões dos covis: o script precisa saber quanto dura cada um
     with open(os.path.join(ROOT, 'scripts', 'movchefes_dados.js'), 'w', encoding='utf-8') as f:
         f.write('// Gerado por gen/build_addon.py (anims_covis.py): duração de cada movimento dos chefões dos covis em ticks (-1 = segura).\n')

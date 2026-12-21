@@ -807,10 +807,100 @@ def zeus():
     reg(m, 'impacto', *[junta((0, 1.3 * baque(0.9, 38, 2.4, 110 + s)), (0, 0.8 * trovao(2.2, 112 + s, perto=True, peso=0.8))) for s in (1, 2)])
 
 
+# ================================================================== Armas dos 5 deuses do sorteio
+def corda_dedilhada(f, dur, seed=1, brilho=0.55, queda=0.9965):
+    """Corda tocada (lira, arco): soma dos harmônicos da corda, cada um morrendo mais rápido que o de baixo,
+    tocada a 1/5 do comprimento (por isso alguns harmônicos somem), mais o 'tic' do dedo no começo.
+    brilho = quanto de agudo tem o toque; queda = quanto a corda segura o som."""
+    r = np.random.default_rng(seed)
+    n = int(dur * SR)
+    t = np.arange(n) / SR
+    tau1 = -1 / (np.log(queda) * f) if queda < 1 else 3.0   # tempo para o fundamental cair ~63%
+    x = np.zeros(n)
+    k = 1
+    while k * f < 9000 and k <= 24:
+        fk = k * f * (1 + 0.0004 * k * k)
+        amp = abs(np.sin(np.pi * k * 0.2)) / k ** (1.9 - brilho)
+        tau = tau1 / (1 + 0.55 * (k - 1) * (1.2 - brilho))
+        x += amp * np.sin(2 * np.pi * fk * t + r.uniform(0, 6.3)) * np.exp(-t / tau)
+        k += 1
+    ataque = np.minimum(1, t / 0.0015)
+    toque = passa(r.normal(0, 1, n), 200, 2500 + 4000 * brilho) * np.exp(-t / 0.012)
+    x = x * ataque + 0.25 * brilho * toque / (np.abs(toque).max() + 1e-9) * np.abs(x).max()
+    return x / (np.abs(x).max() + 1e-9)
+
+
+def armas_deuses():
+    """Sons das armas dos deuses (Ares, Atena, Hermes, Ártemis, Apolo)."""
+    from realista import ressoa, pulso, modos_lamina, modos_bronze, modos_madeira, baque_corpo, vulto, rangido_couro, atrito, comprime, espaco, apara, chocalho_metal
+    m = 'armas'
+    reg = lambda mob, ev, *xs: SONS.__setitem__((mob, ev), [apara(x) for x in xs])
+    un = lambda x: x / (np.abs(x).max() + 1e-9)
+
+    # Ares: Golpe Giratório (a lâmina chia no ar enquanto o corpo dá a volta, com o "vuuum" que passa duas vezes)
+    def giro(s):
+        a = vulto(0.62, 160, 1500, 380, s, pico=0.55, apito=0.35)
+        b = vulto(0.4, 300, 1900, 500, s + 1, pico=0.45, apito=0.25)
+        brilho = ressoa(pulso(0.0012, s + 2, 1200), modos_lamina(560, s + 3, queda=0.5), 1.0)
+        pano = vulto(0.7, 120, 500, 200, s + 4, pico=0.5, tremor=0.7)
+        x = junta((0, 0.15 * un(brilho)), (0.05, un(a)), (0.18, 0.7 * un(b)), (0, 0.35 * un(pano)))
+        return espaco(comprime(x, 1.8), 0.12, s)
+    reg(m, 'giro', *[giro(10 + s) for s in (1, 2)])
+    # Ares: o corte que faz sangrar (lâmina na carne + respingo)
+    def sangue(s):
+        corte = ressoa(pulso(0.0015, s, 700, 12000), modos_lamina(440, s + 1, queda=0.25), 0.5)
+        resp = passa(ruido(int(0.18 * SR), s + 2), 900, 5000) * curva([(0, 0), (0.05, 1), (1, 0)], int(0.18 * SR)) ** 2
+        x = junta((0, 0.5 * un(corte)), (0, un(baque_corpo(s + 3, 100, 0.9))), (0.02, 0.45 * un(resp)))
+        return espaco(comprime(x, 2.0), 0.1, s)
+    reg(m, 'sangue', *[sangue(20 + s) for s in (1, 2)])
+
+    # Atena: arremesso (o braço e a lança cortando o ar), lança acertando, voltando e chegando na mão
+    reg(m, 'arremesso', *[espaco(comprime(junta((0, 0.45 * vulto(0.25, 150, 600, 300, 30 + s, pico=0.6, tremor=0.5)),
+                                                 (0.12, vulto(0.45, 400, 2600, 900, 32 + s, pico=0.25, apito=0.45))), 1.8), 0.1, 30 + s) for s in (1, 2)])
+    def acerto_lanca(s):
+        bro = ressoa(pulso(0.0015, s, 400), modos_bronze(390, s + 1, queda=0.5), 1.2)
+        x = junta((0, un(baque_corpo(s + 2, 88, 1.3))), (0, 0.55 * un(bro)), (0.002, 0.5 * un(pulso(0.0012, s + 3, 900, 14000))))
+        return espaco(comprime(x, 2.4), 0.14, s)
+    reg(m, 'lanca_acerto', *[acerto_lanca(40 + s) for s in (1, 2)])
+    reg(m, 'lanca_volta', *[comprime(junta((0, vulto(0.7, 300, 700, 2200, 50 + s, pico=0.8, apito=0.5)), (0.3, 0.25 * sinos([1568, 2093], 0.1, 0.6, 52 + s))), 1.6)
+                            for s in (1, 2)])
+    def pega(s):
+        mad = ressoa(pulso(0.003, s, 80, 6000), modos_madeira(170, s + 1), 0.35)
+        x = junta((0, un(mad)), (0, 0.5 * un(rangido_couro(0.15, s + 2))), (0.01, 0.25 * chocalho_metal(0.15, 3, s + 3, 1500, 4000)))
+        return espaco(comprime(x, 2.0), 0.1, s)
+    reg(m, 'lanca_pega', *[pega(60 + s) for s in (1, 2)])
+
+    # Hermes: o segundo golpe (um "tchim" dourado rápido) e a onda do sono (sinos que descem + sopro)
+    reg(m, 'duplo', *[espaco(junta((0, 0.6 * vulto(0.14, 500, 2400, 900, 70 + s, pico=0.6, apito=0.3)), (0.08, 0.8 * sinos([2349 + 120 * s, 3136], 0.04, 0.5, 72 + s))), 0.12, 70 + s)
+                      for s in (1, 2)])
+    reg(m, 'onda_sono', *[eco(junta((0, 0.8 * sopro(1.1, 300, 1800, seed=80 + s)), (0.05, sinos([1568, 1319, 1047, 784, 659], 0.11, 1.2, 82 + s))), 0.45, 1.6)
+                          for s in (1, 2)])
+    reg(m, 'dormiu', *[eco(junta((0, 0.7 * sinos([784, 659, 523], 0.16, 1.4, 90 + s)), (0.1, 0.25 * sopro(1.2, 600, 200, seed=92 + s))), 0.5, 1.8) for s in (1, 2)])
+
+    # Ártemis: a corda sendo puxada (range), a soltura (corda que vibra grave) e o crítico de prata
+    reg(m, 'puxa', *[comprime(junta((0, rangido_couro(0.4, 100 + s, f=(30, 55, 80))), (0, 0.4 * atrito(0.4, 102 + s, 1800, lo=800, hi=5000))), 1.6) for s in (1, 2)])
+    def solta(s):
+        corda = corda_dedilhada(98 + 6 * s, 0.6, 110 + s, brilho=0.8, queda=0.985)
+        ar = vulto(0.3, 700, 3200, 1200, 112 + s, pico=0.15, apito=0.3)
+        x = junta((0, un(corda)), (0, 0.4 * un(pulso(0.001, 114 + s, 300, 9000))), (0.02, 0.55 * un(ar)))
+        return espaco(comprime(x, 2.0), 0.1, s)
+    reg(m, 'solta', *[solta(120 + s) for s in (1, 2, 3)])
+    reg(m, 'critico', *[junta((0, ressoa(pulso(0.001, 130 + s, 2000), modos_lamina(1250, 131 + s, queda=0.7), 1.2)), (0, 0.5 * faiscas(0.3, 10, 132 + s))) for s in (1, 2)])
+
+    # Apolo: acordes de lira dedilhados (cordas de verdade, maiores e alegres) e o brilho da cura
+    ACORDES = [(261.63, 329.63, 392.0, 523.25, 659.25), (349.23, 440.0, 523.25, 698.46, 880.0), (392.0, 493.88, 587.33, 783.99, 987.77)]
+    def lira(notas, s):
+        partes = [(i * 0.055, (1 - i * 0.06) * corda_dedilhada(f, 2.2, s + i, brilho=0.5, queda=0.9975)) for i, f in enumerate(notas)]
+        x = junta(*partes)
+        return eco(comprime(x, 1.3), 0.35, 1.4)
+    reg(m, 'lira', *[lira(c, 140 + 10 * i) for i, c in enumerate(ACORDES)])
+    reg(m, 'cura', *[eco(0.6 * sinos(ns, 0.08, 1.0, 170 + i), 0.4, 1.4) for i, ns in enumerate(([1047, 1319, 1568, 2093], [1175, 1480, 1760, 2349]))])
+
+
 TODOS = [hoplita, centauro, aracne, automato, sombra, harpia, feiticeira, tritao, filhote_hidra, minotauro, medusa, hidra, ciclope,
          furia, alma_penada, guerreiro_tartaro, salamandra, satiro, satiro_bruto, satiro_morto, javali, javali_morto,
          cerbero, cerberinho, cerbero_amigo, hades, cronos, pegaso, grifo, hipocampo, ceto, filhote_ceto, ceto_montaria, poseidon,
-         aguia, filhote_aguia, aguia_montaria, zeus, combate]
+         aguia, filhote_aguia, aguia_montaria, zeus, combate, armas_deuses]
 CHEFES = {'minotauro', 'medusa', 'hidra', 'ciclope', 'alma_penada', 'cerbero', 'hades', 'cronos', 'ceto', 'poseidon', 'aguia', 'zeus'}
 
 if __name__ == '__main__':

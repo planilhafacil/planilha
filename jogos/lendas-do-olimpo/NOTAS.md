@@ -999,3 +999,42 @@ jogador (tarefa antiga das animações), (4) monstros dos covis. Mostrar prévia
   setas azuis/roxas/brancas). Prévia: `teste/cena_mapa.mjs` + `gen/prev_mapa.py <font> <cenas.json> <saida> 0.55`.
 - Validador: só o aviso informativo PATHLENGTH das folhas de letras novas (igual às antigas).
 
+
+## Armas dos 5 deuses do sorteio (aprovadas em 21/12; prévia `previa/Previa-Armas-dos-Deuses.mp4` com som, aprovada)
+- Como ganhar: armadura completa do seu deus + segurar a relíquia + **5 Adamantes** na mochila → tocar no Altar do
+  Olimpo (o principal). `armaduras_deuses.js`: `forjarArma(p, g)` (gasta os 5, dá a arma com descrição, trovão,
+  bigorna, partículas e título "os deuses forjaram a sua arma"). Sem os 5: aviso "Traga 5 Adamantes...". Dica nova
+  no altar (`main.js`).
+- Regra: o poder de "usar" (botão direito) é só para os filhos do deus; o golpe e o efeito do golpe funcionam para
+  todos. Para os outros aparece "Só os filhos de X usam o poder da Y. O golpe funciona para todos."
+- Itens (`gen/build_bp_armas_deuses.py`, componente `olimpo:arma_deus`, raridade épica, brilho, recarga própria
+  `minecraft:cooldown` por categoria `olimpo_<arma>`):
+
+| Arma | Golpe | Poder (usar) | Recarga |
+|---|---|---|---|
+| Espada de Ares (11) | faz sangrar (1 de dano por segundo, 4 s) | Golpe Giratório: 9 (12 na força do lugar) em volta, 4 blocos, joga longe e sangra | 8 s |
+| Lança de Atena (10) | estocada longa: acerta até 2,5 blocos atrás do alvo | arremessa: voa, acerta 14 (18), fica presa no bloco e **volta** para a mão (você pega) | 1,5 s depois de pegar |
+| Caduceu de Hermes (7) | golpe duplo (segundo golpe de 3,5 depois de 11 ticks) | onda do sono: o primeiro monstro dorme 4 s (chefões 1,5 s); dormindo não ataca | 12 s |
+| Arco de Prata de Ártemis (3) | — | flecha de prata sem gastar flecha: 8 de dano (×1,5 de noite / força do lugar, + encanto Força), atravessa 3 | 1 s |
+| Lira de Apolo (4) | — | leque de música (90°, 8 blocos): 6 (9 de dia) e deixa tonto 3 s; amigos perto ganham Regeneração II 5 s | 6 s |
+
+- Script `scripts/armas_deuses.js` (importado no `main.js`): efeitos sangrar/dormir/tonto num laço por tick
+  (`passoEfeitos`); tonto erra 50% dos golpes, dormindo não acerta nada (`beforeEvents.entityHurt`). Lança e flecha
+  são entidades voadoras (`olimpo:lanca_voadora`, `olimpo:flecha_prata`, modelos em `gen/arte_armas_deuses.py`,
+  família `olimpo_efeito`), movidas pelo script com gravidade; a lança some da mão enquanto voa
+  (`q.cooldown_time_remaining('olimpo_lanca_atena') > 1.6` no attachable). Dano de poder = `magic` (com quem bateu,
+  para contar a morte); lança e flecha = `projectile`.
+- Movimentos (`movimentos.js` → `tocarMovimento`): giro, arremesso/pegar, erguer o caduceu, puxar o arco, tocar a lira.
+- Partículas novas (`gen/particulas.py`): rastro, gota, Zzz, estrela, nota, coração, ouro, prata. Efeitos nos
+  monstros (`gen/anims_efeitos.py`): sono, sono curto, tonto.
+- Sons feitos do zero (`gen/sons.py`, função `armas_deuses`, pasta `sons/armas/`, 14 eventos / 30 arquivos):
+  giro, sangue, arremesso, acerto da lança, volta, pegar, golpe duplo, onda do sono, dormiu, puxar, soltar, crítico,
+  lira (arpejos com corda dedilhada feita por harmônicos) e cura.
+- Ícones 16x16 desenhados por código: `previa/Armas-dos-Deuses-icones.png`.
+- Testes: `teste/test_armas_deuses.mjs` 98/98 (altar, regras, cada poder, efeitos, recargas, dicas). Todos os testes
+  curtos passaram, e os grandes também (`test.mjs` EXIT 0, `test_covis.mjs` 236307 ok); `teste/test_movimentos.mjs` aceita `q.target_x_rotation` (o arco do Minecraft usa).
+- Validador: só avisos informativos do mesmo tipo dos que já existiam (ícones em `item_texture.json`, brilho
+  `enchanted_item_glint` nos attachables, versões de formato).
+- Também entraram no repositório os sons do Zeus que faltavam (`sons/aguia`, `aguia_montaria`, `filhote_aguia`, `zeus`).
+- Falta: montar a 2.3.0 (só no fim, perguntando antes). Poses em primeira pessoa do arco e da lira não foram
+  conferidas no celular.

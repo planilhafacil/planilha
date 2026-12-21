@@ -19,6 +19,12 @@ export const NOME_DEUS = { zeus: 'Zeus', poseidon: 'Poseidon', ares: 'Ares', ate
 const COR = { zeus: '§e', poseidon: '§b', ares: '§c', atena: '§7', hermes: '§a', artemis: '§d', apolo: '§6', hades: '§5' };
 const PECAS = ['capacete', 'peitoral', 'calcas', 'botas'];
 export const TRES_GRANDES = new Set(['zeus', 'poseidon', 'hades']);
+/** As armas dos 5 deuses do sorteio (os Três Grandes têm as deles: Raio Mestre, Tridente e Bidente). */
+export const ARMA_DO_DEUS = { ares: 'olimpo:espada_ares', atena: 'olimpo:lanca_atena', hermes: 'olimpo:caduceu_hermes', artemis: 'olimpo:arco_artemis', apolo: 'olimpo:lira_apolo' };
+export const NOME_ARMA = { ares: 'Espada de Ares', atena: 'Lança de Atena', hermes: 'Caduceu de Hermes', artemis: 'Arco de Prata de Ártemis', apolo: 'Lira de Apolo' };
+/** Adamantes que o altar pede para forjar a arma do seu deus */
+export const PRECO_ARMA = 5;
+const ADAMANTE = 'olimpo:adamante';
 const SLOTS = [EquipmentSlot.Head, EquipmentSlot.Chest, EquipmentSlot.Legs, EquipmentSlot.Feet];
 const RE_PECA = /^olimpo:(capacete|peitoral|calcas|botas)_(zeus|poseidon|ares|atena|hermes|artemis|apolo|hades)$/;
 export const PODER_ARMADURA = {
@@ -512,6 +518,8 @@ export function transformarArmadura(p, item) {
     safe(() => p.sendMessage(`§6A Armadura de ${NOME_DEUS[g]} é dos Três Grandes: §fvença ${NOME_DEUS[g]} no altar dele. Cada vitória dá um Selo, que vira uma peça (ou a arma).`));
     return false;
   }
+  // já veste a armadura completa do seu deus: os Adamantes da mochila viram a arma do deus
+  if (conjuntoDeus(p) === g && ARMA_DO_DEUS[g]) return forjarArma(p, g);
   const faltam = [];
   for (let i = 0; i < 4; i++) if (equip(p, SLOTS[i])?.typeId !== `olimpo:${PECAS[i]}_adamante`) faltam.push(['Capacete', 'Peitoral', 'Calças', 'Botas'][i]);
   if (faltam.length) {
@@ -535,5 +543,52 @@ export function transformarArmadura(p, item) {
     particle(dim, 'minecraft:villager_happy', add(p.location, { x: Math.cos(a) * 1.3, y: 0.2 + (i % 4) * 0.5, z: Math.sin(a) * 1.3 }));
   }
   safe(() => p.onScreenDisplay.setTitle(`${COR[g]}§lArmadura de ${NOME_DEUS[g]}`, { subtitle: '§fos deuses abençoaram o seu Adamante', stayDuration: 60, fadeInDuration: 5, fadeOutDuration: 10 }));
+  return true;
+}
+
+// ------------------------------------------------------------------ altar: armadura do deus + relíquia + 5 Adamantes = a arma do deus
+function mochila(p) { return safe(() => /** @type {any} */ (p.getComponent('minecraft:inventory')).container); }
+function contarItem(p, id) {
+  const c = mochila(p);
+  let n = 0;
+  if (c) for (let i = 0; i < c.size; i++) { const it = safe(() => c.getItem(i)); if (it && it.typeId === id) n += it.amount; }
+  return n;
+}
+function gastarItem(p, id, n) {
+  const c = mochila(p);
+  if (!c) return;
+  for (let i = 0; i < c.size && n > 0; i++) {
+    const it = safe(() => c.getItem(i));
+    if (!it || it.typeId !== id) continue;
+    const tira = Math.min(n, it.amount);
+    n -= tira;
+    if (tira >= it.amount) safe(() => c.setItem(i, undefined));
+    else { it.amount -= tira; safe(() => c.setItem(i, it)); }
+  }
+}
+/** Com a armadura completa do seu deus, a relíquia na mão e 5 Adamantes na mochila: o altar forja a arma do deus. */
+export function forjarArma(p, g) {
+  const nome = NOME_ARMA[g];
+  const tem = contarItem(p, ADAMANTE);
+  if (tem < PRECO_ARMA) {
+    actionbar(p, `§6Traga ${PRECO_ARMA} Adamantes para receber a ${nome}. §7(você tem ${tem})`);
+    safe(() => p.sendMessage(`§6A §f${nome}§6 nasce de ${PRECO_ARMA} Adamantes: §fvista a armadura de ${NOME_DEUS[g]}, segure a sua relíquia e toque no altar com os Adamantes na mochila. §7Você tem ${tem}.`));
+    return false;
+  }
+  const arma = safe(() => new ItemStack(ARMA_DO_DEUS[g], 1));
+  if (!arma) return false;
+  gastarItem(p, ADAMANTE, PRECO_ARMA);
+  safe(() => arma.setLore([`§7Arma de ${NOME_DEUS[g]}`, `§7O poder (usar) é só dos filhos de ${NOME_DEUS[g]}`]));
+  const c = mochila(p);
+  const sobra = c ? safe(() => c.addItem(arma)) : arma;
+  if (sobra) safe(() => p.dimension.spawnItem(sobra, p.location));
+  const dim = p.dimension;
+  sound(dim, 'ambient.weather.thunder', p.location, 0.8, 1.2);
+  sound(dim, 'random.anvil_use', p.location, 0.7, 0.8);
+  for (let i = 0; i < 20; i++) {
+    const a = (i / 20) * Math.PI * 2;
+    particle(dim, 'minecraft:villager_happy', add(p.location, { x: Math.cos(a) * 1.3, y: 0.2 + (i % 5) * 0.45, z: Math.sin(a) * 1.3 }));
+  }
+  safe(() => p.onScreenDisplay.setTitle(`${COR[g]}§l${nome}`, { subtitle: '§fos deuses forjaram a sua arma', stayDuration: 60, fadeInDuration: 5, fadeOutDuration: 10 }));
   return true;
 }

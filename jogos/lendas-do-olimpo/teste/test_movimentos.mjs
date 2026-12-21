@@ -34,7 +34,8 @@ const TODAS = Object.keys(ARQ.animations).map((k) => k.slice(P.length));
   // Molang: só consultas e variáveis que o jogo tem, parênteses fechando
   const CONHECIDAS = new Set(['q.anim_time', 'q.life_time', 'q.modified_move_speed', 'q.is_riding', 'q.is_swimming', 'q.is_gliding', 'q.is_sleeping', 'q.is_sneaking',
     'q.is_crawling', 'q.is_emoting', 'q.is_item_name_any', 'q.equipped_item_any_tag', 'v.is_first_person', 'v.is_paperdoll', 'v.tcos0',
-    'math.clamp', 'math.cos', 'math.sin']);
+    'math.clamp', 'math.cos', 'math.sin',
+    'q.target_x_rotation']);   // para onde o jogador olha (o arco do jogo usa a mesma)
   const ruins = new Set(); let parenteses = 0, expr = 0, pesada = 0;
   const olha = (x) => {
     if (typeof x === 'string') {

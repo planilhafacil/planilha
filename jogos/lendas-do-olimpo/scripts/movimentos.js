@@ -38,9 +38,9 @@ const agora = () => system.currentTick;
 export function categoria(id) {
   if (!id) return null;
   if (id === 'olimpo:foice_cronos') return 'foice';
-  if (/^olimpo:(lanca_bronze|tridente_poseidon|bidente_hades)$/.test(id) || id === 'minecraft:trident') return 'haste';
+  if (/^olimpo:(lanca_bronze|lanca_atena|tridente_poseidon|bidente_hades)$/.test(id) || id === 'minecraft:trident') return 'haste';
   if (/^olimpo:(machado_duplo|martelo_ciclope)$/.test(id) || /^minecraft:[a-z_]+_axe$/.test(id) || id === 'minecraft:mace') return 'pesada';
-  if (/^olimpo:(espada_[a-z_]+|raio_mestre)$/.test(id) || /^minecraft:[a-z_]+_sword$/.test(id)) return 'espada';
+  if (/^olimpo:(espada_[a-z_]+|raio_mestre|caduceu_hermes)$/.test(id) || /^minecraft:[a-z_]+_sword$/.test(id)) return 'espada';
   return null;
 }
 
@@ -85,6 +85,14 @@ export function aoBalancar(p, item, fonte) {
   tocar(p, nome, 'golpe');
   tocar(p, FP_DE[nome], 'fp');
   return nome;
+}
+/** Movimento de um poder de arma (armas dos deuses: giro, arremesso, pegar, erguer, puxar_arco, tocar_lira):
+ *  o corpo (3ª pessoa) e o braço da tela (1ª pessoa) juntos. */
+export function tocarMovimento(p, nome) {
+  if (!solto(p)) return false;
+  tocar(p, nome, 'golpe');
+  tocar(p, nome + '_fp', 'fp');
+  return true;
 }
 /** Pancada no chão: bateu caindo -> ergue a arma com as duas mãos até o chão. */
 export function aoMergulho(p) {

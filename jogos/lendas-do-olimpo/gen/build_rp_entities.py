@@ -8,7 +8,8 @@ from models_cronos import ALL_CRONOS
 from models_montarias import ALL_MONTARIAS
 from models_mar import ALL_MAR
 from models_ceu import ALL_CEU
-ALL = {**_BASE, **ALL_NETHER, **ALL_SUBMUNDO, **ALL_CRONOS, **ALL_MONTARIAS, **ALL_MAR, **ALL_CEU}
+from arte_armas_deuses import ALL_ARMAS
+ALL = {**_BASE, **ALL_NETHER, **ALL_SUBMUNDO, **ALL_CRONOS, **ALL_MONTARIAS, **ALL_MAR, **ALL_CEU, **ALL_ARMAS}
 from anims import anims_for, PRE_MONTARIA
 import fisica
 import anims_covis

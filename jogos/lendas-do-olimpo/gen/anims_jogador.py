@@ -38,7 +38,7 @@ import math
 from anims_deuses import _mat
 
 # como a arma 3D fica na mão em 3ª pessoa (attach_armas.POSES[...]['terceira']); a lâmina/haste é o +y do modelo
-PEGADA = {'espada': (60, 0, 0), 'haste': (30, 0, 0), 'pesada': (40, 0, 0)}
+PEGADA = {'espada': (60, 0, 0), 'haste': (30, 0, 0), 'pesada': (40, 0, 0), 'lira': (0, 0, 0)}
 SEGURANDO = -18  # o Minecraft já ergue o braço 18° quando há item na mão (animation.player.holding)
 
 
@@ -57,8 +57,22 @@ def direcao(az, el):
     return [math.sin(a) * math.cos(e), math.sin(e), -math.cos(a) * math.cos(e)]
 
 
+def _num(v):
+    """Ângulos com Molang ('-105 + q.target_x_rotation'): para a conta do pulso vale o número da frente
+    (a pose olhando reto para a frente)."""
+    import re
+    out = []
+    for x in v:
+        if isinstance(x, str):
+            m = re.match(r'\s*(-?[\d.]+)', x)
+            x = float(m.group(1)) if m else 0
+        out.append(x)
+    return tuple(out)
+
+
 def pulso(cat, root, waist, braco, az, el):
     """Giro do osso rightItem (o pulso) para a arma apontar na direção (az, el), com o corpo nessa pose."""
+    root, waist, braco = _num(root), _num(waist), _num(braco)
     P = _mm(_mm(_mat(root), _mat(waist)), _mat((braco[0] + SEGURANDO, braco[1], braco[2])))
     b0 = _mv(_mat(PEGADA[cat]), [0, 1, 0])
     d = direcao(az, el)
@@ -571,6 +585,156 @@ def pancada_fp():
                      (0.85, Z, Z, Z)])
 
 
+# ------------------------------------------------------------------------------ armas dos 5 deuses (poderes)
+# Tocadas pelo script (armas_deuses.js) na hora do "usar". O tempo de cada uma bate com o do poder:
+#   giro: o golpe acerta em 0,3 s; arremesso: a lança sai da mão em 0,3 s; erguer: a onda do sono sai em 0,3 s;
+#   puxar_arco: a flecha sai em 0,45 s; tocar_lira: a onda de música sai em 0,3 s.
+MIRA = 'q.target_x_rotation'   # os braços seguem para onde você olha (para cima ou para baixo)
+
+
+def giro():
+    """Golpe Giratório (Espada de Ares): torce para trás, gira o corpo inteiro uma volta com a espada esticada
+    e firma as pernas abertas no fim."""
+    m = Mov(0.9, olhar=False)   # a cabeça gira junto com o corpo
+    braco = (-14, 0, 80)
+    pu = pulso('espada', Z, Z, braco, 75, 4)
+    m.chave(0, **zero())
+    m.chave(0.14, root=(0, 45, 0), root_pos=(0, -1.2, 0.4), waist=(6, 16, 0), rightarm=(-24, 0, 70), pulso=pulso('espada', Z, Z, (-24, 0, 70), 80, 10),
+            leftarm=(-42, 0, -38), rightleg=(-12, 0, 6), leftleg=(14, 0, -6))
+    m.chave(0.3, root=(0, -120, 0), root_pos=(0, -1.7, 0), waist=(10, -8, 0), rightarm=braco, pulso=pu,
+            leftarm=(-18, 0, -72), rightleg=(-6, 0, 11), leftleg=(6, 0, -11))
+    m.chave(0.46, root=(0, -310, 0), root_pos=(0, -1.7, 0), waist=(10, -8, 0), rightarm=braco, pulso=pu,
+            leftarm=(-18, 0, -72), rightleg=(-6, 0, 11), leftleg=(6, 0, -11))
+    m.chave(0.56, root=(0, -360, 0), root_pos=(0, -1.5, -0.3), waist=(8, -12, 0), rightarm=(-20, -10, 72), pulso=pulso('espada', Z, Z, (-20, -10, 72), 60, -6),
+            leftarm=(-20, 0, -60), rightleg=(-8, 0, 10), leftleg=(8, 0, -10))
+    m.chave(0.68, root=(0, -360, 0), root_pos=(0, -1.3, -0.3), waist=(7, -10, 0), rightarm=(-22, -10, 66), pulso=pulso('espada', Z, Z, (-22, -10, 66), 55, -10),
+            leftarm=(-20, 0, -52), rightleg=(-8, 0, 9), leftleg=(8, 0, -9))
+    m.chave(0.9, **zero())
+    m.chave(0.9, root=(0, -360, 0))
+    m.volta_inteira = (0.56, 'root')   # em 0,56 s a raiz está em -360: troca para 0 sem o corpo "desgirar"
+    return m
+
+
+def giro_fp():
+    return fp(0.9, [(0, Z, Z, Z), (0.14, (-8, 38, 22), (1.5, 0, 0.5), Z), (0.3, (-14, -40, -26), (0, 0, -1), Z), (0.46, (-12, -62, -36), (-1, 0, -0.5), Z),
+                    (0.9, Z, Z, Z)])
+
+
+def arremesso():
+    """Lança de Atena: leva a lança para trás do ombro mirando com a outra mão, gira o quadril e arremessa,
+    com o peso indo para a perna da frente."""
+    m = Mov(0.8, cat='haste')
+    m.chave(0, **zero())
+    m.chave(0.2, waist=(-10, 38, 0), rightarm=(-165, 24, 12), leftarm=('-85 + ' + MIRA, -14, -8), rightleg=(16, 0, 2), leftleg=(-22, 0, -2),
+            root=Z, root_pos=(0, -0.4, 1.2), arma=(0, 16))
+    m.chave(0.3, waist=(14, -28, 0), rightarm=(-80, -18, 6), leftarm=(-12, 0, -22), rightleg=(-26, 0, 2), leftleg=(18, 0, -2),
+            root=Z, root_pos=(0, -1.2, -2.0), arma=(0, -6))
+    m.chave(0.48, waist=(12, -24, 0), rightarm=(-46, -22, 6), leftarm=(-2, 0, -20), rightleg=(-22, 0, 2), leftleg=(16, 0, -2),
+            root=Z, root_pos=(0, -1.0, -1.8), arma=(-25, -32))
+    m.chave(0.8, **zero())
+    return m
+
+
+def arremesso_fp():
+    return fp(0.8, [(0, Z, Z, Z), (0.2, (-42, 10, 8), (0, 3, 2.5), Z), (0.3, (10, -6, -4), (0, -1, -4), Z), (0.48, (14, -8, -4), (0, -2, -3), Z), (0.8, Z, Z, Z)])
+
+
+def pegar():
+    """A Lança de Atena volta: a mão estica, pega no ar e o corpo segura o tranco."""
+    m = Mov(0.5, cat='haste')
+    m.chave(0, **zero())
+    m.chave(0.06, rightarm=(-118, 8, 10), waist=(-6, 6, 0), leftarm=(-10, 0, -14), root=Z, root_pos=(0, 0.2, 0), arma=(0, 35))
+    m.chave(0.16, rightarm=(-70, 4, 8), waist=(-3, 4, 0), leftarm=(-6, 0, -10), root=Z, root_pos=(0, -0.6, 0.8), arma=(0, 25))
+    m.chave(0.5, **zero())
+    return m
+
+
+def pegar_fp():
+    return fp(0.5, [(0, (-30, 0, 0), (0, 2, -2), Z), (0.1, (6, 0, 0), (0, -0.6, 1), Z), (0.5, Z, Z, Z)])
+
+
+def erguer():
+    """Caduceu de Hermes: ergue o bastão bem alto (na ponta dos pés) e aponta para a frente: sai a onda do sono."""
+    m = Mov(0.85, cat='haste')
+    m.chave(0, **zero())
+    m.chave(0.16, rightarm=(-172, 0, 6), leftarm=(-25, 0, -28), waist=(-10, 0, 0), root=Z, root_pos=(0, 0.6, 0), rightleg=(0, 0, 2), leftleg=(0, 0, -2),
+            arma=(0, 88))
+    m.chave(0.3, rightarm=('-105 + ' + MIRA, -4, 4), leftarm=(-10, 0, -22), waist=(8, 0, 0), root=Z, root_pos=(0, -0.5, -1.0), rightleg=(-14, 0, 2),
+            leftleg=(10, 0, -2), arma=(0, 18))
+    m.chave(0.55, rightarm=('-98 + ' + MIRA, -4, 4), leftarm=(-8, 0, -20), waist=(6, 0, 0), root=Z, root_pos=(0, -0.4, -0.8), rightleg=(-12, 0, 2),
+            leftleg=(8, 0, -2), arma=(0, 14))
+    m.chave(0.85, **zero())
+    return m
+
+
+def erguer_fp():
+    return fp(0.85, [(0, Z, Z, Z), (0.16, (-35, 0, 0), (0, 4, 1), Z), (0.3, (8, 0, 0), (0, -1, -3), Z), (0.55, (6, 0, 0), (0, -0.6, -2), Z), (0.85, Z, Z, Z)])
+
+
+def puxar_arco():
+    """Arco de Prata: o corpo vira de lado, o braço do arco estica para o alvo e a outra mão puxa a corda até o
+    rosto; solta (a mão vai para trás com o tranco da corda) e volta."""
+    m = Mov(0.75)
+    ra = lambda x, y: ('%g + %s' % (x, MIRA), y, 0)
+    m.chave(0, **zero())
+    m.chave(0.1, waist=(0, -16, 0), rightarm=ra(-72, 11), leftarm=ra(-88, 40), leftarm_pos=(0, 0, 0.5), rightleg=(4, 0, 2), leftleg=(-6, 0, -2), root=Z,
+            root_pos=(0, -0.3, 0))
+    m.chave(0.38, waist=(0, -18, 0), rightarm=ra(-73, 12), leftarm=ra(-86, 52), leftarm_pos=(0, 0.3, 2.6), rightleg=(4, 0, 2), leftleg=(-6, 0, -2), root=Z,
+            root_pos=(0, -0.4, 0))
+    m.chave(0.45, waist=(0, -18, 0), rightarm=ra(-73, 12), leftarm=ra(-86, 54), leftarm_pos=(0, 0.3, 2.8), rightleg=(4, 0, 2), leftleg=(-6, 0, -2), root=Z,
+            root_pos=(0, -0.4, 0))
+    m.chave(0.52, waist=(-2, -16, 0), rightarm=ra(-78, 12), leftarm=ra(-78, 74), leftarm_pos=(0, 0.6, 3.8), rightleg=(4, 0, 2), leftleg=(-6, 0, -2), root=Z,
+            root_pos=(0, -0.3, 0.4))
+    m.chave(0.75, **zero())
+    return m
+
+
+def puxar_arco_fp():
+    return fp(0.75, [(0, Z, Z, Z), (0.12, (-6, 18, -14), (2, 1, 0), Z), (0.38, (-6, 20, -16), (2, 1, 1), Z), (0.45, (-6, 20, -16), (2, 1, 1), Z),
+                     (0.52, (-12, 20, -16), (2, 1.6, -0.6), Z), (0.75, Z, Z, Z)])
+
+
+def tocar_lira():
+    """Lira de Apolo: traz a lira para o peito, a outra mão dedilha as cordas (vai e volta) e a música sai em
+    leque na frente."""
+    m = Mov(1.1, cat='lira')
+    m.chave(0, **zero())
+    corpo = dict(waist=(-6, 6, 0), root=Z, root_pos=(0, 0.3, 0), rightleg=(2, 0, 2), leftleg=(-2, 0, -2))
+    m.chave(0.15, rightarm=(-62, -38, 6), leftarm=(-55, 32, 0), arma=(-8, 78), **corpo)
+    m.chave(0.28, rightarm=(-62, -38, 6), leftarm=(-46, 12, 0), arma=(-8, 78), **corpo)
+    m.chave(0.4, rightarm=(-63, -38, 6), leftarm=(-58, 36, 0), arma=(-8, 79), **corpo)
+    m.chave(0.52, rightarm=(-62, -38, 6), leftarm=(-46, 12, 0), arma=(-8, 78), **corpo)
+    m.chave(0.64, rightarm=(-63, -38, 6), leftarm=(-58, 36, 0), arma=(-8, 79), **corpo)
+    m.chave(0.85, rightarm=(-58, -34, 6), leftarm=(-40, 20, 0), arma=(-8, 74), **corpo)
+    m.chave(1.1, **zero())
+    return m
+
+
+def tocar_lira_fp():
+    return fp(1.1, [(0, Z, Z, Z), (0.15, (-20, -25, 10), (-3, 2, 0), Z), (0.4, (-22, -25, 10), (-3, 2.4, 0), Z), (0.64, (-20, -25, 10), (-3, 2, 0), Z),
+                    (0.85, (-16, -20, 8), (-2, 1.5, 0), Z), (1.1, Z, Z, Z)])
+
+
+def _volta_inteira(m, d):
+    """Na chave marcada a raiz chega a -360°: 'pre' -360 e 'post' 0 (a mesma pose), e a raiz anda em linha reta
+    (sem a curva suave puxar o giro para trás)."""
+    if not getattr(m, 'volta_inteira', None):
+        return d
+    t, osso = m.volta_inteira
+    ch = d['bones'][NOME[osso]]['rotation']
+    for k, v in ch.items():
+        v['lerp_mode'] = 'linear'
+        if float(k) > t + 1e-6:
+            v['post'] = [_g(x, m.gate) for x in (0, 0, 0)]
+    ch['%.2f' % t] = {'pre': ch['%.2f' % t]['post'], 'post': [0, 0, 0], 'lerp_mode': 'linear'}
+    return d
+
+
+ARMAS_DEUSES = {'giro': giro, 'giro_fp': giro_fp, 'arremesso': arremesso, 'arremesso_fp': arremesso_fp, 'pegar': pegar, 'pegar_fp': pegar_fp,
+                'erguer': erguer, 'erguer_fp': erguer_fp, 'puxar_arco': puxar_arco, 'puxar_arco_fp': puxar_arco_fp,
+                'tocar_lira': tocar_lira, 'tocar_lira_fp': tocar_lira_fp}
+
+
 # ------------------------------------------------------------------------------------------------- saída
 PREFIXO = 'animation.olimpo.jogador.'
 
@@ -595,6 +759,9 @@ def animacoes():
     }
     for k, m in movs.items():
         A[k] = m.json()
+    for k, f in ARMAS_DEUSES.items():
+        m = f()
+        A[k] = _volta_inteira(m, m.json())
     return {'format_version': '1.8.0', 'animations': {PREFIXO + k: v for k, v in A.items()}}
 
 

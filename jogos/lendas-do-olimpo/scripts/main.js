@@ -13,6 +13,7 @@ import { ganchos } from './submundo.js'; // Templo do Submundo, Cérbero (guardi
 import './montarias.js'; // Pégaso, Grifo, Hipocampo e as Asas de Pégaso
 import './mapa.js'; // mini mapa de quadradinhos no canto da tela
 import './covis_jogo.js'; // covis dos chefões espalhados pelo mundo (labirinto, jardim, pântano e forja)
+import './armas_deuses.js'; // armas dos 5 deuses do sorteio (Espada de Ares, Lança de Atena, Caduceu de Hermes, Arco de Ártemis, Lira de Apolo)
 import { acao, reacao, manter, ultima, ocupado as movOcupado, quandoLivre, QUADROS } from './movchefes.js'; // movimentos dos chefões dos covis (Parte 4 do realismo)
 import { chefeEmAtaque, definirChefeOcupado } from './combate.js'; // combate novo: esquiva, combo, defesa perfeita, golpes fortes dos monstros
 import { titulo } from './tela.js'; // títulos (o mini mapa espera eles sumirem)
@@ -1052,6 +1053,7 @@ function tocarAltar(block, p) {
     actionbar(p, '§6Segure uma oferenda e toque no altar.');
     p.sendMessage('§6Oferendas: §fTouro §7(Minotauro)§f, Pedra §7(Medusa)§f, Pântano §7(Hidra)§f, Forja §7(Ciclope)§f, Titã §7(Cronos)§f. Faça na mesa de trabalho.');
     p.sendMessage('§6Armadura do seu deus: §fvista as 4 peças de Adamante e toque no altar segurando a sua relíquia.');
+    p.sendMessage('§6Arma do seu deus: §fcom a armadura completa do seu deus, toque no altar segurando a sua relíquia e com 5 Adamantes na mochila.');
     return;
   }
   // o Titã Cronos só desperta no Altar do Monte do Olimpo (é gigante e precisa do pátio)

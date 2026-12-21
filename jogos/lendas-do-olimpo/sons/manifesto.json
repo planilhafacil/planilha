@@ -1671,5 +1671,358 @@
    "poseidon/concha1"
   ],
   "chefe": true
+ },
+ "mob.olimpo.aguia.ambient": {
+  "arquivos": [
+   "aguia/ambient1",
+   "aguia/ambient2",
+   "aguia/ambient3"
+  ],
+  "chefe": true
+ },
+ "mob.olimpo.aguia.hurt": {
+  "arquivos": [
+   "aguia/hurt1",
+   "aguia/hurt2"
+  ],
+  "chefe": true
+ },
+ "mob.olimpo.aguia.death": {
+  "arquivos": [
+   "aguia/death1"
+  ],
+  "chefe": true
+ },
+ "mob.olimpo.aguia.step": {
+  "arquivos": [
+   "aguia/step1",
+   "aguia/step2"
+  ],
+  "chefe": true
+ },
+ "mob.olimpo.aguia.grito": {
+  "arquivos": [
+   "aguia/grito1"
+  ],
+  "chefe": true
+ },
+ "mob.olimpo.aguia.asas": {
+  "arquivos": [
+   "aguia/asas1",
+   "aguia/asas2"
+  ],
+  "chefe": true
+ },
+ "mob.olimpo.aguia.ataque": {
+  "arquivos": [
+   "aguia/ataque1",
+   "aguia/ataque2"
+  ],
+  "chefe": true
+ },
+ "mob.olimpo.aguia.ventania": {
+  "arquivos": [
+   "aguia/ventania1"
+  ],
+  "chefe": true
+ },
+ "mob.olimpo.aguia.rasante": {
+  "arquivos": [
+   "aguia/rasante1"
+  ],
+  "chefe": true
+ },
+ "mob.olimpo.aguia.penas": {
+  "arquivos": [
+   "aguia/penas1",
+   "aguia/penas2"
+  ],
+  "chefe": true
+ },
+ "mob.olimpo.filhote_aguia.ambient": {
+  "arquivos": [
+   "filhote_aguia/ambient1",
+   "filhote_aguia/ambient2",
+   "filhote_aguia/ambient3"
+  ],
+  "chefe": false
+ },
+ "mob.olimpo.filhote_aguia.hurt": {
+  "arquivos": [
+   "filhote_aguia/hurt1",
+   "filhote_aguia/hurt2"
+  ],
+  "chefe": false
+ },
+ "mob.olimpo.filhote_aguia.death": {
+  "arquivos": [
+   "filhote_aguia/death1"
+  ],
+  "chefe": false
+ },
+ "mob.olimpo.filhote_aguia.step": {
+  "arquivos": [
+   "filhote_aguia/step1",
+   "filhote_aguia/step2"
+  ],
+  "chefe": false
+ },
+ "mob.olimpo.filhote_aguia.ataque": {
+  "arquivos": [
+   "filhote_aguia/ataque1",
+   "filhote_aguia/ataque2"
+  ],
+  "chefe": false
+ },
+ "mob.olimpo.filhote_aguia.asas": {
+  "arquivos": [
+   "filhote_aguia/asas1",
+   "filhote_aguia/asas2"
+  ],
+  "chefe": false
+ },
+ "mob.olimpo.aguia_montaria.ambient": {
+  "arquivos": [
+   "aguia_montaria/ambient1",
+   "aguia_montaria/ambient2",
+   "aguia_montaria/ambient3"
+  ],
+  "chefe": false
+ },
+ "mob.olimpo.aguia_montaria.hurt": {
+  "arquivos": [
+   "aguia_montaria/hurt1",
+   "aguia_montaria/hurt2"
+  ],
+  "chefe": false
+ },
+ "mob.olimpo.aguia_montaria.death": {
+  "arquivos": [
+   "aguia_montaria/death1"
+  ],
+  "chefe": false
+ },
+ "mob.olimpo.aguia_montaria.step": {
+  "arquivos": [
+   "aguia_montaria/step1",
+   "aguia_montaria/step2"
+  ],
+  "chefe": false
+ },
+ "mob.olimpo.aguia_montaria.grito": {
+  "arquivos": [
+   "aguia_montaria/grito1"
+  ],
+  "chefe": false
+ },
+ "mob.olimpo.aguia_montaria.asas": {
+  "arquivos": [
+   "aguia_montaria/asas1",
+   "aguia_montaria/asas2"
+  ],
+  "chefe": false
+ },
+ "mob.olimpo.aguia_montaria.ataque": {
+  "arquivos": [
+   "aguia_montaria/ataque1",
+   "aguia_montaria/ataque2"
+  ],
+  "chefe": false
+ },
+ "mob.olimpo.aguia_montaria.ventania": {
+  "arquivos": [
+   "aguia_montaria/ventania1"
+  ],
+  "chefe": false
+ },
+ "mob.olimpo.aguia_montaria.rasante": {
+  "arquivos": [
+   "aguia_montaria/rasante1"
+  ],
+  "chefe": false
+ },
+ "mob.olimpo.aguia_montaria.penas": {
+  "arquivos": [
+   "aguia_montaria/penas1",
+   "aguia_montaria/penas2"
+  ],
+  "chefe": false
+ },
+ "mob.olimpo.zeus.ambient": {
+  "arquivos": [
+   "zeus/ambient1",
+   "zeus/ambient2",
+   "zeus/ambient3"
+  ],
+  "chefe": true
+ },
+ "mob.olimpo.zeus.hurt": {
+  "arquivos": [
+   "zeus/hurt1",
+   "zeus/hurt2"
+  ],
+  "chefe": true
+ },
+ "mob.olimpo.zeus.death": {
+  "arquivos": [
+   "zeus/death1"
+  ],
+  "chefe": true
+ },
+ "mob.olimpo.zeus.step": {
+  "arquivos": [
+   "zeus/step1",
+   "zeus/step2"
+  ],
+  "chefe": true
+ },
+ "mob.olimpo.zeus.grito": {
+  "arquivos": [
+   "zeus/grito1"
+  ],
+  "chefe": true
+ },
+ "mob.olimpo.zeus.ataque": {
+  "arquivos": [
+   "zeus/ataque1",
+   "zeus/ataque2"
+  ],
+  "chefe": true
+ },
+ "mob.olimpo.zeus.trovao": {
+  "arquivos": [
+   "zeus/trovao1",
+   "zeus/trovao2",
+   "zeus/trovao3"
+  ],
+  "chefe": true
+ },
+ "mob.olimpo.zeus.trovao_longe": {
+  "arquivos": [
+   "zeus/trovao_longe1",
+   "zeus/trovao_longe2"
+  ],
+  "chefe": true
+ },
+ "mob.olimpo.zeus.raio": {
+  "arquivos": [
+   "zeus/raio1",
+   "zeus/raio2"
+  ],
+  "chefe": true
+ },
+ "mob.olimpo.zeus.choque": {
+  "arquivos": [
+   "zeus/choque1",
+   "zeus/choque2"
+  ],
+  "chefe": true
+ },
+ "mob.olimpo.zeus.impacto": {
+  "arquivos": [
+   "zeus/impacto1",
+   "zeus/impacto2"
+  ],
+  "chefe": true
+ },
+ "mob.olimpo.armas.giro": {
+  "arquivos": [
+   "armas/giro1",
+   "armas/giro2"
+  ],
+  "chefe": false
+ },
+ "mob.olimpo.armas.sangue": {
+  "arquivos": [
+   "armas/sangue1",
+   "armas/sangue2"
+  ],
+  "chefe": false
+ },
+ "mob.olimpo.armas.arremesso": {
+  "arquivos": [
+   "armas/arremesso1",
+   "armas/arremesso2"
+  ],
+  "chefe": false
+ },
+ "mob.olimpo.armas.lanca_acerto": {
+  "arquivos": [
+   "armas/lanca_acerto1",
+   "armas/lanca_acerto2"
+  ],
+  "chefe": false
+ },
+ "mob.olimpo.armas.lanca_volta": {
+  "arquivos": [
+   "armas/lanca_volta1",
+   "armas/lanca_volta2"
+  ],
+  "chefe": false
+ },
+ "mob.olimpo.armas.lanca_pega": {
+  "arquivos": [
+   "armas/lanca_pega1",
+   "armas/lanca_pega2"
+  ],
+  "chefe": false
+ },
+ "mob.olimpo.armas.duplo": {
+  "arquivos": [
+   "armas/duplo1",
+   "armas/duplo2"
+  ],
+  "chefe": false
+ },
+ "mob.olimpo.armas.onda_sono": {
+  "arquivos": [
+   "armas/onda_sono1",
+   "armas/onda_sono2"
+  ],
+  "chefe": false
+ },
+ "mob.olimpo.armas.dormiu": {
+  "arquivos": [
+   "armas/dormiu1",
+   "armas/dormiu2"
+  ],
+  "chefe": false
+ },
+ "mob.olimpo.armas.puxa": {
+  "arquivos": [
+   "armas/puxa1",
+   "armas/puxa2"
+  ],
+  "chefe": false
+ },
+ "mob.olimpo.armas.solta": {
+  "arquivos": [
+   "armas/solta1",
+   "armas/solta2",
+   "armas/solta3"
+  ],
+  "chefe": false
+ },
+ "mob.olimpo.armas.critico": {
+  "arquivos": [
+   "armas/critico1",
+   "armas/critico2"
+  ],
+  "chefe": false
+ },
+ "mob.olimpo.armas.lira": {
+  "arquivos": [
+   "armas/lira1",
+   "armas/lira2",
+   "armas/lira3"
+  ],
+  "chefe": false
+ },
+ "mob.olimpo.armas.cura": {
+  "arquivos": [
+   "armas/cura1",
+   "armas/cura2"
+  ],
+  "chefe": false
  }
 }

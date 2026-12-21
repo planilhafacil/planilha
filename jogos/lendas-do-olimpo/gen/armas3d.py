@@ -101,6 +101,8 @@ LAMINAS = {
     'tartaro': dict(lam='#5a5f6a', fio='#9ad8ff', sulco='#2a2e36', guarda='#3a2e2a', cabo='#2a1a12', pomo='#5ae0ff', estilo='metal'),
     'sombra': dict(lam='#3a3448', fio='#a890ff', sulco='#1a1424', guarda='#2a2236', cabo='#140f1c', pomo='#8a6aff', estilo='metal'),
     'velho': dict(lam='#8a6a3a', fio='#b8945a', sulco='#5a4020', guarda='#6a5030', cabo=COURO2, pomo='#6a5030', estilo='metal'),
+    # Espada de Ares: bronze avermelhado, sulco cor de sangue, guarda e cabo vermelhos
+    'ares': dict(lam='#5e5a60', fio='#c9c2c6', sulco='#7a1410', guarda='#9a1a14', cabo='#5a0c0c', pomo=OURO, estilo='metal'),
 }
 
 
@@ -134,6 +136,13 @@ def espada(osso, g, e=1.0, tipo='bronze', plano='x', comp=12):
     if tipo == 'raio':      # raio em zigue-zague no sulco
         for i in range(5):
             A.centro(3.2 + i * 2.1, 1.3, 0.5, 0.85, '#ffffff', 'glow', du=0.4 if i % 2 else -0.4)
+    if tipo == 'ares':      # guarda em chifres, pedras de sangue e o sulco brilhando vermelho
+        for s in (-1, 1):
+            A.caixa(s * 2.9 - 0.45, 2.0, -0.5, 0.9, 1.9, 1.0, c['guarda'], 'metal', gira=s * -30)
+            A.centro(1.75, 0.9, 0.8, 1.75, '#ff2a1a', 'glow', du=s * 1.2)
+        for i in range(4):
+            A.centro(4.0 + i * 2.6, 1.0, 0.5, 0.82, '#ff3a20', 'glow')
+        A.centro(-3.6, 0.6, 0.7, 0.7, '#ff2a1a', 'glow')  # rubi no pomo
     if tipo == 'veneno':    # gotas escorrendo
         for du, y0 in ((-0.9, 6.0), (0.8, 9.2), (-0.6, 11.0)):
             A.centro(y0, 0.9, 0.5, 0.7, '#a8ff3a', 'glow', du=du)
@@ -212,7 +221,7 @@ def egide(osso, centro, e=1.0, frente=-1):
 
 
 # ------------------------------------------------------------------ arco
-def arco(osso, g, e=1.0, plano='z', cor=MADEIRA, ponta=OURO):
+def arco(osso, g, e=1.0, plano='z', cor=MADEIRA, ponta=OURO, corda=True):
     """Arco recurvo: empunhadura enrolada, braços que vêm para o arqueiro e pontas que voltam; corda esticada."""
     A = Arma(osso, g, e, plano)
     _cabo_enrolado(A, -1.6, 1.6, 1.0, COURO)
@@ -225,7 +234,51 @@ def arco(osso, g, e=1.0, plano='z', cor=MADEIRA, ponta=OURO):
             A.caixa(cu - 0.45, cy - comp / 2, -0.4, 0.9, comp, 0.8, cor, 'wood', gira=ang, piv=(cu, cy, 0))
         A.centro(s * 11.8 - 0.4, 0.8, 0.7, 0.9, ponta, 'metal', du=1.9)
     # corda (do lado do arqueiro)
-    A.centro(-11.6, 23.2, 0.18, 0.18, '#efe6cc', 'flat', du=2.0)
+    if corda:
+        A.centro(-11.6, 23.2, 0.18, 0.18, '#efe6cc', 'flat', du=2.0)
+    return A
+
+
+CORDA_PINO, CORDA_U, PUXADA = 11.6, 2.0, 5.0   # pontas da corda (y = ±11,6, u = 2) e quanto a mão puxa (px)
+
+
+def cordas_arco(osso, g, e=1.0, plano='z', cor='#f4f2ff'):
+    """Corda em duas metades (ossos 'corda_cima' e 'corda_baixo', presas nas pontas do arco) e a flecha de prata
+    encaixada no meio (osso 'flecha'): a animação do arco gira as metades e anda a flecha para trás (puxar)."""
+    m = osso.modelo
+    A0 = Arma(osso, g, e, plano)
+    for nome, s in (('corda_cima', 1), ('corda_baixo', -1)):
+        b = m.bone(nome, A0._m(CORDA_U, s * CORDA_PINO, 0), osso.name)
+        Arma(b, g, e, plano).centro(0 if s > 0 else -CORDA_PINO, CORDA_PINO, 0.18, 0.18, cor, 'glow', du=CORDA_U)
+    f = m.bone('flecha', A0._m(CORDA_U, 0, 0), osso.name)
+    A = Arma(f, g, e, plano)
+    u = CORDA_U
+    A.caixa(u - 14.5, -0.16, -0.16, 14.5, 0.32, 0.32, '#dfe6f2', 'metal')                 # haste
+    A.caixa(u - 16.4, -0.55, -0.2, 2.0, 1.1, 0.4, '#f6f9ff', 'glow')                     # ponta de prata
+    A.caixa(u - 15.9, -0.3, -0.45, 1.0, 0.6, 0.9, '#f6f9ff', 'glow')
+    for s in (1, -1):                                                                      # penas
+        A.caixa(u - 3.2, 0.12 if s > 0 else -0.92, -0.08, 2.6, 0.8, 0.16, '#c8d4ff', 'cloth')
+    A.caixa(u - 0.4, -0.22, -0.22, 0.4, 0.44, 0.44, '#a8b8ff', 'glow')                   # encaixe
+    return A
+
+
+def flecha_prata(osso, g, e=1.0, plano='x'):
+    """Flecha de prata voando (ponta em +y): haste clara, ponta que brilha e penas azuladas."""
+    A = Arma(osso, g, e, plano)
+    A.centro(-7.5, 15, 0.36, 0.36, '#dfe6f2', 'metal')
+    A.centro(7.2, 1.8, 1.2, 0.5, '#f6f9ff', 'glow')
+    A.centro(7.6, 1.2, 0.6, 1.0, '#f6f9ff', 'glow')
+    A.centro(9.0, 0.5, 0.3, 0.3, '#ffffff', 'glow')
+    for s in (1, -1):
+        A.centro(-7.4, 2.8, 0.9, 0.16, '#c8d4ff', 'cloth', du=s * 0.6)
+        A.centro(-7.4, 2.8, 0.16, 0.9, '#a8b8ff', 'cloth', dt=s * 0.6)
+    return A
+
+
+def arco_prata_mao(osso, g, e=1.0, plano='z'):
+    """O Arco de Prata de Ártemis na mão: o mesmo desenho, com a corda que estica e a flecha que aparece."""
+    A = arco_prata(osso, g, e, plano, corda=False)
+    cordas_arco(osso, g, e, plano)
     return A
 
 
@@ -382,3 +435,89 @@ def medalhao(osso, centro, deus, e=1.0, frente=-1, r=4.2):
     for sx in (-1, 1):
         osso.add([cx + (sx * 0.9 - (0.5 if sx > 0 else 0)) * e, cy + (r - 0.2) * e, cz - 0.3 * e], [0.5 * e, 1.8 * e, 0.6 * e], OURO, 'metal')
     return osso
+
+
+# ------------------------------------------------------------------ armas dos 5 deuses do sorteio (21/12)
+def lanca_atena(osso, g, e=1.0, plano='x', baixo=14, cima=22):
+    """Lança de Atena: haste clara de oliveira, ponta de ouro comprida, a coruja dela na base da ponta e ramos de oliva."""
+    A = lanca(osso, g, e, plano, baixo, cima, cor_ponta=OURO, cor_cabo='#d8c8a0')
+    for y in (cima - 1.0, -baixo + 1.5):
+        _anel(A, y, 1.35, 0.7, OURO)
+    # coruja (corpo cinza, olhos grandes brilhando, orelhinhas)
+    A.centro(cima - 3.6, 2.4, 1.9, 1.6, '#8a8a92', 'cloth')
+    A.centro(cima - 3.1, 1.2, 2.1, 1.7, '#b0b0b8', 'cloth')
+    for s in (-1, 1):
+        A.centro(cima - 2.3, 0.7, 0.65, 0.3, '#ffd23a', 'glow', du=s * 0.5, dt=-0.85)
+        A.centro(cima - 1.25, 0.6, 0.4, 0.5, '#6a6a72', 'cloth', du=s * 0.75)
+    A.centro(cima - 2.75, 0.35, 0.3, 0.3, '#e0a020', 'metal', dt=-0.95)       # bico
+    # ramos de oliva perto da mão
+    for i, (du, y) in enumerate(((-0.9, 2.6), (0.9, 3.2), (-0.9, 3.8), (0.9, 4.4))):
+        A.caixa(du - 0.35, y, -0.25, 0.7, 0.4, 0.5, '#6a9a3a', 'cloth', gira=(35 if du > 0 else -35))
+    return A
+
+
+def caduceu(osso, g, e=1.0, plano='x', baixo=6, cima=16):
+    """Caduceu de Hermes: bastão de ouro, duas serpentes enroladas que se olham no alto, esfera e asas abertas."""
+    A = Arma(osso, g, e, plano)
+    A.centro(-baixo, baixo + cima, 0.7, 0.7, OURO, 'metal')
+    _cabo_enrolado(A, -2.0, 2.0, 0.95, '#2a5a8a', '#1a3a5a')
+    A.centro(-baixo - 0.8, 0.8, 1.1, 1.1, OURO2, 'metal')                   # ponteira
+    # serpentes: segmentos alternando de lado (uma verde-clara, outra verde-escura)
+    n, passo = 17, 0.68
+    for k, (cor, fase) in enumerate((('#4ab85a', 0.0), ('#2a8a4a', math.pi))):
+        for i in range(n):
+            y = 2.6 + i * passo
+            a = fase + i * 0.62
+            du = math.sin(a) * 0.72
+            dt = math.cos(a) * 0.72
+            A.centro(y, 0.8, 0.48, 0.48, cor, 'cloth', du=du, dt=dt)
+        # cabeça olhando para a outra, no alto
+        s = 1 if k == 0 else -1
+        A.centro(2.6 + n * passo, 0.7, 1.0, 0.7, cor, 'cloth', du=s * 0.9)
+        A.centro(2.6 + n * passo + 0.3, 0.22, 0.22, 0.22, '#ffe14a', 'glow', du=s * 1.15, dt=-0.36)
+    # esfera e asas
+    A.centro(cima - 0.2, 1.6, 1.6, 1.6, OURO3, 'metal')
+    for s in (-1, 1):
+        for j, (comp, alt, ang) in enumerate(((4.6, 1.1, 20), (3.8, 1.0, 35), (2.8, 0.9, 50))):
+            u0 = 0.9 if s > 0 else -0.9 - comp
+            A.caixa(u0, cima - 1.2 + j * 0.8, -0.3, comp, alt, 0.6, '#f6f4ec' if j < 2 else '#e8e0c8', 'cloth',
+                    gira=s * ang, piv=(s * 0.9, cima - 1.2 + j * 0.8, 0))
+    return A
+
+
+def arco_prata(osso, g, e=1.0, plano='z', corda=True):
+    """Arco de Prata de Ártemis: braços de prata, pontas em lua, lua crescente na empunhadura."""
+    A = arco(osso, g, e, plano, cor='#d6dce6', ponta='#f0f4ff', corda=corda)
+    A.centro(1.6, 1.8, 0.5, 1.3, '#e8f0ff', 'glow', du=-0.7)
+    A.centro(-3.4, 1.8, 0.5, 1.3, '#e8f0ff', 'glow', du=-0.7)
+    for s in (1, -1):
+        A.centro(s * 9.6 - 0.4, 0.8, 0.5, 1.0, '#a8b8ff', 'glow', du=2.4)
+    return A
+
+
+def lira(osso, g, e=1.0, plano='x'):
+    """Lira de Apolo: caixa de casco de tartaruga, dois braços curvos de ouro, travessa e 7 cordas que brilham."""
+    A = Arma(osso, g, e, plano)
+    # caixa de ressonância (casco)
+    A.centro(-1.5, 3.2, 5.2, 1.6, '#8a5a2a', 'wood')
+    A.centro(-1.0, 2.2, 4.0, 1.8, '#b07a3a', 'wood')
+    for du in (-1.4, 0, 1.4):
+        A.centro(-0.6, 1.2, 0.9, 0.3, '#5a3a1a', 'wood', du=du, dt=-1.0)
+    # braços curvos
+    for s in (-1, 1):
+        pts = [(1.6, 2.1), (3.6, 2.9), (5.8, 3.2), (7.8, 2.8), (9.4, 2.4)]
+        for (y0, u0), (y1, u1) in zip(pts, pts[1:]):
+            cy, cu = (y0 + y1) / 2, (u0 + u1) / 2 * s
+            comp = math.hypot(y1 - y0, u1 - u0) + 0.3
+            ang = math.degrees(math.atan2(u1 - u0, y1 - y0)) * s
+            A.caixa(cu - 0.35, cy - comp / 2, -0.35, 0.7, comp, 0.7, OURO, 'metal', gira=-ang, piv=(cu, cy, 0))
+        A.centro(9.6, 0.8, 0.8, 0.8, OURO3, 'metal', du=s * 2.4)            # pontas
+    A.centro(8.6, 0.8, 5.8, 0.8, OURO2, 'metal')                            # travessa
+    # cordas
+    for i in range(7):
+        du = -1.8 + i * 0.6
+        A.centro(1.7, 6.9, 0.16, 0.16, '#fff2b0', 'glow', du=du, dt=-0.3)
+    # sol no meio da caixa
+    A.centro(-0.4, 1.0, 1.0, 0.3, '#ffd23a', 'glow', dt=-1.0)
+    return A
+
