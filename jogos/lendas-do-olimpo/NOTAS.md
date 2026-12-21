@@ -1038,3 +1038,8 @@ jogador (tarefa antiga das animações), (4) monstros dos covis. Mostrar prévia
 - Também entraram no repositório os sons do Zeus que faltavam (`sons/aguia`, `aguia_montaria`, `filhote_aguia`, `zeus`).
 - Falta: montar a 2.3.0 (só no fim, perguntando antes). Poses em primeira pessoa do arco e da lira não foram
   conferidas no celular.
+
+### Versão 2.3.0 — montada em 21/12: `pacotes/LendasDoOlimpo-2.3.0.mcaddon` (1490 arquivos, ~10 MB, mesmos UUIDs)
+- Leva tudo desde a 2.2.0: armaduras e armas dos deuses, supremos, Hades, Poseidon, Zeus, Realismo 1–4, mini mapa redondo.
+- Próximo (escolha do usuário em 21/12): 1) Missões dos deuses (dão Adamante) — mandar proposta antes; 2) Arena com
+  ondas; 3) Barco grego. Conferir no celular as poses em primeira pessoa do arco e da lira.
