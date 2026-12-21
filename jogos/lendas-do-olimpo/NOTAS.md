@@ -1144,6 +1144,13 @@ pra baixo?"; "Zeus no End?". Escolhas: "Mapa desenhado", "O mapa" (o travamento)
   por vez, 400 ticks entre um e outro; some se ninguém estiver a 96 blocos. `gen/build_bp.py` `revanche(mid)`.
 - Mock: `Player.addLevels` (LOG `niveis`). `teste/test_missoes.mjs` **84 ok**. Validador: só +2 (as 2 loot novas).
 
+## Arena com ondas (pedido de 21/12) — escolhas do usuário (prévia antes de construir)
+- Versão: "Arena primeiro" (montar a próxima versão com as Missões + a Arena juntas).
+- Lugar: **Coliseu novo** (um por mundo, aparece perto de onde o jogador anda, como os templos; vai para o mini mapa).
+- Começar: **pagar com ouro** (no altar da arena).
+- Ondas: o usuário pediu **20 ondas com 4 chefões** (ondas 5, 10, 15 e 20) e "cada onda fica mais difícil".
+- Extras (todos): **prêmio a cada onda**, **plateia que torce**, **recorde no placar**, **armadilhas na arena**.
+
 ## Ideias de transportes gregos (mandadas pelo usuário em 21/12, para a etapa do Barco grego)
 - Carruagens e bigas (de guerra), carruagens divinas puxadas pelo animal de cada deus (cavalos de vento de Zeus,
   hipocampos de Poseidon, cisnes de Apolo, cervos de Ártemis), animais de carga (bois, jumentos).
