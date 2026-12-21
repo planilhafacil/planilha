@@ -24,6 +24,7 @@ import { tocarAltarMar, prisaoDeAgua, ganchosPoseidon, poseidonOcupado, podeVira
 import { abrirMissoes, marcarRaio, fatorFavor } from './missoes.js'; // Missões dos deuses no Altar do Olimpo e o Favor dos deuses
 import { tocarAltarCeu, saltoDoTrovao, ganchosZeus, zeusOcupado, KEY_VITORIAS_ZEUS, VITORIAS_AMBROSIA } from './zeus.js'; // Etapa 4: Zeus no End, Águia de Zeus, Zeus, Raio Mestre e Salto do Trovão
 import { tocarAltarArena } from './arena.js'; // Arena com ondas: o Coliseu, 20 ondas, chefões, plateia, armadilhas e placar
+import './mochila.js'; // Mochila: 3 tamanhos, aberta no chão, guarda tudo, nas costas, só o dono abre
 
 // ------------------------------------------------------------------ utilidades
 const KEY_GRACA = 'olimpo:graca';

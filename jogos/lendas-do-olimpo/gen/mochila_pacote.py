@@ -161,3 +161,186 @@ def icone(t, tam=16):
                     px[x, y] = c(COBERTOR) if y == y0 - 3 else esc(c(COBERTOR), 0.75)
         px[x0 + 2, y0 - 3] = T; px[x1 - 2, y0 - 3] = T
     return im
+
+
+# ================================================================== no jogo (pedido aprovado em 21/12)
+# - Itens olimpo:mochila_{pequena,media,grande}: 1 por espaço, vão na segunda mão (aí aparecem nas costas).
+# - Entidade olimpo:mochila_aberta: a mochila aberta no chão. Tocar nela abre a tela de baú (27 espaços, como o baú
+#   do jogo); na Pequena e na Média os espaços que sobram ficam com o cadeado (item olimpo:espaco_trancado).
+#   Não leva dano, não é empurrada e não some sozinha. O script (scripts/mochila.js) guarda o que tem dentro.
+# - Receita da Pequena: 6 couros + 2 barbantes + 1 baú. Média e Grande: melhoria com 4 lingotes (script).
+FV = '1.21.90'
+CADEADO = 'espaco_trancado'
+
+
+def itens():
+    from build_bp import itm
+    I = {}
+    for t in TAMANHOS:
+        I['mochila_' + t] = itm('mochila_' + t, ('§6' if t == 'grande' else '') + NOME[t], 'equipment', 1, {
+            'minecraft:allow_off_hand': True, 'minecraft:rarity': 'rare' if t == 'grande' else 'uncommon',
+            'olimpo:mochila': {}})
+    # o cadeado: só aparece dentro da mochila (fora dela o script apaga)
+    I[CADEADO] = itm(CADEADO, '§7Espaço trancado', 'none', 1)
+    return I
+
+
+def entidade():
+    from build_bp import entity
+    c = {
+        'minecraft:type_family': {'family': ['olimpo_mochila', 'inanimate']},
+        'minecraft:health': {'value': 20, 'max': 20},
+        'minecraft:collision_box': {'width': 0.8, 'height': 0.75},
+        'minecraft:physics': {'has_gravity': True, 'has_collision': True},
+        'minecraft:pushable': {'is_pushable': False, 'is_pushable_by_piston': False},
+        'minecraft:knockback_resistance': {'value': 1.0},
+        'minecraft:damage_sensor': {'triggers': [{'cause': 'all', 'deals_damage': 'no'}]},
+        'minecraft:fire_immune': {},
+        'minecraft:breathable': {'total_supply': 15, 'suffocate_time': 0, 'breathes_water': True},
+        'minecraft:persistent': {},
+        'minecraft:inventory': {'container_type': 'minecart_chest', 'inventory_size': 27, 'private': True,
+                                'can_be_siphoned_from': False},
+        'minecraft:nameable': {'always_show': True, 'allow_name_tag_renaming': False},
+        'minecraft:conditional_bandwidth_optimization': {},
+    }
+    return entity('mochila_aberta', c, spawnable=False, props={
+        'olimpo:tamanho': {'type': 'int', 'range': [0, 2], 'default': 0, 'client_sync': True}})
+
+
+def receita():
+    from build_bp import shaped
+    return shaped('mochila_pequena', ['CSC', 'CBC', 'CSC'],
+                  {'C': 'minecraft:leather', 'S': 'minecraft:string', 'B': 'minecraft:chest'}, 'olimpo:mochila_pequena')
+
+
+def build_bp(bp, write):
+    for k, v in itens().items(): write(f'{bp}/items/{k}.json', v)
+    write(f'{bp}/entities/olimpo_mochila_aberta.json', entidade())
+    write(f'{bp}/recipes/mochila_pequena.json', receita())
+
+
+# ------------------------------------------------------------------ visual (RP)
+PEGA = [0, 22.5, -1]   # o punho fechado (mesmo ponto das armas em gen/attach_armas.py)
+BIND_MAO = 'q.item_slot_to_bone_name(c.item_slot)'
+
+
+def corpo_mao(b, t):
+    """mochila fechada pendurada pela alça de cima, na mão (menor, 75%)"""
+    e = 0.75
+    w, h, d = {'pequena': (6, 6, 3), 'media': (7, 8, 4), 'grande': (8, 10, 4.5)}[t]
+    w, h, d = w * e, h * e, d * e
+    C, T, M = COURO[t], TIRA[t], METAL[t]
+    topo = PEGA[1] - 1.0
+    z = PEGA[2]
+    # alça (passa dentro do punho) e as duas pontas descendo até a mochila
+    b.add([-1.2, PEGA[1] - 0.4, z - 0.3], [2.4, 0.6, 0.6], T, 'cloth')
+    for s in (-1, 1):
+        b.add([s * 1.2 - (0.6 if s > 0 else 0), topo, z - 0.3], [0.6, PEGA[1] - topo, 0.6], T, 'cloth')
+    y = topo - h
+    deco = {'north': _i(_greca(w, OURO, 1))} if t == 'grande' else {}
+    b.add([-w / 2, y, z - d / 2], [w, h, d], C, 'cloth', decor=deco)
+    # aba na frente (-z) com o botão
+    aba = h * 0.45
+    b.add([-w / 2 - 0.1, topo - aba, z - d / 2 - 0.4], [w + 0.2, aba, 0.4], T, 'cloth',
+          decor={'north': _i([(w / 2 - 0.5, 0, 1, 1, M)])})
+    if t in ('media', 'grande'):
+        for s in (-1, 1):
+            px = w / 2 if s > 0 else -w / 2 - 1.0
+            b.add([px, y + 0.6, z - d / 2 + 0.4], [1.0, h * 0.4, d - 0.8], C, 'cloth')
+    if t == 'grande':
+        b.add([-w / 2 - 0.6, topo - 0.2, z + d / 2 - 1.6], [w + 1.2, 1.6, 1.6], COBERTOR, 'cloth')
+
+
+def modelo_usar(t):
+    """o modelo do item: osso 'costas' (preso ao corpo, aparece quando a mochila está na segunda mão) e osso 'mao'
+    (preso na mão, aparece quando a mochila está na mão de usar)."""
+    m = Model('geometry.olimpo.mochila_' + t, 64)
+    cos = m.bone('costas', [0, 24, 0])
+    corpo_mochila(cos, t)
+    mao = m.bone('mao', list(PEGA))
+    corpo_mao(mao, t)
+    geo, img = m.build()
+    geo['format_version'] = '1.16.0'
+    for b in geo['minecraft:geometry'][0]['bones']:
+        b['binding'] = "'body'" if b['name'] == 'costas' else BIND_MAO
+    return geo, img
+
+
+# posição da mochila na mão: terceira pessoa (pendurada ao lado da perna) e primeira (no canto da tela)
+# (primeira pessoa conferida no emulador do jogador em scratchpad/sim_mochila: em pé na mão, a aba para cima)
+POSE_MAO = {'terceira': {'rotation': [0, 0, 0]},
+            'primeira': {'rotation': [0, 45, 180], 'position': [0, -3, -2]}}
+
+
+def animacoes():
+    return {'format_version': '1.10.0', 'animations': {
+        'animation.olimpo.mochila.mostrar': {'loop': True, 'bones': {
+            'costas': {'scale': "(c.item_slot == 'off_hand' && !c.is_first_person) ? 1 : 0"},
+            'mao': {'scale': "c.item_slot == 'off_hand' ? 0 : 1"}}},
+        'animation.olimpo.mochila.mao.terceira': {'loop': True, 'bones': {'mao': POSE_MAO['terceira']}},
+        'animation.olimpo.mochila.mao.primeira': {'loop': True, 'bones': {'mao': POSE_MAO['primeira']}},
+    }}
+
+
+def attachable(t):
+    return {'format_version': '1.10.0', 'minecraft:attachable': {'description': {
+        'identifier': f'olimpo:mochila_{t}',
+        'materials': {'default': 'entity_alphatest', 'enchanted': 'entity_alphatest_glint'},
+        'textures': {'default': f'textures/attachables/olimpo_mochila_{t}', 'enchanted': 'textures/misc/enchanted_item_glint'},
+        'geometry': {'default': f'geometry.olimpo.mochila_{t}'},
+        'animations': {'mostrar': 'animation.olimpo.mochila.mostrar',
+                       'primeira': 'animation.olimpo.mochila.mao.primeira', 'terceira': 'animation.olimpo.mochila.mao.terceira'},
+        'scripts': {'animate': ['mostrar', {'primeira': 'c.is_first_person'}, {'terceira': '!c.is_first_person'}]},
+        'render_controllers': ['controller.render.item_default']}}}
+
+
+def cadeado(tam=16):
+    """ícone do espaço trancado: cadeado de ferro com o buraco da chave"""
+    im = Image.new('RGBA', (tam, tam), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    d.rounded_rectangle([3, 7, 12, 14], 1, fill=(150, 154, 160, 255), outline=(70, 72, 78, 255))
+    d.arc([5, 2, 10, 10], 180, 360, fill=(110, 114, 120, 255), width=2)
+    d.line([5, 6, 5, 7], fill=(110, 114, 120, 255), width=2)
+    d.line([10, 6, 10, 7], fill=(110, 114, 120, 255), width=2)
+    d.rectangle([7, 9, 8, 10], fill=(40, 40, 44, 255))
+    d.point([(7, 11), (8, 11), (7, 12)], fill=(40, 40, 44, 255))
+    d.line([4, 8, 11, 8], fill=(200, 204, 210, 255))
+    return im
+
+
+def icones(outdir):
+    import os
+    os.makedirs(outdir, exist_ok=True)
+    for t in TAMANHOS:
+        icone(t).save(f'{outdir}/olimpo_mochila_{t}.png')
+    cadeado().save(f'{outdir}/olimpo_{CADEADO}.png')
+    return ['mochila_' + t for t in TAMANHOS] + [CADEADO]
+
+
+def build_rp(rp, write):
+    import os
+    os.makedirs(f'{rp}/textures/attachables', exist_ok=True)
+    os.makedirs(f'{rp}/textures/entity', exist_ok=True)
+    for t in TAMANHOS:
+        geo, img = modelo_usar(t)
+        write(f'{rp}/models/entity/olimpo_mochila_{t}.geo.json', geo)
+        img.save(f'{rp}/textures/attachables/olimpo_mochila_{t}.png')
+        write(f'{rp}/attachables/olimpo_mochila_{t}.json', attachable(t))
+        geo, img = modelo_chao(t)
+        write(f'{rp}/models/entity/olimpo_mochila_aberta_{t}.geo.json', geo)
+        img.save(f'{rp}/textures/entity/olimpo_mochila_aberta_{t}.png')
+    write(f'{rp}/animations/olimpo_mochila.animation.json', animacoes())
+    write(f'{rp}/entity/olimpo_mochila_aberta.entity.json', {'format_version': '1.10.0', 'minecraft:client_entity': {'description': {
+        'identifier': 'olimpo:mochila_aberta', 'materials': {'default': 'entity_alphatest'},
+        'textures': {t: f'textures/entity/olimpo_mochila_aberta_{t}' for t in TAMANHOS},
+        'geometry': {t: f'geometry.olimpo.mochila_aberta_{t}' for t in TAMANHOS},
+        'render_controllers': ['controller.render.olimpo.mochila_aberta']}}})
+    write(f'{rp}/render_controllers/olimpo_mochila.render_controllers.json', {'format_version': '1.10.0', 'render_controllers': {
+        'controller.render.olimpo.mochila_aberta': {
+            'arrays': {'textures': {'Array.t': [f'Texture.{t}' for t in TAMANHOS]},
+                       'geometries': {'Array.g': [f'Geometry.{t}' for t in TAMANHOS]}},
+            'geometry': "Array.g[query.property('olimpo:tamanho')]", 'materials': [{'*': 'Material.default'}],
+            'textures': ["Array.t[query.property('olimpo:tamanho')]"]}}})
+
+
+NOMES = {'mochila_aberta': 'Mochila'}

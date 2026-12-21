@@ -1277,6 +1277,42 @@ pra baixo?"; "Zeus no End?". Escolhas: "Mapa desenhado", "O mapa" (o travamento)
   nosso não mexe nos arquivos do jogador), mas não dá para colocar o trabalho de outro criador dentro do nosso.
   Escolheu "Fazer a nossa (Recomendado)" — prévia antes.
 
+### Mochila — construída (21/12; `teste/test_mochila.mjs` 90 ok) — vai na próxima versão (2.5.0, "uma versão só no final")
+- Pergunta nova: a tela de baú do jogo sempre tem 27 espaços → "Espaços com cadeado (Recomendado)": na Pequena os
+  espaços 10-27 e na Média os 19-27 ficam com o item `olimpo:espaco_trancado` (cadeado, preso no lugar); ao melhorar
+  os cadeados somem. Não mexe na tela do jogo (funciona junto com outro add-on de mochila).
+- Pacote (`gen/mochila_pacote.py`): itens `olimpo:mochila_{pequena,media,grande}` (1 por espaço, segunda mão,
+  componente `olimpo:mochila`), `olimpo:espaco_trancado` (fora do menu), entidade `olimpo:mochila_aberta` (inventário
+  `minecart_chest` 27, não leva dano, não é empurrada, persistente, propriedade `olimpo:tamanho` 0-2 para o desenho),
+  receita da Pequena `CSC/CBC/CSC` (C couro, S barbante, B baú). Visual: attachable de cada tamanho com 2 ossos:
+  `costas` (binding `'body'`, coordenadas do corpo do jogador) e `mao` (binding na mão, mochila pendurada 75%);
+  animação `mostrar`: costas só na segunda mão e fora da primeira pessoa, mão só na mão de usar; primeira pessoa em pé
+  na mão (`POSE_MAO`, conferida no emulador `viewer/mochila/sim/`). Entidade no chão com o `modelo_chao` de cada tamanho.
+- Script `scripts/mochila.js`:
+  - Item: número `olimpo:mochila_id` + `olimpo:mochila_usados` (propriedades do item), `keepOnDeath`, texto com
+    "N de M espaços usados". Aberta: item preso no lugar (`lockMode slot`) com "Aberta no chão".
+  - Abrir: põe a entidade 1,6 bloco na frente (ou onde o jogador está, se for parede). Se já existe a estrutura
+    `olimpo:mochila_<id>`, coloca a estrutura (a mochila volta com tudo, itens inteiros); se não, cria nova.
+    Abertas ficam na chave do mundo `olimpo:mochilas_abertas` (marca antes de tirar da estrutura: nunca duplica).
+  - Fechar (usar de novo, agachado + tocar, se afastar mais de 7 blocos, morrer, sair do jogo, dono em outra dimensão):
+    leva a entidade para o alto da mesma coluna (y = máx - 1,5), guarda a estrutura (y máx-5 a máx-1, modo World),
+    tira a entidade e solta o item. Um salvamento por vez. Se não conseguir salvar, a mochila volta para o chão.
+  - Longe e não carregada (dono teleportou): área carregada `olimpo_mochila` (tickingAreaManager) até achar e fechar;
+    desiste em 20 s e tenta depois. Lugar carregado e mochila sumida (/kill): volta como estava da última vez.
+  - Só o dono (quem abriu) mexe: os outros recebem "Esta mochila é de X. Só o dono dela pode abrir." Dar a mochila
+    para alguém = a pessoa vira dona (o que tem dentro vai junto).
+  - Melhorar: tocar na aberta segurando 4 lingotes de ferro (Pequena → Média) ou 4 de ouro (Média → Grande); avisos
+    para metal errado ou poucos lingotes; na Grande o lingote não faz nada (abre a tela). Título "A mochila cresceu!".
+  - Agachado + usar: guarda o inventário (menos a barra de baixo, mochilas, cadeados e itens presos como relíquias) na
+    mochila; fechada, ela abre escondida no alto, guarda e fecha sozinha.
+  - Segunda mão: agachar e pular abre/fecha (vale também apertar agachar e pular em até 0,5 s).
+  - Vigia (10 tiques): cadeados no lugar (o que estava em espaço trancado vai para um livre), mochila dentro de
+    mochila volta para o dono, cadeados fora da mochila somem (inventário, segunda mão, cursor, chão); a cada 40
+    tiques solta itens presos sem mochila aberta e guarda mochilas no chão que sobraram (mundo fechou no meio).
+- Teste: `teste/test_mochila.mjs` (mock com `structureManager`, `caixa()`, cursor, `getEntity`, `heightRange`).
+  Validador: nenhum tipo novo de erro/aviso. **Falta conferir no celular**: se tocar na entidade abre a tela de baú,
+  se o binding `'body'` põe a mochila nas costas, se o `lockMode` funciona dentro da tela da mochila.
+
 ## Vilas gregas (ideia do usuário em 21/12: "trocar os aldeões por plebeus ou pessoal de Esparta, trocar com eles,
 ## baús escondidos, vilas que aparecem normalmente pelo mundo") — JUNTO com o Barco grego (prévia antes de construir)
 - Avisado: add-on não muda a geração das vilas do Minecraft; as vilas gregas são novas (aparecem como covis/templos,
