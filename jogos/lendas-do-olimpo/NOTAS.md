@@ -1211,7 +1211,7 @@ pra baixo?"; "Zeus no End?". Escolhas: "Mapa desenhado", "O mapa" (o travamento)
   Não quis: balista.
 - Outros transportes: "Só o barco agora (Recomendado)" — carruagens e voo ficam para depois.
 
-## Ideias novas do usuário (21/12, "Pausa aí que não acabou as ideias") — PAUSADO, juntando as ideias antes de seguir
+## Ideias novas do usuário (21/12) — "Acabou as ideias, pode fazer as perguntas": respostas no fim desta seção
 - Ordem combinada até agora: Mochila → Vilas gregas + Barco grego. Prévia da mochila ainda não começada.
 - "Mais uma graça do semideus Kratos e as Lâminas do Caos": Kratos/Lâminas do Caos são de God of War (outra empresa) —
   não pode copiar. Proposto: semideus da mitologia de verdade (Héracles, Perseu ou Aquiles) com arma própria. Esperando
@@ -1227,6 +1227,18 @@ pra baixo?"; "Zeus no End?". Escolhas: "Mapa desenhado", "O mapa" (o travamento)
 - "Pode fazer a bota com asas do Hermes pra qualquer jogador usar?" → Sandálias Aladas para qualquer graça (hoje só existem
   as botas da armadura de Hermes, presas à graça). Proposta: botas com corrida mais rápida, sem dano de queda, pulo duplo
   e voo curto com energia (menos que a graça de Hermes, para ela continuar especial). Como pegar: a perguntar.
+- RESPOSTAS (21/12):
+  - Armas da Arena: tipos "Espartanas" (lança comprida, espada curta, escudo redondo de bronze com Λ), "Bárbaras" (machado
+    de guerra, clava com pregos, espada longa curva), "De gladiador" (tridente de gladiador, rede que prende monstros por
+    alguns segundos), "De arremesso" (dardos e machadinhas); como ganhar "Nas ondas dos chefões (Recomendado)" (ondas 5,
+    10, 15 e 20 sempre põem uma arma no baú, cada vez mais forte); força "4 níveis (Recomendado)" (Bronze 1-5 normal,
+    Ferro 6-10 +2, Campeã 11-15 +4, Lendária da Arena 16-20 +6 e brilho); "Um golpe especial cada (Recomendado)" (ex.:
+    lança jogada que volta, escudo com investida que empurra, machado que gira, clava que deixa tonto). Chefões da Arena
+    deixam de soltar as armas lendárias.
+  - Sandálias Aladas: "Receita com penas e ouro (Recomendado)" (penas, ouro e 1 Adamante, qualquer jogador); "Voo curto,
+    5 segundos (Recomendado)" (barrinha de energia que recarrega no chão) + corrida rápida, pulo duplo, sem dano de queda.
+  - Ordem: "As menores primeiro (Recomendado)": 1) Mochila, 2) armas da Arena + Sandálias, 3) Vilas gregas + Barco grego.
+  - Versões: "Uma versão só no final" (não montar versão a cada parte; perguntar antes de montar a final).
 
 ## Mochila (ideia do usuário em 21/12: "guardar nossos itens sem abarrotar o inventário") — ANTES das Vilas + Barco
 - Explicado: add-on não abre tela de baú direto de um item; a mochila usada aparece aberta no chão na frente, toca nela
