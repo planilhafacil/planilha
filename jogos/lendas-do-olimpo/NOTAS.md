@@ -1095,3 +1095,7 @@ pra baixo?"; "Zeus no End?". Escolhas: "Mapa desenhado", "O mapa" (o travamento)
 - Prévia: `gen/prev_ombro/` (ombro.html precisa de `three.min.js` (copiar do `viewer/`) e
   `data_ombro.js` de `dados_ombro.py <mcaddon antigo> <RP novo> data_ombro.js`).
 - Testes: covis 236307, covis_jogo 163, movchefes 69, combate 86, mobs 31, nether 25 ok; validador igual (1092).
+
+### Versão 2.3.1 — montada em 21/12: `pacotes/LendasDoOlimpo-2.3.1.mcaddon` (1490 arquivos, ~10 MB, mesmos UUIDs)
+- Sobre a 2.3.0: mini mapa desenhado (e sem travar), aviso do céu fechado no End, Ciclope com o martelo no ombro.
+- Próximo: 1) Missões dos deuses — mandar proposta e prévia antes; 2) Arena com ondas; 3) Barco grego.
