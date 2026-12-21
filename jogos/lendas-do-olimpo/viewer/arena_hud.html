@@ -1,0 +1,65 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<style>
+html,body{margin:0;width:1280px;height:720px;overflow:hidden;font-family:'DejaVu Sans',sans-serif}
+#fundo{position:absolute;inset:0;background-size:1280px 720px}
+#escuro{position:absolute;inset:0;background:rgba(0,0,0,.5);display:none}
+.x{display:none}
+/* tela de confirmação do jogo (MessageForm) */
+#form{position:absolute;left:290px;top:110px;width:700px;background:#c6c6c6;border:3px solid #1e1e1e;box-shadow:inset 3px 3px 0 #fff,inset -3px -3px 0 #555;display:none;padding-bottom:16px}
+#form .tit{height:54px;line-height:54px;text-align:center;font-size:26px;font-weight:bold;color:#3a3a3a}
+#form .corpo{margin:0 18px;padding:12px 14px;background:#8b8b8b;border:2px solid #373737;color:#fff;font-size:19px;line-height:1.4;text-shadow:2px 2px 0 #3f3f3f}
+.bt{margin:12px 18px 0;height:58px;background:#8b8b8b;border:2px solid #1e1e1e;box-shadow:inset 3px 3px 0 #bdbdbd,inset -3px -3px 0 #555;display:flex;align-items:center;justify-content:center;color:#fff;text-shadow:2px 2px 0 #3f3f3f;font-size:22px;font-weight:bold}
+/* barra de chefão do jogo (no alto) */
+.barra{position:absolute;left:390px;top:14px;width:500px;text-align:center;color:#fff;font-size:19px;font-weight:bold;text-shadow:2px 2px 0 #3f3f3f}
+.barra .b{margin:6px auto 0;width:500px;height:10px;background:#3a0f2a;border:2px solid #1a0612}
+.barra .b i{display:block;height:100%;background:linear-gradient(#ff7ad6,#c2187a)}
+.barra.verm .b{background:#3a0a0a}.barra.verm .b i{background:linear-gradient(#ff6a6a,#b01414)}
+.ab{position:absolute;left:0;right:0;top:560px;text-align:center}
+.ab span{display:inline-block;background:rgba(0,0,0,.45);padding:5px 14px;font-size:23px;font-weight:bold;color:#fff;text-shadow:3px 3px 0 #3f3f3f}
+.titulo{position:absolute;left:0;right:0;top:190px;text-align:center;font-size:72px;font-weight:bold;color:#ffcc33;text-shadow:5px 5px 0 #3f2a00}
+.sub{position:absolute;left:0;right:0;top:290px;text-align:center;font-size:30px;font-weight:bold;color:#fff;text-shadow:3px 3px 0 #3f3f3f}
+.chat{position:absolute;left:0;top:0;width:620px;background:rgba(0,0,0,.45);padding:6px 8px;font-size:19px;line-height:1.45;font-weight:bold;color:#fff;text-shadow:2px 2px 0 #3f3f3f}
+.ouro{color:#ffcc33}.verde{color:#55ff55}.verm{color:#ff5555}.cinza{color:#bbb}.amar{color:#ffff55}.az{color:#55ffff}.lar{color:#ffaa33}
+.mira{position:absolute;left:632px;top:352px;width:16px;height:16px}
+.mira:before,.mira:after{content:'';position:absolute;background:#fff;opacity:.85}.mira:before{left:7px;top:0;width:2px;height:16px}.mira:after{left:0;top:7px;width:16px;height:2px}
+.c{display:none}
+</style></head><body>
+<div id="fundo"></div><div id="escuro"></div>
+<div class="mira"></div>
+
+<div id="form">
+  <div class="tit">Altar da Arena</div>
+  <div class="corpo">Pague <span class="ouro">10 lingotes de ouro</span> e enfrente <span class="amar">20 ondas</span> de monstros, cada uma mais difícil.<br>
+  Chefões nas ondas <span class="verm">5, 10, 15 e 20</span>. Cada onda vencida solta um baú com prêmios.<br>
+  <span class="cinza">Se você cair ou sair da areia, a luta acaba (o ouro não volta).</span><br><br>
+  Seu recorde: <span class="ouro">onda 7</span> &nbsp;·&nbsp; Ouro na mochila: <span class="ouro">23</span></div>
+  <div class="bt"><span class="ouro">Pagar 10 ouro e lutar!</span></div>
+  <div class="bt">Agora não</div>
+</div>
+
+<div class="c" id="c_onda">
+  <div class="barra"><span class="amar">Onda 8 de 20</span> — 6 monstros<div class="b"><i style="width:55%"></i></div></div>
+  <div class="ab"><span class="lar">⚠ Cuidado! As grades de bronze vão soltar fogo!</span></div>
+</div>
+<div class="c" id="c_chefe">
+  <div class="barra verm">Minotauro<div class="b"><i style="width:100%"></i></div></div>
+  <div class="titulo">ONDA 5</div>
+  <div class="sub">O Minotauro subiu do subterrâneo!</div>
+  <div class="ab"><span>A plateia grita: <span class="amar">"MI-NO-TAU-RO!"</span></span></div>
+</div>
+<div class="c" id="c_vitoria">
+  <div class="chat"><span class="ouro">Arena:</span> Onda 7 vencida! <span class="verde">Novo recorde: onda 7</span><br>
+  <span class="ouro">Placar:</span> você está em <span class="amar">2º lugar</span> (1º: Héracles — onda 17)</div>
+  <div class="titulo">Onda 7 vencida!</div>
+  <div class="sub">A plateia joga flores · próxima onda em <span class="amar">8 s</span></div>
+  <div class="ab"><span>Baú com prêmios no meio da arena: <span class="az">1 diamante, 4 ouro e poção de cura</span></span></div>
+</div>
+<script>
+const c = new URLSearchParams(location.search).get('cena') || 'altar';
+const FUNDO = { altar: 'fotos_arena/v_altar.png', onda: 'fotos_arena/v_onda_cena_onda_plateia_32.png', chefe: 'fotos_arena/v_chefe_cena_chefe_plateia_32.png', vitoria: 'fotos_arena/v_vitoria_cena_vitoria_plateia_32.png' };
+document.getElementById('fundo').style.backgroundImage = `url(${FUNDO[c]})`;
+if (c === 'altar') { document.getElementById('escuro').style.display = 'block'; document.getElementById('form').style.display = 'block'; document.querySelector('.mira').style.display = 'none'; }
+else document.getElementById('c_' + c).style.display = 'block';
+</script>
+</body></html>

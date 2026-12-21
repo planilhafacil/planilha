@@ -1151,6 +1151,21 @@ pra baixo?"; "Zeus no End?". Escolhas: "Mapa desenhado", "O mapa" (o travamento)
 - Ondas: o usuário pediu **20 ondas com 4 chefões** (ondas 5, 10, 15 e 20) e "cada onda fica mais difícil".
 - Extras (todos): **prêmio a cada onda**, **plateia que torce**, **recorde no placar**, **armadilhas na arena**.
 
+### Prévia da Arena (mandada em 21/12, esperando aprovação)
+- Imagens: `previa/Previa-Arena-Coliseu.png`, `previa/Previa-Arena-Como-Funciona.png`, `previa/Previa-Arena-20-Ondas.png`.
+- Código do Coliseu e das ondas: `scripts/arena.js` (ainda **não** ligado no `main.js`): `construirColiseu` (gerador, igual aos
+  templos), elipse 16×11 de areia, pódio, arquibancada de mármore/arenito (anéis k), galeria, fachada com 3 andares de arcos e
+  colunas, portão leste, 3 celas (oeste/norte/sul) com grades, camarote ao norte com toldo, alçapão 3×3 no meio (chefões sobem
+  dali), 8 grades de bronze (armadilhas) com magma embaixo, `olimpo:altar_arena` (bloco novo, falta criar) e estela do placar.
+  `ONDAS` (20 ondas: monstros, reforço v/f/r, armadilhas, prêmio), `PRECO_ARENA = 10`, `MAX_VIVOS = 8`, `DESCANSO = 8`.
+- Ferramentas da prévia: `teste/preview_arena.mjs` (constrói no mundo de mentirinha → `viewer/coliseu_data.js`),
+  `viewer/coliseu.html` (`?vista=fora|alto|dentro|portao|camarote|fachada|sul|altar|onda|chefe|vitoria`, `&cena=onda|chefe|vitoria`,
+  `&plateia=32`, `&noite=1`), `viewer/dados_arena.py` (monstros → `coliseu_mobs.js`), `viewer/fotos_arena.cjs` (fotos),
+  `viewer/arena_hud.html` + `viewer/fotos_arena_hud.cjs` (telas do jogo por cima das fotos), `viewer/arena_ondas.mjs`
+  (tabela das ondas a partir de `ONDAS`; precisa do mock). Fotos saem em `viewer/fotos_arena/` (fora do git).
+- Proposta junto: Coroa de Louros (só quem vence a onda 20) + título "Campeão da Arena"; ~32 espectadores (entidade nova
+  com toga, braços para cima, sons de torcida feitos por código); placar com os 5 melhores; perde se morrer ou sair da areia.
+
 ## Ideias de transportes gregos (mandadas pelo usuário em 21/12, para a etapa do Barco grego)
 - Carruagens e bigas (de guerra), carruagens divinas puxadas pelo animal de cada deus (cavalos de vento de Zeus,
   hipocampos de Poseidon, cisnes de Apolo, cervos de Ártemis), animais de carga (bois, jumentos).

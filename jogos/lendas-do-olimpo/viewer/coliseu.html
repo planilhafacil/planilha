@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>Coliseu — Arena com ondas</title>
+<style>html,body{margin:0;height:100%;overflow:hidden;background:#9cc9ef}</style>
+<script src="three.min.js"></script>
+<script src="coliseu_data.js"></script>
+<script src="coliseu_tex.js"></script>
+<script src="coliseu_mobs.js"></script>
+<script>const D2R = Math.PI / 180;</script>
+<script src="comum_modelos.js"></script>
+</head><body><script>
+// Visualizador do Coliseu (prévia): blocos do gerador do jogo (scripts/arena.js) com as texturas do próprio add-on.
+const P = new URLSearchParams(location.search);
+const D = window.MONTE;
+const W = innerWidth, H = innerHeight;
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+renderer.setSize(W, H);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+document.body.appendChild(renderer.domElement);
+const scene = new THREE.Scene();
+const noite = P.get('noite') === '1';
+{
+  const c = document.createElement('canvas'); c.width = 2; c.height = 256;
+  const g = c.getContext('2d'); const gr = g.createLinearGradient(0, 0, 0, 256);
+  if (noite) { gr.addColorStop(0, '#0b1230'); gr.addColorStop(1, '#2a2a4a'); } else { gr.addColorStop(0, '#4f8fd8'); gr.addColorStop(0.55, '#8cc2ee'); gr.addColorStop(1, '#d9ecf7'); }
+  g.fillStyle = gr; g.fillRect(0, 0, 2, 256);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; scene.background = t;
+}
+scene.fog = new THREE.Fog(noite ? 0x1a1c34 : 0xcfe3f3, 90, 230);
+
+function hash(a, b, s) { let h = (a * 374761393 + b * 668265263 + s * 1442695041) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); h ^= h >>> 16; return (h >>> 0) / 4294967296; }
+const cache = {};
+function tex(nome, base, desenho) {
+  if (cache[nome]) return cache[nome];
+  const c = document.createElement('canvas'); c.width = c.height = 16;
+  const g = c.getContext('2d');
+  const [r0, g0, b0] = base;
+  for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
+    let k = 1 + (hash(x, y, nome.length * 7 + nome.charCodeAt(nome.length - 1)) - 0.5) * 0.12;
+    if (desenho) k *= desenho(x, y);
+    g.fillStyle = `rgb(${Math.min(255, r0 * k) | 0},${Math.min(255, g0 * k) | 0},${Math.min(255, b0 * k) | 0})`;
+    g.fillRect(x, y, 1, 1);
+  }
+  const t = new THREE.CanvasTexture(c); t.magFilter = THREE.NearestFilter; t.minFilter = THREE.NearestFilter; t.colorSpace = THREE.SRGBColorSpace;
+  cache[nome] = t; return t;
+}
+const imgs = {};
+function texAddon(n) {
+  if (cache['@' + n]) return cache['@' + n];
+  const im = imgs[n];
+  const t = new THREE.Texture(im); t.needsUpdate = true; t.magFilter = THREE.NearestFilter; t.minFilter = THREE.NearestFilter; t.colorSpace = THREE.SRGBColorSpace;
+  cache['@' + n] = t; return t;
+}
+const borda = (x, y) => (x === 0 || y === 0 || x === 15 || y === 15) ? 0.84 : 1;
+const tijoloQ = (x, y) => (y % 4 === 3 || ((Math.floor(y / 4) % 2 ? x + 4 : x) % 8 === 0)) ? 0.86 : 1;
+const ouro = (x, y) => (x === 0 || y === 0) ? 1.12 : (x === 15 || y === 15) ? 0.82 : 1 + ((x * 3 + y) % 7) * 0.015;
+const grade = (x, y) => (x % 4 === 0 || y % 4 === 0) ? 1 : 0.35;
+const C = {
+  'minecraft:iron_bars': [92, 94, 100], 'minecraft:waxed_copper_grate': [196, 112, 78], 'minecraft:magma': [150, 62, 20], 'minecraft:red_wool': [161, 39, 34],
+  'minecraft:white_wool': [233, 236, 236], 'minecraft:spruce_trapdoor': [104, 78, 47], 'minecraft:oak_fence': [162, 130, 78], 'minecraft:lantern': [245, 190, 90],
+  'minecraft:campfire': [110, 80, 45], 'minecraft:gold_block': [246, 208, 61], 'minecraft:quartz_bricks': [234, 228, 220], 'olimpo:altar_arena': [196, 140, 60],
+};
+const DES = { 'minecraft:quartz_bricks': tijoloQ, 'minecraft:gold_block': ouro, 'minecraft:waxed_copper_grate': grade, 'olimpo:altar_arena': ouro, 'minecraft:spruce_trapdoor': borda };
+// [lados, cima, baixo] com as texturas do add-on
+const FACES = {
+  'minecraft:sandstone': ['sandstone_normal', 'sandstone_top', 'sandstone_bottom'],
+  'minecraft:sandstone_wall': ['sandstone_normal', 'sandstone_top', 'sandstone_bottom'],
+  'minecraft:cut_sandstone': ['sandstone_smooth', 'sandstone_top', 'sandstone_top'],
+  'minecraft:chiseled_sandstone': ['sandstone_carved', 'sandstone_top', 'sandstone_top'],
+  'minecraft:smooth_sandstone': ['sandstone_top', 'sandstone_top', 'sandstone_top'],
+  'minecraft:smooth_sandstone_stairs': ['sandstone_top', 'sandstone_top', 'sandstone_top'],
+  'minecraft:smooth_quartz': ['quartz_block_bottom', 'quartz_block_bottom', 'quartz_block_bottom'],
+  'minecraft:smooth_quartz_stairs': ['quartz_block_bottom', 'quartz_block_bottom', 'quartz_block_bottom'],
+  'minecraft:quartz_stairs': ['quartz_block_side', 'quartz_block_top', 'quartz_block_bottom'],
+  'minecraft:quartz_block': ['quartz_block_side', 'quartz_block_top', 'quartz_block_bottom'],
+  'minecraft:quartz_pillar': ['quartz_block_lines', 'quartz_block_lines_top', 'quartz_block_lines_top'],
+  'minecraft:chiseled_quartz_block': ['quartz_block_chiseled', 'quartz_block_chiseled_top', 'quartz_block_chiseled_top'],
+  'minecraft:sand': ['sand', 'sand', 'sand'],
+  'minecraft:stone_bricks': ['stonebrick', 'stonebrick', 'stonebrick'],
+  'minecraft:grass_block': ['grass_side', 'grass_top', 'sand'],
+};
+function material(id) {
+  const f = FACES[id];
+  if (f) {
+    const [l, t, b] = f.map((n) => new THREE.MeshLambertMaterial({ map: texAddon(n) }));
+    return [l, l, t, b, l, l];
+  }
+  const base = C[id] || [255, 0, 255];
+  const extra = {};
+  if (/lantern|campfire|magma/.test(id)) extra.emissive = new THREE.Color(noite ? 0xb06a18 : 0x7a4a10);
+  if (/grate|bars/.test(id)) { extra.transparent = true; extra.alphaTest = 0.5; }
+  return new THREE.MeshLambertMaterial({ map: tex(id, base, DES[id]), ...extra });
+}
+function formas(id, est) {
+  if (/lantern/.test(id)) return [[6 / 16, 7 / 16, 6 / 16, 0]];
+  if (/campfire/.test(id)) return [[1, 7 / 16, 1, 0]];
+  if (/fence|_wall/.test(id)) return [[0.35, 1, 0.35, 0]];
+  if (/iron_bars/.test(id)) return [[0.15, 1, 0.15, 0, -0.33, 0], [0.15, 1, 0.15, 0, 0, 0], [0.15, 1, 0.15, 0, 0.33, 0], [0.15, 1, 0.15, 0, 0, -0.33], [0.15, 1, 0.15, 0, 0, 0.33]];
+  if (/trapdoor/.test(id)) return [[1, 3 / 16, 1, est.upside_down_bit ? 13 / 16 : 0]];
+  if (/altar_arena/.test(id)) return [[0.9, 0.35, 0.9, 0], [0.5, 0.45, 0.5, 0.35], [0.95, 0.2, 0.95, 0.8]];
+  if (/stairs/.test(id)) {
+    const d = est.weirdo_direction;
+    const meio = [[0.5, 0.5, 1, 0.5, 0.25, 0], [0.5, 0.5, 1, 0.5, -0.25, 0], [1, 0.5, 0.5, 0.5, 0, 0.25], [1, 0.5, 0.5, 0.5, 0, -0.25]][d];
+    return [[1, 0.5, 1, 0], meio];
+  }
+  return [[1, 1, 1, 0]];
+}
+const caixa = new THREE.BoxGeometry(1, 1, 1);
+const mat4 = new THREE.Matrix4();
+function montar() {
+  const grupos = new Map();
+  const b = D.b;
+  const cena = P.get('cena');
+  for (let i = 0; i < b.length; i += 4) {
+    const tipo = D.tipos[b[i + 3]];
+    if (cena === 'onda' && /iron_bars/.test(tipo) && b[i] < D.centro[0] - 15) continue; // portão oeste aberto
+    if (cena === 'chefe' && /trapdoor/.test(tipo)) continue; // alçapão aberto
+    if (!grupos.has(tipo)) grupos.set(tipo, []);
+    grupos.get(tipo).push(i);
+  }
+  for (const [tipo, idx] of grupos) {
+    const [id, js] = tipo.split('|');
+    const est = js ? JSON.parse(js) : {};
+    const fs = formas(id, est);
+    const m = material(id);
+    for (const f of fs) {
+      const [w, h, d, oy, ox = 0, oz = 0] = f;
+      const mesh = new THREE.InstancedMesh(caixa, m, idx.length);
+      idx.forEach((i, n) => {
+        mat4.makeScale(w, h, d);
+        mat4.setPosition(b[i] + 0.5 + ox, b[i + 1] + oy + h / 2, b[i + 2] + 0.5 + oz);
+        mesh.setMatrixAt(n, mat4);
+      });
+      mesh.castShadow = true; mesh.receiveShadow = true;
+      scene.add(mesh);
+    }
+    if (id === 'minecraft:campfire') {
+      const fogo = new THREE.InstancedMesh(caixa, new THREE.MeshBasicMaterial({ color: 0xff9a2a }), idx.length);
+      idx.forEach((i, n) => { mat4.makeScale(0.45, 0.7, 0.45); mat4.setPosition(b[i] + 0.5, b[i + 1] + 0.75, b[i + 2] + 0.5); fogo.setMatrixAt(n, mat4); });
+      scene.add(fogo);
+      if (noite) idx.slice(0, 16).forEach((i) => { const l = new THREE.PointLight(0xffa040, 0.9, 14, 1.6); l.position.set(b[i] + 0.5, b[i + 1] + 1.5, b[i + 2] + 0.5); scene.add(l); });
+    }
+  }
+  // plateia: gente de toga (cores variadas), uns de braços para cima torcendo
+  const TOGA = [0xf2efe6, 0xe9e2cf, 0xb8352c, 0x2f5fa8, 0xd9a93a, 0x5f8f3a, 0x7a3f8f, 0xf2efe6];
+  const PELE = [0xe0b48c, 0xc68b5e, 0x9a6440, 0xf0cca8];
+  const [cx, cy, cz] = D.centro;
+  const nPlateia = Number(P.get('plateia') || 40);
+  D.plateia.slice(0, nPlateia).forEach(([x, y, z], i) => {
+    const g = new THREE.Group();
+    const toga = new THREE.MeshLambertMaterial({ color: TOGA[i % TOGA.length] });
+    const pele = new THREE.MeshLambertMaterial({ color: PELE[(i * 7) % PELE.length] });
+    const corpo = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.8, 0.3), toga); corpo.position.y = 0.4; g.add(corpo);
+    const cab = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.42, 0.42), pele); cab.position.y = 1.02; g.add(cab);
+    const cabelo = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.12, 0.44), new THREE.MeshLambertMaterial({ color: [0x2a1a10, 0x5a3a1a, 0x111111, 0x8a6a3a][i % 4] })); cabelo.position.y = 1.25; g.add(cabelo);
+    const torce = i % 3 !== 2;
+    for (const s of [-1, 1]) {
+      const braco = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.6, 0.16), pele);
+      if (torce) { braco.position.set(s * 0.34, 1.15, 0); braco.rotation.z = s * -0.35; } else { braco.position.set(s * 0.33, 0.5, 0.05); }
+      g.add(braco);
+    }
+    g.position.set(cx + x, y - 0.25, cz + z);
+    g.lookAt(cx, y, cz);
+    g.traverse((o) => { o.castShadow = true; });
+    scene.add(g);
+  });
+  // textos flutuantes (placar e altar)
+  function rotulo(linhas, x, y, z, escala = 1) {
+    const c = document.createElement('canvas'); c.width = 512; c.height = 64 * linhas.length + 16;
+    const g = c.getContext('2d');
+    g.fillStyle = 'rgba(0,0,0,0.55)'; g.fillRect(0, 0, c.width, c.height);
+    g.font = 'bold 40px DejaVu Sans, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    linhas.forEach(([t, cor], i) => { g.fillStyle = cor; g.fillText(t, 256, 40 + i * 64); });
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, depthTest: true }));
+    sp.scale.set(4 * escala, 4 * escala * c.height / c.width, 1);
+    sp.position.set(cx + x, cy + y, cz + z);
+    scene.add(sp);
+  }
+  if (P.get('rotulos') !== '0') {
+    rotulo([['Recordes da Arena', '#ffcc33'], ['1. Héracles — onda 17', '#ffffff'], ['2. Ana — onda 12', '#ffffff'], ['3. Leo — onda 9', '#ffffff']], D.placar.x + 0.5, 4.8, D.placar.z + 0.5, 1.1);
+    rotulo([['Altar da Arena', '#ffcc33'], ['10 lingotes de ouro', '#ffffff']], D.altar.x + 0.5, 3.4, D.altar.z + 0.5, 0.9);
+  }
+}
+// monstros de verdade (modelos do add-on) para as cenas
+function monstro(id, x, y, z, rotY = 0, escala = 1) {
+  const m = build(id);
+  m.root.traverse((o) => { if (o.material && o.material.map) { o.material.map.encoding = THREE.LinearEncoding; o.material.map.needsUpdate = true; } o.castShadow = true; o.receiveShadow = true; });
+  for (const grp of Object.values(m.bones)) { const r = grp.userData.base; grp.rotation.set(-r[0] * D2R, -r[1] * D2R, r[2] * D2R, 'ZYX'); }
+  const g = new THREE.Group(); g.add(m.root); g.scale.setScalar(escala / 16);
+  g.position.set(D.centro[0] + x, D.centro[1] + y, D.centro[2] + z); g.rotation.y = rotY;
+  scene.add(g); return m;
+}
+function fogo(x, z, alto = 3) { // jato de fogo da armadilha
+  const [cx, cy, cz] = D.centro;
+  for (let i = 0; i < 9; i++) {
+    const t = i / 9; const w = 0.9 - t * 0.5;
+    const m = new THREE.Mesh(new THREE.BoxGeometry(w, alto / 9 + 0.05, w), new THREE.MeshBasicMaterial({ color: new THREE.Color().setHSL(0.12 - t * 0.1, 1, 0.6 - t * 0.12), transparent: true, opacity: 0.85 - t * 0.5 }));
+    m.position.set(cx + x + 0.5 + Math.sin(i * 1.7) * 0.08, cy + 1 + t * alto + 0.1, cz + z + 0.5 + Math.cos(i * 2.3) * 0.08); m.rotation.y = i * 0.6; scene.add(m);
+  }
+  const l = new THREE.PointLight(0xff8a2a, 1.6, 9, 1.5); l.position.set(cx + x + 0.5, cy + 2, cz + z + 0.5); scene.add(l);
+}
+function fumaca(x, z, n = 8, cor = 0x9a9a9a, alto = 1.6) {
+  const [cx, cy, cz] = D.centro;
+  for (let i = 0; i < n; i++) {
+    const s = 0.25 + (i % 3) * 0.12;
+    const m = new THREE.Mesh(new THREE.BoxGeometry(s, s, s), new THREE.MeshLambertMaterial({ color: cor, transparent: true, opacity: 0.75 }));
+    m.position.set(cx + x + 0.5 + Math.sin(i * 2.1) * 0.6, cy + 1.1 + (i / n) * alto, cz + z + 0.5 + Math.cos(i * 1.3) * 0.6); m.rotation.set(i, i * 2, 0); scene.add(m);
+  }
+}
+function montarCena() {
+  const cena = P.get('cena');
+  if (cena === 'onda') {
+    const E = -Math.PI / 2; // virados para o leste (para quem está no portão principal)
+    monstro('hoplita', -15, 1, 0.5, E); monstro('hoplita', -9, 1, -1.8, E + 0.15); monstro('hoplita', -7.5, 1, 1.6, E - 0.1); monstro('hoplita', -4, 1, -0.3, E);
+    monstro('centauro', -10, 1, 4.2, E - 0.25); monstro('aracne', -5.5, 1, -4.2, E + 0.4); monstro('harpia', -1.5, 5.5, -2.2, E);
+    const a = D.armadilhas; fogo(a[3].x, a[3].z); fumaca(a[4].x, a[4].z, 10, 0x777777);
+  }
+  if (cena === 'vitoria') {
+    const [cx, cy, cz] = D.centro;
+    // baú do prêmio no meio da arena
+    const bau = new THREE.Group();
+    const mad = new THREE.MeshLambertMaterial({ map: tex('bau', [150, 104, 52], (x, y) => (y === 5 || y === 6) ? 0.6 : (x % 5 === 0 ? 0.85 : 1)) });
+    const corpo = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.85, 0.9), mad); corpo.position.y = 0.43; bau.add(corpo);
+    const trinco = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.25, 0.06), new THREE.MeshLambertMaterial({ color: 0xf2d24a })); trinco.position.set(0.46, 0.55, 0); trinco.rotation.y = Math.PI / 2; bau.add(trinco);
+    bau.position.set(cx + 3.5, cy + 1, cz + 0.5); bau.traverse((o) => { o.castShadow = true; }); scene.add(bau);
+    for (let i = 0; i < 26; i++) { // brilho em volta do baú
+      const m = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.12, 0.12), new THREE.MeshBasicMaterial({ color: 0xfff1a0 }));
+      m.position.set(cx + 3.5 + Math.sin(i * 2.4) * 0.9, cy + 1.2 + (i % 7) * 0.3, cz + 0.5 + Math.cos(i * 1.7) * 0.9); scene.add(m);
+    }
+    // flores que a plateia joga (no ar e na areia)
+    const COR = [0xff5a6e, 0xffd23a, 0xffffff, 0xb36bff, 0xff8a2a, 0xff9ad5];
+    for (let i = 0; i < 140; i++) {
+      const a = hash(i, 3, 7) * Math.PI * 2, r = 4 + hash(i, 5, 9) * 11;
+      const noChao = i % 3 === 0;
+      const m = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.05, 0.18), new THREE.MeshLambertMaterial({ color: COR[i % COR.length] }));
+      m.position.set(cx + Math.cos(a) * r * 1.2, cy + (noChao ? 1.03 : 1.5 + hash(i, 8, 2) * 7), cz + Math.sin(a) * r * 0.75);
+      m.rotation.set(hash(i, 1, 1) * 3, hash(i, 2, 2) * 3, 0); scene.add(m);
+    }
+  }
+  if (cena === 'chefe') {
+    monstro('minotauro', 0.5, 1, 0.5, -Math.PI / 2);
+    for (const [x, z] of [[-2, -2], [2, -2], [-2, 2], [2, 2], [0, 2.5], [0, -2.5], [2.5, 0], [-2.5, 0]]) fumaca(x - 0.5, z - 0.5, 5, 0xd8c79a, 0.9);
+    monstro('hoplita', -6, 1, -4, -Math.PI / 2 + 0.4); monstro('hoplita', -6.5, 1, 4.5, -Math.PI / 2 - 0.4);
+  }
+}
+// luz
+scene.add(new THREE.HemisphereLight(noite ? 0x4a5a9a : 0xcfe6ff, 0x8a7a60, noite ? 0.28 : 0.6));
+const sol = new THREE.DirectionalLight(noite ? 0x9ab0ff : 0xfff1d6, noite ? 0.35 : 1.25);
+const [cx, cy, cz] = D.centro;
+sol.position.set(cx + 70, cy + 110, cz + 60);
+sol.target.position.set(cx, cy, cz);
+sol.castShadow = true;
+sol.shadow.mapSize.set(4096, 4096);
+Object.assign(sol.shadow.camera, { left: -70, right: 70, top: 70, bottom: -70, near: 1, far: 400 });
+sol.shadow.bias = -0.0006;
+scene.add(sol, sol.target);
+const pt = (x, y, z) => new THREE.Vector3(cx + x, cy + y, cz + z);
+const VISTAS = {
+  fora: [pt(62, 38, 58), pt(0, 2, 0), 45],
+  alto: [pt(0, 78, 52), pt(0, 0, 2), 45],
+  dentro: [pt(13.5, 7.2, 5.5), pt(-14, 3, -2), 72],
+  portao: [pt(-6, 3.2, 5), pt(-17.5, 2.2, 0), 62],
+  camarote: [pt(4, 3.5, 3), pt(0, 6.5, -14), 70],
+  onda: [pt(9, 3.2, 1.5), pt(-12, 2.2, 0), 68],
+  vitoria: [pt(11, 3.6, 4.5), pt(-6, 3.2, -2), 70],
+  chefe: [pt(9.5, 2.4, 2.5), pt(-1, 3.4, 0), 66],
+  fachada: [pt(30, 6, 36), pt(14, 9, 20), 60],
+  sul: [pt(0, 12, 55), pt(0, 9, 0), 55],
+  altar: [pt(6, 3, 0), pt(15, 2.5, 0), 65],
+};
+const v = VISTAS[P.get('vista') || 'fora'];
+const cam = new THREE.PerspectiveCamera(v[2], W / H, 0.1, 1000);
+cam.position.copy(v[0]); cam.lookAt(v[1]);
+// carrega as texturas do add-on e desenha
+const nomes = Object.keys(window.TEX);
+function carregarMobs() {
+  const ids = Object.keys(window.DATA);
+  let f = ids.length;
+  for (const id of ids) { const im = new Image(); im.onload = () => { if (--f === 0) { montar(); montarCena(); renderer.render(scene, cam); window.ready = true; } }; im.src = window.DATA[id].tex; IMGS[id] = im; }
+}
+let falta = nomes.length;
+for (const n of nomes) {
+  const im = new Image();
+  im.onload = () => { if (--falta === 0) carregarMobs(); };
+  im.src = window.TEX[n];
+  imgs[n] = im;
+}
+</script></body></html>
