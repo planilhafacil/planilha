@@ -11,6 +11,7 @@ from models_ceu import ALL_CEU
 ALL = {**_BASE, **ALL_NETHER, **ALL_SUBMUNDO, **ALL_CRONOS, **ALL_MONTARIAS, **ALL_MAR, **ALL_CEU}
 from anims import anims_for, PRE_MONTARIA
 import fisica
+import anims_covis
 import anims_deuses
 
 EGG = {
@@ -56,6 +57,7 @@ def build(rp, only=None):
         extra, sempre = fisica.anims(mid, names)
         an['animations'].update(extra)
         movs, sempre_d = anims_deuses.anims(mid)
+        movs = dict(movs, **anims_covis.anims(mid))  # chefões dos covis (Realismo 4)
         an['animations'].update(movs)
         do_script = {k.split('.')[-1] for k in movs} - set(sempre_d)
         geos, dados = fisica.pedacos(mid, geo, len(pecas_geo))
@@ -116,6 +118,12 @@ def build(rp, only=None):
             rc['controller.render.olimpo.zeus'] = {
                 'geometry': 'Geometry.default', 'materials': [{'*': 'Material.default'}], 'textures': ['Texture.default'],
                 'part_visibility': [{'*': 'query.is_alive'}, {'raio': "query.is_alive && !query.property('olimpo:sem_raio')"}]}
+        if mid == 'ciclope':
+            # a pedra só aparece na mão esquerda enquanto ele vai arremessar (o script liga a propriedade)
+            desc['render_controllers'] = ['controller.render.olimpo.ciclope']
+            rc['controller.render.olimpo.ciclope'] = {
+                'geometry': 'Geometry.default', 'materials': [{'*': 'Material.default'}], 'textures': ['Texture.default'],
+                'part_visibility': [{'*': 'query.is_alive'}, {'pedra_mao': "query.is_alive && query.property('olimpo:pedra_na_mao')"}]}
         if mid == 'automato':
             desc['render_controllers'] = ['controller.render.olimpo.automato']
             rc['controller.render.olimpo.automato'] = {

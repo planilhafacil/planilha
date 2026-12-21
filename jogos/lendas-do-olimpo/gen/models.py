@@ -346,6 +346,9 @@ def ciclope():
     # (o olho do ciclope gravado na cabeça olha para fora); o braço abre um pouco para o martelo não bater na perna
     mt = segurar(m, ra, 10, [-13.5, 22.5, 0], 'martelo', incl=180, abre=8)
     A3.martelo(mt, [-13.5, 22.5, 0], 2.0, plano='z', baixo=3, cima=5)
+    # pedra que ele arranca do chão para arremessar: na palma da mão esquerda (só aparece na hora, pelo script)
+    pm = m.bone('pedra_mao', [13.5, 20, 0], 'left_arm')
+    pm.add([9.5, 12, -4], [8, 8, 8], '#7d7d78', 'stone')
     for name, x in (('right_leg', -10), ('left_leg', 1)):
         l = m.bone(name, [x + 4.5, 26, 0], 'body')
         l.add([x, 3, -5], [9, 23, 10], SK, 'pele')

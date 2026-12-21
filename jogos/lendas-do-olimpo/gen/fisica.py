@@ -64,7 +64,7 @@ CFG = {
                    pedacos=[['body'], ['head'], ['right_arm'], ['left_arm'], ['tail1'], ['tail2']]),
     'hidra': dict(k=0.25, t=0.4, bal={'pescoco%d' % i: -0.3 for i in range(1, 6)}, golpe=('mordida', ['cabeca%d' % i for i in range(1, 6)]),
                   pedacos=[['body'], ['tail1']] + [['pescoco%d' % i] for i in range(1, 6)]),
-    'ciclope': dict(k=0.5, t=0.5, bal={}, golpe=('dois_bracos',), pedacos=B6),
+    'ciclope': dict(k=0.5, t=0.5, bal={}, golpe=('dois_bracos',), pedacos=B6, fora=['pedra_mao']),
     # Nether
     'furia': dict(k=0.6, t=1.0, voa=True, bal={'cabelo': 0.9, 'manto': 0.6, 'chicote_ponta': 1.2}, golpe=('braco', 'right_arm'),
                   pedacos=[['head'], ['body'], ['manto'], ['right_arm'], ['left_arm'], ['right_wing'], ['left_wing']]),
@@ -199,6 +199,7 @@ def pedacos(mid, geo, base_idx):
         nomes = []
         for t in grupo:
             if t in por_nome: nomes += _desc(bones, t, tops - {t})
+        nomes = [n for n in nomes if n not in cfg.get('fora', ())]
         cubos = [c for n in nomes for c in por_nome[n].get('cubes', [])]
         if not cubos: continue
         lo = [min(c['origin'][i] for c in cubos) for i in range(3)]

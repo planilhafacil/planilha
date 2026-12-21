@@ -164,7 +164,7 @@ def entities():
     E['hidra'] = entity('hidra', loot_for('hidra', c), props=props)
     c = boss(nome='Ciclope', c=ranged(walker(base(240, 0.22, 2.0, 4.0, ['ciclope', 'olimpo_chefe', 'monster'], '150')), 'olimpo:pedra', (2.5, 4.0), 22))
     c['minecraft:behavior.nearest_attackable_target'] = {'priority': 2, 'must_see': False, 'reselect_targets': True, 'within_radius': 40, 'entity_types': [{'filters': {'test': 'is_family', 'subject': 'other', 'value': 'player'}, 'max_dist': 48}]}
-    E['ciclope'] = entity('ciclope', loot_for('ciclope', c))
+    E['ciclope'] = entity('ciclope', loot_for('ciclope', c), props={'olimpo:pedra_na_mao': {'type': 'bool', 'default': False, 'client_sync': True}})
     # pedaço de monstro que voa quando ele morre (física): não apanha, não ataca, some sozinho
     E['pedaco'] = {'format_version': FV_ENT, 'minecraft:entity': {
         'description': {'identifier': 'olimpo:pedaco', 'is_spawnable': False, 'is_summonable': True, 'is_experimental': False,

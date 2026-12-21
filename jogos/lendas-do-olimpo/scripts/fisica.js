@@ -5,6 +5,7 @@
 import { world, system, EntityDamageCause } from '@minecraft/server';
 import { PEDACOS } from './pedacos_dados.js';
 import { SONS } from './sons_dados.js';
+import { golpeChefe } from './movchefes.js'; // chefões dos covis: golpe próprio e não corta o combo/investida
 
 const safe = (f) => { try { return f(); } catch { return undefined; } };
 const valid = (e) => !!e && safe(() => e.isValid) === true;
@@ -33,7 +34,8 @@ export function golpe(e, comSom = true) {
   const t = system.currentTick;
   if ((ULT_GOLPE.get(e.id) ?? 0) > t) return;
   ULT_GOLPE.set(e.id, t + 8);
-  safe(() => e.playAnimation(`animation.olimpo.${id.slice(7)}.golpe`, { blendOutTime: 0.15 }));
+  // chefões dos covis: golpe no controlador deles (a Hidra varia a cabeça); no meio de um movimento maior fica só o som
+  if (golpeChefe(e) === null) safe(() => e.playAnimation(`animation.olimpo.${id.slice(7)}.golpe`, { blendOutTime: 0.15 }));
   if (comSom) somMob(e, 'ataque', 0.9);
 }
 

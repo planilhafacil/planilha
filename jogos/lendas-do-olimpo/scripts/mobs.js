@@ -5,6 +5,7 @@ import { aplicarPoderEspada, PODERES_ESPADA } from './equipamentos.js';
 import { golpe, somMob } from './fisica.js';
 import { titulo } from './tela.js';
 import { quebraDefesa, emGolpeForte } from './combate.js';
+import { acao, ultima, ocupado as movOcupado, QUADROS } from './movchefes.js'; // movimentos dos chefões dos covis (Parte 4)
 
 const PLAYER = 'minecraft:player';
 const sub = (a, b) => ({ x: a.x - b.x, y: a.y - b.y, z: a.z - b.z });
@@ -271,6 +272,60 @@ function tritao(m, s) {
   sound(dim, 'item.trident.throw', m.location, 1, 1);
 }
 
+// ------------------------------------------------------------------ Ciclope: arremesso de pedra pela mão
+const TAG_PEDRA = 'olimpo_pedra_mao';
+const GRAVIDADE_PEDRA = 0.04; // igual ao projétil olimpo:pedra (BP)
+const VEL_PEDRA = 1.3;        // blocos por tique na horizontal
+let lancandoPedra = 0;
+
+/** O Ciclope abaixa, arranca a pedra do chão, ergue por cima da cabeça e joga (a pedra aparece na mão dele). */
+function arremessarPedra(b) {
+  if (movOcupado(b)) return; // no meio de outro movimento (combo, pisão, tonto...): não joga desta vez
+  acao(b, 'arremesso');
+  system.runTimeout(() => { if (valid(b)) safe(() => b.setProperty('olimpo:pedra_na_mao', true)); }, QUADROS.pegaPedra);
+  system.runTimeout(() => {
+    if (!valid(b)) return;
+    safe(() => b.setProperty('olimpo:pedra_na_mao', false));
+    if (ultima(b) !== 'arremesso') return; // o arremesso foi cortado (levou o tranco): a pedra cai da mão
+    somMob(b, 'arremesso', 1.3);
+    safe(() => soltarPedra(b));
+  }, QUADROS.soltaPedra);
+}
+
+/** A pedra sai da mão erguida e faz um arco (com a queda compensada) até o alvo. */
+function soltarPedra(b) {
+  const dim = b.dimension;
+  let alvo = safe(() => b.target);
+  if (!valid(alvo)) {
+    let md = 24;
+    for (const p of safe(() => dim.getPlayers({ location: b.location, maxDistance: 24 })) ?? []) {
+      const d = len(sub(p.location, b.location));
+      if (d < md) { md = d; alvo = p; }
+    }
+  }
+  if (!valid(alvo)) return;
+  const frente = flat(sub(alvo.location, b.location));
+  const esquerda = { x: frente.z, y: 0, z: -frente.x };
+  const cabeca = safe(() => b.getHeadLocation()) ?? add(b.location, { x: 0, y: 3.4, z: 0 });
+  const saida = add(cabeca, { x: frente.x * 0.6 + esquerda.x * 0.7, y: 0.9, z: frente.z * 0.6 + esquerda.z * 0.7 });
+  const v = sub(meio(alvo), saida);
+  const h = Math.hypot(v.x, v.z);
+  const t = Math.max(1, h / VEL_PEDRA);
+  const vy = Math.max(-1.5, Math.min(1.5, (v.y + 0.5 * GRAVIDADE_PEDRA * t * t) / t));
+  const dir = flat(v);
+  lancandoPedra++;
+  let p;
+  try { p = safe(() => dim.spawnEntity('olimpo:pedra', saida)); } finally { lancandoPedra--; }
+  if (!p) return;
+  safe(() => p.addTag(TAG_PEDRA));
+  safe(() => {
+    const pc = /** @type {any} */ (p.getComponent('minecraft:projectile'));
+    pc.owner = b;
+    pc.shoot({ x: dir.x * VEL_PEDRA, y: vy, z: dir.z * VEL_PEDRA }, { uncertainty: 0 });
+  });
+  system.runTimeout(() => { if (valid(p)) p.remove(); }, 100);
+}
+
 // ------------------------------------------------------------------ Hoplita: escudo (e alguns com espada de poder)
 const AURA = { fogo: 'minecraft:basic_flame_particle', gelo: 'minecraft:snowflake_particle', raio: 'minecraft:electric_spark_particle', veneno: 'minecraft:villager_happy' };
 function espadaDoHoplita(m) { const v = safe(() => m.getDynamicProperty('olimpo:espada')); return typeof v === 'string' && AURA[v] ? v : undefined; }
@@ -280,9 +335,12 @@ world.afterEvents.entitySpawn.subscribe((ev) => {
   if (ev.cause === 'Loaded') return;
   const tid = safe(() => m.typeId);
   if (tid === 'olimpo:pedra') {
-    // o Ciclope arremessou uma pedra: grito de esforço + animação de golpe
+    if (lancandoPedra > 0 || safe(() => m.hasTag(TAG_PEDRA))) return; // a que saiu da mão do Ciclope
+    // o jogo atira a pedra do olho do Ciclope: ela some e o Ciclope faz o arremesso de verdade (pega, ergue e joga)
     const dono = safe(() => m.getComponent('minecraft:projectile')?.owner);
-    if (valid(dono)) { somMob(dono, 'arremesso', 1.3); golpe(dono); }
+    if (safe(() => dono.typeId) !== 'olimpo:ciclope' || !valid(dono)) return;
+    safe(() => m.remove());
+    arremessarPedra(dono);
     return;
   }
   if (tid === 'minecraft:small_fireball' || tid === 'minecraft:fireball') {

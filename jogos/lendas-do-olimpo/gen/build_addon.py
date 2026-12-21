@@ -241,6 +241,13 @@ def build():
     print('armas 3D na mão:', len(attach_armas.gerar(RP, write)))
     import anims_jogador  # movimentos do jogador (andar, correr, pulo, queda, golpes, esquiva, defesa), somados aos do Minecraft
     print('movimentos do jogador:', len(anims_jogador.gerar(RP, write)['animations']))
+    import anims_covis  # movimentos dos chefões dos covis: o script precisa saber quanto dura cada um
+    with open(os.path.join(ROOT, 'scripts', 'movchefes_dados.js'), 'w', encoding='utf-8') as f:
+        f.write('// Gerado por gen/build_addon.py (anims_covis.py): duração de cada movimento dos chefões dos covis em ticks (-1 = segura).\n')
+        f.write('export const DURACAO = ' + json.dumps(anims_covis.duracoes()) + ';\n')
+        f.write('export const REACAO = new Set(' + json.dumps(sorted(anims_covis.REACAO)) + ');\n')
+        f.write('export const QUADROS = ' + json.dumps({'pisao': round(anims_covis.PISAO * 20), 'pegaPedra': round(anims_covis.PEGA_PEDRA * 20),
+                                                       'soltaPedra': round(anims_covis.SOLTA_PEDRA * 20), 'cuspe': round(anims_covis.CUSPE * 20)}) + ';\n')
     arte_asas.icones(f'{RP}/textures')  # Asas de Pégaso: por cima da élitra
     arte_submundo.armaduras(f'{RP}/textures/models/armor')
     arte_submundo.blocos(f'{RP}/textures/blocks')

@@ -13,6 +13,7 @@ import { world, system, EntityDamageCause, EquipmentSlot, GameMode, InputButton 
 import { golpe, somMob } from './fisica.js';
 import { conjuntoDeus } from './armaduras_deuses.js';
 import { marcarGolpe, aoBalancar, aoMergulho, aoImpacto, aoEsquivar, aoDefender } from './movimentos.js'; // movimentos do jogador (Parte 3)
+import { acao } from './movchefes.js'; // movimentos dos chefões dos covis (Parte 4)
 
 const PLAYER = 'minecraft:player';
 const sub = (a, b) => ({ x: a.x - b.x, y: a.y - b.y, z: a.z - b.z });
@@ -181,6 +182,7 @@ function atordoar(m, ticks) {
   const s = M(m);
   s.tontoAte = agora() + ticks;
   s.forte = null; s.combo = null; s.investida = null;
+  acao(m, 'tonto_curto'); // chefões dos covis: leva o tranco e cambaleia
   eff(m, 'slowness', ticks, 10, false);
   eff(m, 'weakness', ticks, 5, false);
   som(m.dimension, 'tonto', add(m.location, { x: 0, y: 2, z: 0 }), 0.9);
@@ -495,6 +497,7 @@ function comecarCombo(b, p, s, info) {
   const t = agora();
   s.combo = { alvo: p, golpes: [t + TEMPOS.avisoChefe, t + TEMPOS.avisoChefe + 9, t + TEMPOS.avisoChefe + 18], i: 0 };
   s.comboProx = t + 220 + sorte(100);
+  acao(b, 'combo'); // o corpo inteiro: aviso e os 3 golpes no tempo certo (0,9 s, 1,4 s e 1,8 s)
   somMob(b, 'grito', 1.4);
   som(b.dimension, 'aviso', meio(b), 1);
   eff(b, 'slowness', TEMPOS.avisoChefe, 3, false);
@@ -527,6 +530,7 @@ function comecarInvestida(b, p, s) {
   const t = agora();
   s.investida = { alvo: p, preparo: t + 20, dir: null, passos: 12, acertou: false };
   s.invProx = t + 320 + sorte(120);
+  acao(b, 'investida', 30); // abaixa, raspa o pé e mira
   somMob(b, 'grito', 1.5);
   som(b.dimension, 'aviso', meio(b), 1);
   eff(b, 'slowness', 20, 3, false);
@@ -543,11 +547,14 @@ function passoInvestida(b, s, info) {
     if ((inv.preparo - t) % 4 === 0) avisoNaCabeca(b);
     return;
   }
-  if (!inv.dir) inv.dir = valid(inv.alvo) ? flat(sub(inv.alvo.location, b.location)) : flat(b.getViewDirection());
+  if (!inv.dir) {
+    inv.dir = valid(inv.alvo) ? flat(sub(inv.alvo.location, b.location)) : flat(b.getViewDirection());
+    acao(b, 'carga', inv.passos * 2 + 10); // a corrida
+  }
   const dir = inv.dir;
   const loc = b.location;
   const peito = { x: loc.x, y: loc.y + 1.4, z: loc.z };
-  if (safe(() => dim.getBlockFromRay(peito, dir, { maxDistance: 2.2, includePassableBlocks: false, includeLiquidBlocks: false }))) { s.investida = null; return; }
+  if (safe(() => dim.getBlockFromRay(peito, dir, { maxDistance: 2.2, includePassableBlocks: false, includeLiquidBlocks: false }))) { s.investida = null; acao(b, 'recupera'); return; }
   let ny = loc.y;
   if (safe(() => dim.getBlockFromRay({ x: loc.x, y: loc.y + 0.4, z: loc.z }, dir, { maxDistance: 1.8, includePassableBlocks: false, includeLiquidBlocks: false }))) ny += 1;
   const prox = { x: loc.x + dir.x * 1.4, y: ny, z: loc.z + dir.z * 1.4 };
@@ -564,7 +571,7 @@ function passoInvestida(b, s, info) {
     }
   }
   inv.passos--;
-  if (inv.passos <= 0) s.investida = null;
+  if (inv.passos <= 0) { s.investida = null; acao(b, 'recupera'); }
 }
 
 function passoMonstro(m, p) {

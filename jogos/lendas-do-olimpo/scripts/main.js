@@ -13,6 +13,7 @@ import { ganchos } from './submundo.js'; // Templo do Submundo, Cérbero (guardi
 import './montarias.js'; // Pégaso, Grifo, Hipocampo e as Asas de Pégaso
 import './mapa.js'; // mini mapa de quadradinhos no canto da tela
 import './covis_jogo.js'; // covis dos chefões espalhados pelo mundo (labirinto, jardim, pântano e forja)
+import { acao, reacao, manter, ultima, ocupado as movOcupado, quandoLivre, QUADROS } from './movchefes.js'; // movimentos dos chefões dos covis (Parte 4 do realismo)
 import { chefeEmAtaque, definirChefeOcupado } from './combate.js'; // combate novo: esquiva, combo, defesa perfeita, golpes fortes dos monstros
 import { titulo } from './tela.js'; // títulos (o mini mapa espera eles sumirem)
 import { turbinada, transformarArmadura, PODER_ARMADURA, RELIQUIA_TURBINADA, FORCA_LUGAR, forcaDoLugar, apoloSemSol } from './armaduras_deuses.js';
@@ -1317,6 +1318,7 @@ definirChefeOcupado((b) => {
   const s = BOSS.get(b.id);
   if (poseidonOcupado(b)) return true; // Poseidon e a Ceto (poseidon.js)
   if (zeusOcupado(b)) return true; // Zeus e a Águia (zeus.js)
+  if (movOcupado(b)) return true; // chefões dos covis no meio de um movimento (fúria, arremesso, golpe...)
   return !!s && (!!s.investida || !!s.sopro || !!s.pisarEm || !!s.pulsoEm || !!s.giroEm || !!s.pararEm || s.tontoAte > tick || s.sumindoAte > tick);
 });
 
@@ -1327,6 +1329,7 @@ function verificarFuria(b) {
   if (!h || h.currentValue > h.effectiveMax * 0.5) return;
   b.setDynamicProperty('olimpo:furia', true);
   falar(b, 'furia', { forcar: true });
+  quandoLivre(b, 'furia'); // chefões dos covis: o rugido da fúria (espera acabar o golpe que estiver dando)
 }
 
 // Minotauro: investida; se bater na parede fica tonto
@@ -1339,11 +1342,12 @@ function minotauro(b) {
     return;
   }
   if (s.investida) { passoInvestida(b, s); return; }
-  if (tick < s.prox) return;
+  if (tick < s.prox || movOcupado(b)) return;
   s.prox = tick + 120 + Math.floor(Math.random() * 60);
   const alvo = maisPerto(b, 24);
   if (!alvo || alvo.d < 4) return;
   s.investida = { alvo: alvo.p, preparo: 16, resta: 14, dir: null, acertou: false };
+  acao(b, 'investida', 30); // abaixa a cabeça, raspa o casco no chão e mira os chifres
   falar(b, 'investida', { espera: 300 });
   somMob(b, 'grito', 1.5);
   eff(b, 'slowness', 16, 10);
@@ -1358,7 +1362,10 @@ function passoInvestida(b, s) {
     inv.preparo -= 4;
     if (valid(inv.alvo)) safe(() => b.lookAt(inv.alvo.location));
     particle(dim, 'minecraft:villager_angry', add(b.location, { x: 0, y: 2.8, z: 0 }));
-    if (inv.preparo <= 0) inv.dir = valid(inv.alvo) ? flat(sub(inv.alvo.location, b.location)) : flat(b.getViewDirection());
+    if (inv.preparo <= 0) {
+      inv.dir = valid(inv.alvo) ? flat(sub(inv.alvo.location, b.location)) : flat(b.getViewDirection());
+      acao(b, 'carga', inv.resta * 2 + 12); // dispara: corrida de chifres baixos
+    }
     return;
   }
   const dir = inv.dir;
@@ -1386,7 +1393,7 @@ function passoInvestida(b, s) {
       }
     }
     inv.resta -= 1;
-    if (inv.resta <= 0) { s.investida = null; return; }
+    if (inv.resta <= 0) { s.investida = null; acao(b, 'recupera'); return; }
   }
 }
 
@@ -1395,6 +1402,7 @@ function atordoar(b, s) {
   s.investida = null;
   s.tontoAte = tick + 70;
   s.prox = tick + 160;
+  acao(b, 'tonto'); // leva o tranco da parede, cambaleia com a cabeça rodando e o machado arrastando
   const dim = b.dimension;
   somMob(b, 'tonto', 1.5);
   sound(dim, 'random.anvil_land', b.location, 0.8, 0.6);
@@ -1410,6 +1418,7 @@ function atordoar(b, s) {
 function medusa(b) {
   const dim = b.dimension;
   const cabeca = b.getHeadLocation();
+  let encarada = false;
   for (const p of nearbyPlayers(dim, b.location, 24)) {
     const s = S(p);
     if (s.pedraAte > tick || s.gazeLivre > tick) continue;
@@ -1418,6 +1427,7 @@ function medusa(b) {
     const v = sub(cabeca, olho);
     const olhando = dot(p.getViewDirection(), norm(v)) > 0.9 && aVista(dim, olho, cabeca);
     if (olhando) {
+      encarada = true;
       s.gaze += 4;
       eff(p, 'slowness', 20, Math.min(3, Math.floor(s.gaze / 15)));
       actionbar(p, `§cNão olhe para a Medusa! ${bar(s.gaze / 60)}`);
@@ -1426,6 +1436,9 @@ function medusa(b) {
       s.gaze = Math.max(0, s.gaze - 2);
     }
   }
+  // alguém olhando para ela: abre os braços e as cobras se erguem (para quando ninguém mais olha)
+  if (encarada) manter(b, 'olhar', 12);
+  else if (ultima(b) === 'olhar') acao(b, 'olhar_fim');
 }
 
 /** @param {import('@minecraft/server').Player} p @param {import('@minecraft/server').Entity} b */
@@ -1439,6 +1452,7 @@ function petrificar(p, b) {
   eff(p, 'slowness', 60, 9);
   eff(p, 'mining_fatigue', 60, 4);
   eff(p, 'weakness', 60, 9);
+  acao(b, 'petrificar'); // as cobras dão o bote
   golpe(b);
   hurt(p, 4, b, EntityDamageCause.magic);
   title(p, '§7§lPETRIFICADO!', '§fNão olhe nos olhos da Medusa', 40);
@@ -1458,6 +1472,7 @@ function hidraFerida(h, src) {
     if (cabecas > 3 && tick >= s.queima) {
       s.queima = tick + 60;
       safe(() => h.setProperty('olimpo:cabecas', cabecas - 1));
+      reacao(h, 'medo'); // recua as cabeças do fogo
       falar(h, 'fogo', { espera: 200 });
       for (const q of nearbyPlayers(dim, h.location, 32)) actionbar(q, '§6O fogo queimou uma cabeça da Hidra!');
       somMob(h, 'fogo', 1.3);
@@ -1471,6 +1486,7 @@ function hidraFerida(h, src) {
   if (cabecas < 5 && tick >= s.cresce && Math.random() < 0.7) {
     s.cresce = tick + 60;
     safe(() => h.setProperty('olimpo:cabecas', cabecas + 1));
+    reacao(h, cabecas + 1 === 4 ? 'nasce4' : 'nasce5'); // a cabeça nova brota do pescoço
     falar(h, 'cabeca', { espera: 240 });
     heal(h, 12);
     for (const q of nearbyPlayers(dim, h.location, 32)) actionbar(q, '§2A Hidra criou outra cabeça! Use FOGO para impedir.');
@@ -1481,11 +1497,20 @@ function hidraFerida(h, src) {
 /** @param {import('@minecraft/server').Entity} h */
 function hidra(h) {
   const s = BS(h);
-  if (tick < s.cuspe) return;
+  if (tick < s.cuspe || movOcupado(h)) return;
   const cabecas = Number(safe(() => h.getProperty('olimpo:cabecas')) ?? 3);
   s.cuspe = tick + 120 - 15 * (cabecas - 3);
   const alvo = maisPerto(h, 14);
   if (!alvo) return;
+  // empina a cabeça para trás e cospe: o veneno sai no quadro em que a boca vem para frente
+  acao(h, 'cuspe');
+  system.runTimeout(() => safe(() => cuspir(h, alvo.p)), QUADROS.cuspe);
+}
+
+/** @param {import('@minecraft/server').Entity} h @param {import('@minecraft/server').Player} p */
+function cuspir(h, p) {
+  if (!valid(h) || !valid(p)) return;
+  const alvo = { p };
   const dim = h.dimension;
   const de = add(h.location, { x: 0, y: 2.6, z: 0 });
   const para = alvo.p.getHeadLocation();
@@ -1519,13 +1544,14 @@ function ciclope(b) {
     }
     return;
   }
-  if (tick < s.pisao) return;
+  if (tick < s.pisao || movOcupado(b)) return;
   const alvo = maisPerto(b, 6);
   if (!alvo) return;
   s.pisao = tick + 160;
-  s.pisarEm = tick + 24;
+  s.pisarEm = tick + QUADROS.pisao; // o pé bate no chão nesse quadro do movimento
+  acao(b, 'pisao'); // ergue a perna bem alto, segura tremendo e desce
   falar(b, 'pisao', { espera: 300, forcar: true });
-  eff(b, 'slowness', 24, 10);
+  eff(b, 'slowness', QUADROS.pisao, 10);
   somMob(b, 'grito', 1.6);
   for (const q of nearbyPlayers(dim, b.location, 20)) actionbar(q, '§eO Ciclope vai pisar forte! PULE ou se afaste!');
 }

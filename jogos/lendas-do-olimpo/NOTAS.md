@@ -798,7 +798,7 @@ test_combate 84; test_fisica 22; test_submundo 63; test_cronos 43; test_armas 18
 test_nether 25; test_covis_jogo 163. Validador: 0 erros; avisos novos só do mesmo tipo dos que já existiam.
 Falta antes da 2.3.0: perguntar o que mudar no mini mapa (pedido do usuário: "Só monta depois de fazer tudo").
 
-## Realismo das armas e dos movimentos (pedido de 20/12) — EM ANDAMENTO (Partes 1, 2 e 3 prontas)
+## Realismo das armas e dos movimentos (pedido de 20/12) — PRONTO (Partes 1, 2, 3 e 4)
 Pedidos: "Cuidado com a física das armas e de como eles pegam elas", "Faz mais realista", "E os movimentos como estão??".
 O usuário escolheu fazer TUDO, nesta ordem: (1) deuses e armas, (2) armas 3D na mão do jogador, (3) movimentos do
 jogador (tarefa antiga das animações), (4) monstros dos covis. Mostrar prévia antes de cada parte.
@@ -932,10 +932,10 @@ jogador (tarefa antiga das animações), (4) monstros dos covis. Mostrar prévia
 - Falta: monstros dos covis (#42), mini mapa (#38), armas dos 5 deuses do sorteio (#26). Montar a 2.3.0 só no fim,
   perguntando antes.
 
-### Parte 4 — chefões dos covis (escolhas do usuário em 20/12; PAUSADO às 16h, voltar a partir das 19h)
+### Parte 4 — chefões dos covis (escolhas do usuário em 20/12; PRONTA e aprovada pelo vídeo em 20/12)
 - Escolhas: os 4 chefões + reações "Tonto e furioso" e "Hidra com fogo". Vídeo de prévia antes de colocar no jogo.
 - Hoje: cada um tem só o golpe simples de `gen/fisica.py` (`CFG[...]['golpe']`), tocado por `fisica.golpe()`.
-- Plano (ainda nada escrito): `gen/anims_covis.py` usando `Mov`/`mao()` de `anims_deuses.py` (BASE minotauro
+- Plano (o que foi feito está em "Feito" logo abaixo): `gen/anims_covis.py` usando `Mov`/`mao()` de `anims_deuses.py` (BASE minotauro
   right_arm (-40,0,0) machado (60,0,0); ciclope right_arm (-10,0,8) martelo (190,0,-8)); pernas são filhas do corpo
   (desfazer a inclinação do corpo nelas). Ligar no `build_rp_entities.py` junto com `anims_deuses.anims`.
   - Combo (2,4 s, toca no `comecarCombo`): golpes em 0,90 / 1,40 / 1,80 s (laço de 2 em 2 ticks: +18, +28, +36).
@@ -953,3 +953,30 @@ jogador (tarefa antiga das animações), (4) monstros dos covis. Mostrar prévia
     esquerdo, mostrado pela propriedade `olimpo:pedra_na_mao`, fora dos pedaços), furia, tonto_curto.
   - Script novo `scripts/movchefes.js` (controlador 'olimpo_acao', guarda o último movimento e até quando);
     fúria espera o chefão ficar livre; teste novo; prévia em vídeo com `viewer/movimentos/player.html`.
+- Feito:
+  - `gen/anims_covis.py`: os movimentos acima (Minotauro 8, Medusa 7, Hidra 10, Ciclope 9 + idle/andar), pernas
+    filhas do corpo com o quadril baixando só pelas pernas apoiadas (`apoio='esq'` no pisão). O `build_addon.py` gera
+    `scripts/movchefes_dados.js` (DURACAO em ticks, -1 = segura/laço; REACAO; QUADROS: pisão 24, pega a pedra 6,
+    solta 15, cuspe 6). `build_rp_entities.py` põe os movimentos por cima do golpe da física nesses 4 chefões e cria
+    o render controller do Ciclope (osso `pedra_mao` só com a propriedade `olimpo:pedra_na_mao`, do BP).
+  - `scripts/movchefes.js`: `acao()` (controlador 'olimpo_acao'; os que seguram usam stopExpression '0'), `reacao()`
+    ('olimpo_reacao'), `manter()` (Medusa encarando), `quandoLivre()` (fúria, com o grito grave do chefão),
+    `ocupado()`/`ultima()`, `golpeChefe()` (fisica.golpe: Hidra sorteia a cabeça; no meio de combo/investida/pisão/
+    petrificar/cuspe fica só o som). Vigia a cada 4 ticks: movimento que segura e ninguém renovou termina com
+    recupera/olhar_fim (o chefão nunca fica preso numa pose).
+  - Ligado em: `combate.js` (combo, investida/carga/recupera do Ciclope, tonto_curto da defesa perfeita), `main.js`
+    (investida e tonto do Minotauro, olhar/olhar_fim/petrificar da Medusa, cuspe 6 ticks depois do começo e
+    nasce4/nasce5/medo da Hidra, pisão do Ciclope, fúria; o chefão não começa poder novo nem combo no meio de um
+    movimento) e `mobs.js` (a pedra do jogo, que sai do olho, some; o Ciclope faz o arremesso e a pedra nova sai da
+    mão erguida em arco, com tag `olimpo_pedra_mao`; se o arremesso for cortado, não joga).
+  - Sons: os mesmos de antes (Etapa 2) no momento do golpe; a prévia em vídeo é muda.
+  - Testes: `teste/test_movchefes.mjs` 69/69 (movimentos existem no pacote com a duração certa, controladores,
+    combo sem golpe solto por cima, investida com e sem parede, pisão, pedra pela mão, Medusa, Hidra, fúria, vigia);
+    mock: `olimpo:pedra` também tem projétil. Todas as outras suítes iguais a antes; test_covis 236307/0; tsc limpo;
+    validador igual ao v430.
+  - Prévia: `previa/Previa-Chefoes-dos-Covis.mp4` (hoje x novo, 66 s), feita com `viewer/movimentos/covis/`
+    (`dados_covis.py <RP> <saida.js>` gera o data_covis.js; `covis.html` + `grava_covis.cjs <pasta> 20`;
+    `fotos.cjs`/`segs.cjs` para conferir). Precisa do three.min.js (`viewer/three.min.js`) e do data, que não vão no
+    repositório.
+- Falta: mini mapa (#38, perguntar o que mudar), armas dos 5 deuses do sorteio (#26, propor antes). Montar a 2.3.0 só
+  no fim, perguntando antes.

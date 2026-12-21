@@ -1,0 +1,4 @@
+// Gerado por gen/build_addon.py (anims_covis.py): duração de cada movimento dos chefões dos covis em ticks (-1 = segura).
+export const DURACAO = {"olimpo:minotauro": {"golpe": 12, "combo": 48, "investida": -1, "carga": -1, "recupera": 10, "tonto": 70, "tonto_curto": 30, "furia": 36}, "olimpo:medusa": {"golpe": 11, "combo": 48, "olhar": -1, "olhar_fim": 8, "petrificar": 18, "furia": 36, "tonto_curto": 30}, "olimpo:hidra": {"golpe": 11, "golpe2": 11, "golpe3": 11, "cuspe": 18, "combo": 48, "nasce4": 24, "nasce5": 24, "medo": 24, "furia": 40, "tonto_curto": 30}, "olimpo:ciclope": {"golpe": 14, "combo": 48, "pisao": 38, "investida": -1, "carga": -1, "recupera": 10, "arremesso": 24, "furia": 36, "tonto_curto": 30}};
+export const REACAO = new Set(["medo", "nasce4", "nasce5"]);
+export const QUADROS = {"pisao": 24, "pegaPedra": 6, "soltaPedra": 15, "cuspe": 6};

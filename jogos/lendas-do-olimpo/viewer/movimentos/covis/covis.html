@@ -1,0 +1,278 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<style>
+html,body{margin:0;overflow:hidden;background:#000;font-family:'DejaVu Sans',sans-serif}
+#cap{position:absolute;left:0;right:0;bottom:0;padding:14px 22px 18px;background:linear-gradient(rgba(0,0,0,0),rgba(0,0,0,.82) 35%);color:#fff}
+#cap b{display:block;font-size:30px;margin-bottom:4px}
+#cap span{font-size:19px;color:#e4e8f0;line-height:1.3}
+.lado{position:absolute;top:12px;font-size:24px;font-weight:700;text-shadow:0 2px 4px #000;padding:2px 12px;border-radius:6px}
+#hoje{left:14px;color:#ddd;background:rgba(0,0,0,.35)}
+#novo{left:654px;color:#9cff9c;background:rgba(0,0,0,.35)}
+#lenta{position:absolute;right:16px;top:14px;color:#ffe680;font-size:20px;font-weight:700;text-shadow:0 2px 4px #000}
+#meio{position:absolute;left:639px;top:0;bottom:0;width:2px;background:#000}
+#fim{position:absolute;inset:0;background:#0b0b10;color:#fff;display:none;align-items:center;justify-content:center;flex-direction:column;text-align:center}
+#fim b{font-size:40px;margin-bottom:16px}#fim span{font-size:22px;color:#cfd6e4;line-height:1.5}
+</style></head><body>
+<canvas id="c"></canvas><div id="meio"></div><div id="hoje" class="lado">HOJE</div><div id="novo" class="lado">NOVO</div>
+<div id="lenta"></div><div id="cap"><b></b><span></span></div>
+<div id="fim"><b>Chefões dos covis</b><span>Golpes de verdade com as armas, combo de 3 golpes,<br>poderes com preparo e reações (tonto, fúria, medo do fogo).<br>São as mesmas animações que vão para o jogo.</span></div>
+<script src="three.min.js"></script>
+<script src="data_covis.js"></script>
+<script>const D2R = Math.PI / 180;</script>
+<script src="comum.js"></script>
+<script>
+// Prévia dos chefões dos covis: à esquerda o movimento de hoje, à direita o novo (as animações do pacote).
+const P = new URLSearchParams(location.search);
+const W = 1280, H = 720, HW = W / 2;
+const cv = document.getElementById('c'); cv.width = W; cv.height = H;
+const R = new THREE.WebGLRenderer({ canvas: cv, antialias: true, preserveDrawingBuffer: true }); R.setSize(W, H, false);
+R.outputEncoding = THREE.sRGBEncoding; R.setScissorTest(true);
+const v3 = (x, y, z) => new THREE.Vector3(x, y, z);
+
+// pose: idle sempre + o último movimento tocado (como no jogo: o novo troca o anterior) + reações por cima
+function pose(M, vida, clips, reacoes, vis) {
+  const q = { anim_time: 0, life_time: vida, prop: () => 0, v: {} };
+  const rot = {}, pos = {}, esc = {};
+  const soma = (alvo, bn, v) => { alvo[bn] = (alvo[bn] || [0, 0, 0]).map((a, i) => a + v[i]); };
+  const A = M.anims, ns = 'animation.olimpo.' + M.id + '.';
+  const tocar = (a, t) => {
+    q.anim_time = t;
+    for (const [bn, ch] of Object.entries(a.bones || {})) {
+      for (const [k, alvo] of [['rotation', rot], ['position', pos]]) {
+        const c = ch[k]; if (!c) continue;
+        soma(alvo, bn, Array.isArray(c) ? c.map((e) => molang(e, q)) : chaves(c, t, q));
+      }
+      if (ch.scale) { const s = Array.isArray(ch.scale) ? ch.scale.map((e) => molang(e, q)) : chaves(ch.scale, t, q); esc[bn] = (esc[bn] || [1, 1, 1]).map((a, i) => a * s[i]); }
+    }
+  };
+  if (A[ns + 'idle']) tocar(A[ns + 'idle'], vida);
+  const um = (lista) => {
+    const ativos = lista.filter(([, t]) => t >= 0).sort((a, b) => a[1] - b[1]).slice(0, 1);
+    for (const [nome, t] of ativos) {
+      const a = A[ns + nome]; if (!a) { console.error('sem animação', M.id, nome); continue; }
+      const len = a.animation_length || 1;
+      if (a.loop === true) tocar(a, t % len);
+      else if (t <= len || a.loop === 'hold_on_last_frame') tocar(a, Math.min(t, len));
+    }
+  };
+  um(clips);
+  for (const r of reacoes) um([r]);
+  for (const [bn, g] of Object.entries(M.bones)) {
+    const b = g.userData.base, r = rot[bn] || [0, 0, 0];
+    g.rotation.set(-(b[0] + r[0]) * D2R, -(b[1] + r[1]) * D2R, (b[2] + r[2]) * D2R, 'ZYX');
+    const p = pos[bn] || [0, 0, 0], p0 = g.userData.pos0;
+    g.position.set(p0[0] - p[0], p0[1] + p[1], p0[2] + p[2]);
+    const s = esc[bn] || [1, 1, 1]; g.scale.set(s[0], s[1], s[2]);
+    g.visible = vis[bn] !== false;
+  }
+}
+
+// ---------------------------------------------------------------- cenários
+const LUGAR = {
+  minotauro: { ceu: 0x2b2a33, chao: ['#8d8576', '#7a7366'], luz: 0xffe8c8, parede: 0x6f685c },
+  medusa: { ceu: 0x7fb4d8, chao: ['#e2cf98', '#d4bf84'], luz: 0xfff1d0 },
+  hidra: { ceu: 0x3e5240, chao: ['#4f5e34', '#3f4c2a'], luz: 0xd8f0c8 },
+  ciclope: { ceu: 0x9fb8d0, chao: ['#8e9196', '#7c7f84'], luz: 0xffffff },
+};
+function texturaChao(c) {
+  const k = document.createElement('canvas'); k.width = k.height = 64; const x = k.getContext('2d');
+  x.fillStyle = c[0]; x.fillRect(0, 0, 64, 64);
+  let s = 7; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
+  for (let i = 0; i < 70; i++) { x.fillStyle = c[1]; x.fillRect(Math.floor(rnd() * 16) * 4, Math.floor(rnd() * 16) * 4, 4, 4); }
+  x.strokeStyle = 'rgba(0,0,0,0.12)'; x.strokeRect(0.5, 0.5, 63, 63);
+  const t = new THREE.CanvasTexture(k); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(125, 125); t.magFilter = THREE.NearestFilter; t.encoding = THREE.sRGBEncoding;
+  return t;
+}
+const MAT = (cor, op = 1) => new THREE.MeshBasicMaterial({ color: cor, transparent: op < 1, opacity: op, depthWrite: op >= 1 });
+// boneco do tamanho do jogador (1,8 bloco), para ver a escala e onde o golpe chega
+function boneco() {
+  const g = new THREE.Group(), m = new THREE.MeshLambertMaterial({ color: 0x5a7fb0 }), pele = new THREE.MeshLambertMaterial({ color: 0xc9a27e });
+  const cx = (w, h, d, x, y, z, mm) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mm); b.position.set(x, y, z); g.add(b); return b; };
+  cx(3.6, 12, 3.6, -2, 6, 0, new THREE.MeshLambertMaterial({ color: 0x3b3f6b })); cx(3.6, 12, 3.6, 2, 6, 0, new THREE.MeshLambertMaterial({ color: 0x3b3f6b }));
+  cx(8, 12, 4, 0, 18, 0, m); cx(3.6, 12, 3.6, -6, 18, 0, m); cx(3.6, 12, 3.6, 6, 18, 0, m); cx(8, 8, 8, 0, 28, 0, pele);
+  g.userData.mats = [m, pele];
+  return g;
+}
+function lado(id) {
+  const L = LUGAR[id], sc = new THREE.Scene();
+  sc.background = new THREE.Color(L.ceu); sc.fog = new THREE.Fog(L.ceu, 380, 1100);
+  sc.add(new THREE.HemisphereLight(0xffffff, 0x404858, 0.85));
+  const dl = new THREE.DirectionalLight(L.luz, 0.75); dl.position.set(-40, 80, -60); sc.add(dl);
+  const chao = new THREE.Mesh(new THREE.PlaneGeometry(2400, 2400), new THREE.MeshLambertMaterial({ map: texturaChao(L.chao) }));
+  chao.rotation.x = -Math.PI / 2; sc.add(chao);
+  const sombra = new THREE.Mesh(new THREE.CircleGeometry(16, 24), MAT(0x000000, 0.3)); sombra.rotation.x = -Math.PI / 2; sombra.position.y = 0.2; sc.add(sombra);
+  const M = build(id), corpo = new THREE.Group(); corpo.add(M.root); sc.add(corpo);
+  const alvo = boneco(); alvo.rotation.y = Math.PI; sc.add(alvo);
+  const P = build('pedra'), pedra = new THREE.Group(); P.root.position.y = -4; pedra.add(P.root); pedra.visible = false; sc.add(pedra);
+  const parede = new THREE.Mesh(new THREE.BoxGeometry(90, 64, 16), new THREE.MeshLambertMaterial({ color: L.parede || 0x777777 })); parede.visible = false; sc.add(parede);
+  return { sc, M, corpo, sombra, alvo, pedra, parede, efeitos: new Map() };
+}
+const CENAS = {};
+function cenas(id) { return CENAS[id] || (CENAS[id] = { hoje: lado(id), novo: lado(id) }); }
+
+// ---------------------------------------------------------------- roteiro
+// novo/hoje: [[movimento, início]]; reacao: só no novo; acertos: momentos em que o golpe chega no boneco
+const G = [0.9, 1.4, 1.8];
+const combo = (t0) => ({ novo: [['combo', t0]], hoje: G.map((g) => ['golpe_antigo', t0 + g]), acertos: G.map((g) => t0 + g) });
+const S = [];
+const seg = (o) => { S.push(o); return o; };
+const NOME = { minotauro: 'MINOTAURO', medusa: 'MEDUSA', hidra: 'HIDRA DE LERNA', ciclope: 'CICLOPE' };
+const CAM = {
+  frente: (id) => [v3(-150, 58, -100), v3(0, 30, -28)],
+  tresq: (id) => [v3(-130, 50, -40), v3(0, 30, -28)],
+  segue: (id, z) => [v3(-250, 62, z - 20), v3(0, 30, z - 20)],
+  parede: (id) => [v3(-150, 64, -20), v3(0, 32, -118)],
+  perto: (id) => [v3(-60, 52, -88), v3(0, 36, -10)],
+  lado: (id) => [v3(-480, 70, -150), v3(0, 30, -150)],
+  ladoPerto: (id) => [v3(-200, 52, -50), v3(0, 30, -50)],
+  longe: (id) => [v3(-150, 62, -75), v3(0, 36, -32)],
+  hidra: (id) => [v3(-165, 68, -150), v3(0, 26, -45)],
+};
+const LEVE = { dist: 60 };
+
+// MINOTAURO
+seg({ id: 'minotauro', dur: 3.0, cam: 'frente', tit: 'Combo de 3 golpes', sub: 'Ergue o machado duplo no ombro (é o aviso), corta na diagonal, volta cortando e esmaga de cima com as duas mãos.', ...combo(0.3), fx: [[2.1, 0.6, 'poeira', v3(0, 0, -40)]] });
+seg({ id: 'minotauro', dur: 3.0, cam: 'tresq', lenta: 0.4, t0: 1.05, tit: 'Combo (câmera lenta)', sub: 'O peso vai junto: o tronco gira, ele dá um passo e as pernas abrem para o golpe forte.', ...combo(0.3), fx: [[2.1, 0.6, 'poeira', v3(0, 0, -40)]] });
+seg({ id: 'minotauro', dur: 1.8, cam: 'tresq', tit: 'Golpe comum', sub: 'Corte rápido de cima, girando o tronco (antes só o braço subia e descia).',
+  novo: [['golpe', 0.3], ['golpe', 1.1]], hoje: [['golpe_antigo', 0.3], ['golpe_antigo', 1.1]], acertos: [0.42, 1.22] });
+seg({ id: 'minotauro', dur: 3.4, cam: 'segue', tit: 'Investida', sub: 'Abaixa os chifres, raspa o casco no chão duas vezes e dispara correndo com a cabeça baixa.',
+  novo: [['investida', 0.3], ['carga', 1.1], ['recupera', 2.5]], hoje: [], anda: (t) => -Math.max(0, Math.min(t, 2.5) - 1.1) * 208, alvoZ: -330 });
+seg({ id: 'minotauro', dur: 4.3, cam: 'parede', tit: 'Bateu na parede: tonto', sub: 'Leva o tranco, cambaleia com a cabeça rodando e o machado arrastando no chão. É a hora de atacar!',
+  novo: [['carga', 0], ['tonto', 0.6]], hoje: [], anda: (t) => -Math.min(t, 0.6) * 208, parede: -142, sem_alvo: true, fx: [[0.6, 0.6, 'poeira', v3(0, 30, -125)], [0.6, 3.5, 'tonto', 0]] });
+seg({ id: 'minotauro', dur: 2.4, cam: 'frente', tit: 'Fúria (metade da vida)', sub: 'Abre os braços, urra para o céu e bate o pé encarando você.', novo: [['furia', 0.3]], hoje: [] });
+// MEDUSA
+seg({ id: 'medusa', dur: 3.0, cam: 'frente', tit: 'Combo de 3 golpes', sub: 'Ergue as garras com as cobras chiando (aviso), garra direita, garra esquerda e um giro com chicotada do rabo.', ...combo(0.3) });
+seg({ id: 'medusa', dur: 3.0, cam: 'tresq', lenta: 0.4, t0: 1.45, tit: 'Chicotada do rabo (câmera lenta)', sub: 'O corpo dá uma volta inteira e o rabo, atrasado como um chicote, passa varrendo na frente.', ...combo(0.3) });
+seg({ id: 'medusa', dur: 4.0, cam: 'frente', tit: 'Olhar de pedra', sub: 'Enquanto você olha para ela, abre os braços e as cobras se erguem chiando. Quando você vira pedra, elas dão o bote.',
+  novo: [['olhar', 0.3], ['petrificar', 3.0]], hoje: [['golpe_antigo', 3.0]], pedra: 3.0 });
+seg({ id: 'medusa', dur: 2.4, cam: 'frente', tit: 'Fúria', sub: 'Sobe o corpo, garras para o alto, cobras abertas e o rabo batendo; depois avança chiando.', novo: [['furia', 0.3]], hoje: [] });
+seg({ id: 'medusa', dur: 2.0, cam: 'frente', tit: 'Defesa perfeita: tonta', sub: 'Leva o tranco, balança e as cobras ficam moles.', novo: [['tonto_curto', 0.3]], hoje: [], fx: [[0.3, 1.5, 'tonto', 0]] });
+// HIDRA
+seg({ id: 'hidra', dur: 2.6, cam: 'hidra', cab: 5, tit: 'Mordidas', sub: 'Cada vez uma cabeça dá o bote, e as outras se encolhem (antes todas mordiam juntas).',
+  novo: [['golpe', 0.3], ['golpe2', 1.0], ['golpe3', 1.7]], hoje: [['golpe_antigo', 0.3], ['golpe_antigo', 1.0], ['golpe_antigo', 1.7]], acertos: [0.48, 1.18, 1.88] });
+seg({ id: 'hidra', dur: 2.0, cam: 'hidra', cab: 3, tit: 'Cuspe de veneno', sub: 'A cabeça do meio recua, estica o pescoço e cospe.', novo: [['cuspe', 0.3]], hoje: [['golpe_antigo', 0.6]], fx: [[0.6, 0.5, 'cuspe', 0]] });
+seg({ id: 'hidra', dur: 3.0, cam: 'hidra', cab: 5, tit: 'Combo de 3 golpes', sub: 'Empina com as cabeças para trás (aviso), botes das cabeças de um lado, do outro, e todas juntas avançando.', ...combo(0.3) });
+seg({ id: 'hidra', dur: 2.8, cam: 'hidra', cab: (t) => (t < 0.5 ? 3 : t < 1.6 ? 4 : 5), tit: 'Cabeça nova', sub: 'A cabeça nova nasce pequena, cresce, passa um pouco do tamanho e balança (antes aparecia do nada).',
+  novo: [], reacao: [['nasce4', 0.5], ['nasce5', 1.6]], hoje: [] });
+seg({ id: 'hidra', dur: 2.2, cam: 'hidra', cab: 4, tit: 'Medo do fogo', sub: 'Quando pega fogo, todas as cabeças fogem para trás tremendo e o corpo recua.', novo: [], reacao: [['medo', 0.3]], hoje: [], fx: [[0.3, 1.4, 'fogo', 0]] });
+seg({ id: 'hidra', dur: 2.6, cam: 'hidra', cab: 5, tit: 'Fúria', sub: 'Empina alto com todas as cabeças urrando para o céu e bate as patas no chão.', novo: [['furia', 0.3]], hoje: [], fx: [[1.45, 0.6, 'poeira', v3(0, 0, -20)]] });
+// CICLOPE
+seg({ id: 'ciclope', dur: 3.0, cam: 'frente', tit: 'Combo com o martelo', sub: 'Martelo no ombro (aviso), varrida de lado, volta, e esmaga de cima com as duas mãos.', ...combo(0.3), fx: [[2.1, 0.6, 'poeira', v3(0, 0, -45)]] });
+seg({ id: 'ciclope', dur: 2.8, cam: 'frente', tit: 'Pisão', sub: 'Levanta a perna bem alto, segura tremendo (hora de pular ou fugir) e bate no chão: a onda joga longe.',
+  novo: [['pisao', 0.3]], hoje: [['golpe_antigo', 1.5]], fx: [[1.5, 0.5, 'onda', 0], [1.5, 0.6, 'poeira', v3(-10, 0, -10)], [1.5, 0.3, 'tremor', 0]] });
+seg({ id: 'ciclope', dur: 2.8, cam: 'longe', tit: 'Arremesso de pedra', sub: 'Abaixa, arranca a pedra do chão, ergue por cima da cabeça e joga. A pedra só sai quando a mão solta.',
+  novo: [['arremesso', 0.3]], hoje: [['golpe_antigo', 1.05]], pedraMao: [0.6, 1.05], joga: 1.05, alvoZ: -200, fx: [[0.55, 0.4, 'poeira', v3(-10, 0, -18)]] });
+seg({ id: 'ciclope', dur: 3.2, cam: 'segue', tit: 'Investida', sub: 'Abaixa o ombro, bate o pé e parte correndo pesado com o martelo para trás.',
+  novo: [['investida', 0.3], ['carga', 1.3], ['recupera', 2.5]], hoje: [], anda: (t) => -Math.max(0, Math.min(t, 2.5) - 1.3) * 224, alvoZ: -330 });
+seg({ id: 'ciclope', dur: 2.4, cam: 'frente', tit: 'Fúria', sub: 'Bate no peito com o punho três vezes, ergue o martelo e urra.', novo: [['furia', 0.3]], hoje: [] });
+seg({ id: 'ciclope', dur: 2.0, cam: 'frente', tit: 'Defesa perfeita: tonto', sub: 'Cambaleia com o martelo pesando para baixo.', novo: [['tonto_curto', 0.3]], hoje: [], fx: [[0.3, 1.5, 'tonto', 0]] });
+seg({ fim: true, dur: 3.0 });
+
+// ---------------------------------------------------------------- efeitos
+let semente = 1, shake = 0;
+function rnd() { semente = (semente * 16807) % 2147483647; return semente / 2147483647; }
+function nuvem(n, cor, tam, seed) {
+  semente = seed; const g = new THREE.Group(); const mat = MAT(cor, 0.9);
+  for (let i = 0; i < n; i++) { const c = new THREE.Mesh(new THREE.BoxGeometry(tam, tam, tam), mat.clone()); c.userData.v = [(rnd() - 0.5) * 2, rnd(), (rnd() - 0.5) * 2]; c.userData.r = rnd(); g.add(c); }
+  return g;
+}
+function criarFx(L, id, nome, arg) {
+  const g = new THREE.Group();
+  if (nome === 'poeira') { const n = nuvem(16, id === 'hidra' ? 0x5a5a3a : 0xc9bea0, 2.6, 3); n.position.copy(arg); g.add(n); }
+  if (nome === 'onda') { const a = new THREE.Mesh(new THREE.RingGeometry(0.85, 1, 48), MAT(0xd8cfb8, 0.8)); a.material.side = THREE.DoubleSide; a.rotation.x = -Math.PI / 2; a.position.y = 0.6; g.add(a); shake = Math.max(shake, 0.9); }
+  if (nome === 'tremor') shake = Math.max(shake, 0.9);
+  if (nome === 'tonto') { const n = nuvem(5, 0xfff07a, 2.2, 11); g.add(n); }
+  if (nome === 'fogo') { const n = nuvem(40, 0xff7a20, 2.4, 5); g.add(n); }
+  if (nome === 'cuspe') { const n = nuvem(26, 0x7dff5a, 2.0, 7); g.add(n); }
+  L.sc.add(g); return g;
+}
+function atualizarFx(L, id, nome, g, u, t) {
+  const n = g.children[0];
+  if (nome === 'poeira') n.children.forEach((k) => { const [vx, vy, vz] = k.userData.v; k.position.set(vx * 40 * u, Math.max(0, vy * 40 * u - 60 * u * u), vz * 40 * u); k.material.opacity = 1 - u; });
+  if (nome === 'onda') { n.scale.setScalar(6 + u * 120); n.material.opacity = 0.85 * (1 - u); }
+  if (nome === 'tonto') { const topo = new THREE.Vector3(); L.M.bones.head.getWorldPosition(topo); n.children.forEach((k, i) => { const a = t * 5 + i / 5 * Math.PI * 2; k.position.set(topo.x + Math.cos(a) * 9, topo.y + 14, topo.z + Math.sin(a) * 9); }); }
+  if (nome === 'fogo') n.children.forEach((k) => { const s = (u * 3 + k.userData.r) % 1; k.position.set(k.userData.v[0] * 18, 10 + s * 26, k.userData.v[2] * 22); k.material.opacity = 1 - s; });
+  if (nome === 'cuspe') {
+    const de = new THREE.Vector3(); L.M.bones.cabeca1.getWorldPosition(de); de.z -= 6;
+    const para = L.alvo.position.clone().setY(26);
+    n.children.forEach((k, i) => { const f = Math.min(1, u * 2.2) * (i / n.children.length); k.position.copy(de).lerp(para, f); k.position.y += Math.sin(f * Math.PI) * 6; k.material.opacity = 1 - u * 0.6; });
+  }
+}
+
+// ---------------------------------------------------------------- quadro
+const TOTAL = S.reduce((a, s) => a + s.dur, 0);
+function maoEsq(L) { const p = new THREE.Vector3(); L.M.bones.pedra_mao.children[0].getWorldPosition(p); return p; }
+function desenha(s, L, qual, t, T, k, x0) {
+  const id = s.id;
+  const clips = (s[qual] || []).map(([n, t0]) => [n, t - t0]);
+  const reac = qual === 'novo' ? (s.reacao || []).map(([n, t0]) => [n, t - t0]) : [];
+  const ncab = typeof s.cab === 'function' ? s.cab(t) : (s.cab || 3);
+  const vis = {};
+  if (id === 'hidra') { vis.pescoco4 = vis.cabeca4 = ncab >= 4; vis.pescoco5 = vis.cabeca5 = ncab >= 5; }
+  if (id === 'ciclope') vis.pedra_mao = qual === 'novo' && !!s.pedraMao && t >= s.pedraMao[0] && t < s.pedraMao[1];
+  pose(L.M, T, clips, reac, vis);
+  const z = s.anda ? s.anda(t) : 0;
+  L.corpo.position.set(0, 0, z); L.sombra.position.z = z;
+  // boneco: na frente do chefão; leva um tranco a cada golpe que chega
+  const dist = { minotauro: 62, medusa: 58, hidra: 78, ciclope: 70 }[id];
+  let recuo = 0, vermelho = 0;
+  for (const a of (s.acertos || [])) if (t >= a && t < a + 0.35) { const u = (t - a) / 0.35; recuo = Math.max(recuo, Math.sin(u * Math.PI) * 6); vermelho = Math.max(vermelho, 1 - u); }
+  L.alvo.visible = !s.sem_alvo;
+  L.alvo.position.set(0, 0, (s.alvoZ ?? -dist) - recuo);
+  const pedraAlvo = s.pedra !== undefined && t >= s.pedra;
+  L.alvo.userData.mats[0].color.setHex(pedraAlvo ? 0x8a8a8a : vermelho > 0 ? 0xc84040 : 0x5a7fb0);
+  L.alvo.userData.mats[1].color.setHex(pedraAlvo ? 0x9a9a9a : 0xc9a27e);
+  L.parede.visible = s.parede !== undefined; if (s.parede !== undefined) L.parede.position.set(0, 32, s.parede - 8);
+  L.corpo.updateMatrixWorld(true);
+  // pedra arremessada: no novo sai da mão no quadro em que ela abre; hoje saía da cabeça
+  L.pedra.visible = false;
+  if (s.joga !== undefined && t >= s.joga) {
+    let de;
+    if (qual === 'novo') { pose(L.M, T, [['arremesso', s.joga - 0.3]], [], { pedra_mao: true }); L.corpo.updateMatrixWorld(true); de = maoEsq(L); pose(L.M, T, clips, reac, vis); L.corpo.updateMatrixWorld(true); }
+    else de = v3(0, 62, -6);
+    const para = v3(0, 22, s.alvoZ), vel = 28 * 16, d = de.distanceTo(para), Tv = d / vel, g = 0.04 * 16 * 400;
+    const u = t - s.joga;
+    if (u < Tv) {
+      L.pedra.visible = true;
+      const vy = (para.y - de.y + 0.5 * g * Tv * Tv) / Tv;
+      L.pedra.position.set(de.x + (para.x - de.x) * u / Tv, de.y + vy * u - 0.5 * g * u * u, de.z + (para.z - de.z) * u / Tv);
+      L.pedra.rotation.set(u * 12, u * 5, 0);
+    } else if (u < Tv + 0.05) shake = Math.max(shake, 0.4);
+  }
+  // efeitos (só no lado novo os de movimento; a onda e o tremor nos dois)
+  const vivos = new Set();
+  (s.fx || []).forEach(([t0, dur, nome, arg], i) => {
+    if (qual === 'hoje' && (nome === 'poeira' && s.tit.startsWith('Combo') || nome === 'tonto' && id !== 'minotauro')) return;
+    const key = k + ':' + i;
+    if (t >= t0 && t < t0 + dur) {
+      vivos.add(key);
+      if (!L.efeitos.has(key)) L.efeitos.set(key, criarFx(L, id, nome, arg));
+      atualizarFx(L, id, nome, L.efeitos.get(key), (t - t0) / dur, t);
+    }
+  });
+  for (const [key, g] of L.efeitos) if (!vivos.has(key)) { L.sc.remove(g); L.efeitos.delete(key); }
+  const [cp, alvo] = CAM[s.cam](id, z);
+  const cam = new THREE.PerspectiveCamera(40, HW / H, 0.5, 4000);
+  const tr = shake * 2.2; cam.position.copy(cp).add(v3((Math.random() - 0.5) * tr, (Math.random() - 0.5) * tr, 0)); cam.lookAt(alvo);
+  R.setViewport(x0, 0, HW, H); R.setScissor(x0, 0, HW, H);
+  R.render(L.sc, cam);
+}
+function quadro(T) {
+  let k = 0, ini = 0; while (k < S.length - 1 && T >= ini + S[k].dur) { ini += S[k].dur; k++; }
+  const s = S[k];
+  const fim = !!s.fim;
+  document.getElementById('fim').style.display = fim ? 'flex' : 'none';
+  if (fim) return;
+  const real = T - ini, t = s.lenta ? s.t0 + real * s.lenta : real;
+  const C = cenas(s.id);
+  const sh = shake;
+  desenha(s, C.hoje, 'hoje', t, T, k, 0);
+  shake = sh;
+  desenha(s, C.novo, 'novo', t, T, k, HW);
+  shake *= 0.82; if (shake < 0.02) shake = 0;
+  document.getElementById('lenta').textContent = s.lenta ? 'CÂMERA LENTA' : '';
+  document.querySelector('#cap b').textContent = NOME[s.id] + ' — ' + s.tit; document.querySelector('#cap span').textContent = s.sub;
+}
+window.TOTAL = TOTAL; window.quadro = quadro;
+Promise.all(Object.keys(DATA).map((id) => new Promise((r) => { const im = new Image(); im.onload = () => { IMGS[id] = im; r(); }; im.src = DATA[id].tex; }))).then(() => { window.ready = true; if (P.get('t')) quadro(+P.get('t')); });
+</script></body></html>
