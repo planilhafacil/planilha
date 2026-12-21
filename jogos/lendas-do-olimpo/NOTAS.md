@@ -1370,3 +1370,18 @@ pra baixo?"; "Zeus no End?". Escolhas: "Mapa desenhado", "O mapa" (o travamento)
   os rios do Submundo; paga com óbolo).
 - Voo: asas de Dédalo e Ícaro (penas e cera; derretem perto do calor), sandálias aladas de Hermes, cavalos alados.
   (Já existem: Asas de Pégaso, montaria de Águia, voo de Hermes/Zeus/Apolo pela armadura e graça.)
+
+## Vilas gregas + Barco grego — PRÉVIA em imagens feita em 21/12 (nada no jogo ainda; falta a aprovação do usuário)
+- Imagens: `previa/Previa-Vila-{1-Plebeus,2-Esparta,3-Litoral,4-Atenas,5-Povo,6-Trocas-e-Segredos}.jpg` e
+  `previa/Previa-Barco-{1-Os-Barcos,2-Como-Funciona}.jpg`.
+- Plantas (blocos de verdade, prontas para virar script do jogo): `viewer/vilas/plantas.js` + `plantas_pecas.js`. y=0 é o chão.
+  Plebeus 4703 blocos (±27), Esparta 9972 (±36), Litoral 43408 (com mar; cais e estaleiro), Atenas 29016 (x -44..56, z -49..52).
+  Blocos novos propostos: telha grega, toldo de barraca, estátuas, vaso, cestos.
+- Modelos: `gen/models_povo.py` (8 aldeões com roupa grega, plebeus, espartanos, ateniense, piratas) e `gen/models_barcos.py`
+  (Trirreme, Argo com Atena na proa, navio pirata, barquinho, Caríbdis).
+- Refazer as fotos: em `viewer/vilas` com `three.min.js` (r149) e `comum_modelos.js` ao lado: `python3 tex_vilas.py`,
+  `node exporta.mjs` (precisa de package.json `{"type":"module"}` só nesse passo), `python3 gente_dados.py`, `python3 icones.py`,
+  `bash finais.sh 1..6`, `python3 paginas.py`, `node paginas.cjs`. Os caminhos apontam para a pasta de rascunho.
+- Sugestões minhas mostradas na prévia (podem mudar): trocas em dracmas (tabela na imagem 6), Trirreme 64 madeiras + 12 ouros,
+  Argo 96 madeiras + 24 ouros, esporão 2/5/10 corações conforme a velocidade, Caríbdis como monstro do mar (redemoinho que puxa).
+- Avisado na prévia: a água do Minecraft continua plana; quem sobe, desce e balança é o barco.

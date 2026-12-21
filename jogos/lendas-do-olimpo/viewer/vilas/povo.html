@@ -1,0 +1,12 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>html,body{margin:0;height:100%;overflow:hidden}</style></head><body><script src="three.min.js"></script><script src="tex_vilas.js"></script><script src="gente_dados.js"></script><script>const D2R=Math.PI/180;</script><script src="comum_modelos.js"></script><script src="mundo.js"></script><script src="povo.js"></script><script>
+carregar(() => {
+  const L = P.get('l').split('|').map((f) => f.split(',')), esp = +(P.get('esp') || 1.6), b = [], chao = P.get('chao') || 'praca';
+  const M = new Map(); const R = 24; for (let x = -R; x <= R; x++) for (let z = -R; z <= 14; z++) { const h = hash(x, z, 11); M.set(x + ',0,' + z, { id: chao === 'grama' ? 'grass_block' : chao === 'areia' ? 'sand' : chao === 'madeira' ? 'spruce_planks' : h < .5 ? 'smooth_stone' : h < .85 ? 'stone_bricks' : 'polished_diorite' }); }
+  for (let x = -R; x <= R; x++) for (let y = 1; y <= 7; y++) M.set(x + ',' + y + ',-7', { id: P.get('fundo') || (y === 1 ? 'stone_bricks' : y === 5 ? 'chiseled_stone_bricks' : 'smooth_quartz') });
+  if (!P.get('fundo')) for (let x = -R + 2; x <= R; x += 5) for (let y = 1; y <= 6; y++) M.set(x + ',' + y + ',-5', y === 1 || y === 6 ? { id: y === 6 ? 'chiseled_quartz_block' : 'quartz_block' } : { id: 'quartz_pillar', st: { eixo: 'y' } });
+  for (const [k, v] of M) b.push([...k.split(',').map(Number), v]); desenharBlocos(b, (x, y, z) => M.get(x + ',' + y + ',' + z), scene);
+  L.forEach((f, j) => f.forEach((id, i) => boneco(id, (i - (f.length - 1) / 2) * esp + (j % 2 ? esp / 2 : 0), 1, 2 - j * 2.6, +(P.get('vira') || 0) + (i - (f.length - 1) / 2) * -2)));
+  ceuELuz(0, 0, 20, { sol: [.5, .8, .9], nuvens: 0 });
+  const c = (P.get('cam') || '0,2.4,12,0,2,0,40').split(',').map(Number), cam = new THREE.PerspectiveCamera(c[6], W / H, .1, 300); cam.position.set(c[0], c[1], c[2]); cam.lookAt(c[3], c[4], c[5]); renderer.render(scene, cam); window.ready = true;
+});
+</script></body></html>

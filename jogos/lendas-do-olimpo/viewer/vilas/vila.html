@@ -1,0 +1,29 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>html,body{margin:0;height:100%;overflow:hidden}</style><script src="three.min.js"></script><script src="tex_vilas.js"></script><script src="gente_dados.js"></script><script>const D2R=Math.PI/180;</script><script src="comum_modelos.js"></script></head><body><script src="mundo.js"></script><script src="povo.js"></script><script>
+const nome = P.get('vila') || 'plebeus'; const sc0 = document.createElement('script'); sc0.src = `dados_${nome}.js`; document.head.appendChild(sc0);
+sc0.onload = () => carregar(() => {
+  const V = window.VILA, mapa = new Map(), b = V.b; for (let i = 0; i < b.length; i += 4) mapa.set(b[i] + ',' + b[i + 1] + ',' + b[i + 2], V.tipos[b[i + 3]]);
+  const R0 = { plebeus: 27, esparta: 37, litoral: 45, atenas: 56 }[nome];
+  // terreno em volta: grama plana perto, morros longe, árvores
+  const ond = (x, z, e) => { const X = x / e, Z = z / e, i = Math.floor(X), j = Math.floor(Z), s = (t) => t * t * (3 - 2 * t), u = s(X - i), v = s(Z - j); return (hash(i, j, 77) * (1 - u) + hash(i + 1, j, 77) * u) * (1 - v) + (hash(i, j + 1, 77) * (1 - u) + hash(i + 1, j + 1, 77) * u) * v; };
+  const alt = (x, z) => { const d = Math.max(0, Math.hypot(x, z) - R0 - 8); if (nome === 'litoral' && z > -16) return 0; const k = Math.min(1, d / 26); return Math.round(k * (ond(x + 40, z, 15) * 5 - 1.2) + Math.max(0, d - 20) * .13 * ond(x, z + 9, 38)* 2.2) ; };
+  const G = { id: 'grass_block' }, RAIO = nome === 'atenas' ? 120 : 100, lista = [];
+  const chao = (x, y, z) => { const h = alt(x, z); return y === h ? G : y < h && y > h - (P.get('corte') ? 7 : 4) ? { id: y < h - 3 ? 'stone' : 'dirt' } : undefined; };
+  const AR = { id: 'air' };
+  const CT = P.get('corte') ? P.get('corte').split(',').map(Number) : null;   // corte: x0,x1,z0,z1 (tira tudo nesse pedaço)
+  const cortado = (x, y, z) => CT && x >= CT[0] && x <= CT[1] && z >= CT[2] && z <= CT[3] && (y <= 0 || !P.get('so_chao'));
+  const pega = (x, y, z) => { if (cortado(x, y, z)) return undefined; const v = mapa.get(x + ',' + y + ',' + z); if (v) return v.id === 'air' ? undefined : v; if (nome === 'litoral' && z >= -3 && mapa.has(x + ',0,' + z) && y < 0) return undefined; if (nome === 'litoral' && z > -4 && (Math.abs(x) > 46 || z > 60)) { const d = z - Math.round(6 + 2.2 * Math.sin(x * .13) + 1.4 * Math.sin(x * .31 + 2)); if (d < 0) return y === 0 ? { id: d < -5 ? 'grass_block' : 'sand' } : y === -1 ? { id: 'sand' } : undefined; const f = -1 - Math.min(5, Math.floor(d / 2.2)); return y === f - 1 ? { id: 'sand' } : y >= f && y < 0 ? { id: 'water' } : undefined; } return chao(x, y, z); };
+  for (let i = 0; i < b.length; i += 4) { const t = V.tipos[b[i + 3]]; if (t.id !== 'air' && !cortado(b[i], b[i + 1], b[i + 2])) lista.push([b[i], b[i + 1], b[i + 2], t]); }
+  for (let x = -RAIO; x <= RAIO; x++) for (let z = -RAIO; z <= RAIO; z++) { if (Math.hypot(x, z) > RAIO) continue; const ys = nome === 'litoral' && z > -16 ? [-7, -6, -5, -4, -3, -2, -1, 0] : (CT ? [0, 1, 2, 3, 4, 5, 6] : [0, 1, 2]).map((q) => alt(x, z) - q); for (const y of ys) { if (mapa.has(x + ',' + y + ',' + z)) continue; const v = pega(x, y, z); if (v) lista.push([x, y, z, v]); } }
+  // árvores e capim do mundo
+  const extra = new Map(), poe = (x, y, z, id, st) => { const k = x + ',' + y + ',' + z; if (!mapa.has(k) && !extra.has(k)) { extra.set(k, { id, st }); } };
+  for (let i = 0; i < 260; i++) { const a = hash(i, 1, 9) * 6.283, r = R0 + 4 + hash(i, 2, 9) * (RAIO - R0 - 6), x = Math.round(Math.cos(a) * r), z = Math.round(Math.sin(a) * r); if (nome === 'litoral' && z > -8) continue; if (mapa.has(x + ',0,' + z) || (Math.abs(x) < 5 && z > 0 && r < R0 + 24)) continue; const y = alt(x, z) + 1; if (i % 5 < 2) { const h = 6 + (i % 4); for (let k = 0; k <= h; k++) { poe(x, y + k, z, k ? 'spruce_leaves' : 'spruce_log', k ? undefined : { eixo: 'y' }); if (k > 1 && k < h - 1) for (const [p, q] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) poe(x + p, y + k, z + q, 'spruce_leaves'); } } else { const f = i % 5 === 2 ? 'azalea_leaves' : 'oak_leaves'; for (let k = 0; k < 4; k++) poe(x, y + k, z, 'oak_log', { eixo: 'y' }); for (let p = -2; p <= 2; p++) for (let q = -2; q <= 2; q++) for (let k = 3; k <= 5; k++) if (p * p + q * q + (k - 4) ** 2 * 1.6 < 5.4 + hash(x + p, z + q, k)) poe(x + p, y + k, z + q, f); } }
+  for (let i = 0; i < 1500; i++) { const x = Math.round((hash(i, 5, 2) - .5) * 2 * (R0 + 22)), z = Math.round((hash(i, 6, 2) - .5) * 2 * (R0 + 22)); if (nome === 'litoral' && z > -2) continue; const y = alt(x, z), v = pega(x, y, z); if (v && v.id === 'grass_block' && !pega(x, y + 1, z)) poe(x, y + 1, z, i % 9 ? 'short_grass' : ['poppy', 'cornflower', 'oxeye_daisy'][i % 3]); }
+  for (const [k, v] of extra) lista.push([...k.split(',').map(Number), v]);
+  desenharBlocos(lista, (x, y, z) => pega(x, y, z) || extra.get(x + ',' + y + ',' + z), scene);
+  ceuELuz(0, 0, nome === 'atenas' ? 82 : 66);
+  if (P.get('gente') !== '0') { porGente(V.gente); cenaDaVila(nome); } else if (P.get('defesa')) cenaDaVila(nome);
+  const c = (P.get('cam') || '40,30,40,0,2,0,45').split(',').map(Number); const cam = new THREE.PerspectiveCamera(c[6] || 45, W / H, .1, 900); cam.position.set(c[0], c[1], c[2]); cam.lookAt(c[3], c[4], c[5]);
+  if (P.get('brilho')) { const [x, y, z] = P.get('brilho').split(',').map(Number); for (let i = 0; i < 26; i++) { const m = new THREE.Mesh(new THREE.BoxGeometry(.09, .09, .09), new THREE.MeshBasicMaterial({ color: 0xfff1a0 })); m.position.set(x + .5 + Math.sin(i * 2.4) * .8, y + .2 + (i % 7) * .22, z + .5 + Math.cos(i * 1.7) * .8); scene.add(m); } const l = new THREE.PointLight(0xffd070, 1.1, 6); l.position.set(x + .5, y + 1.2, z + 1.4); scene.add(l); }
+  renderer.render(scene, cam); window.ready = true;
+});
+</script></body></html>

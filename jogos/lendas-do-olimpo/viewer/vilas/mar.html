@@ -1,0 +1,12 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>html,body{margin:0;height:100%;overflow:hidden}</style></head><body><script src="three.min.js"></script><script src="tex_vilas.js"></script><script src="gente_dados.js"></script><script>const D2R=Math.PI/180;</script><script src="comum_modelos.js"></script><script src="mundo.js"></script><script src="povo.js"></script><script src="cenas_mar.js"></script><script>
+carregar(() => {
+  // mar: plano de água com blocos no fundo e espuma
+  const t = textura('agua').clone(); t.needsUpdate = true; t.repeat.set(300, 300);
+  const mar = new THREE.Mesh(new THREE.PlaneGeometry(900, 900), new THREE.MeshPhongMaterial({ map: t, transparent: true, opacity: .9, color: TEMPESTADE ? 0x93a5b2 : 0xffffff, shininess: 60, specular: 0x24343c, depthWrite: false })); mar.rotation.x = -Math.PI / 2; mar.receiveShadow = true; mar.renderOrder = 2;
+  const fundo = new THREE.Mesh(new THREE.PlaneGeometry(500, 500), new THREE.MeshLambertMaterial({ color: TEMPESTADE ? 0x2c4656 : 0x2f6f96 })); fundo.rotation.x = -Math.PI / 2; fundo.position.y = -3; scene.add(fundo);
+  const cena = CENAS[P.get('cena') || 'trirreme']; if (!cena.semMar) scene.add(mar);
+  ceuELuz(0, 0, cena.raio || 22, { sol: cena.sol || [.5, .8, .7], nuvens: cena.nuvens });
+  cena.fn(scene);
+  const c = P.get('cam') ? P.get('cam').split(',').map(Number) : cena.cam, cam = new THREE.PerspectiveCamera(c[6] || 45, W / H, .1, 900); cam.position.set(c[0], c[1], c[2]); cam.lookAt(c[3], c[4], c[5]); renderer.render(scene, cam); window.ready = true;
+});
+</script></body></html>

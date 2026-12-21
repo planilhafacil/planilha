@@ -1,0 +1,5 @@
+// node fotos.cjs LxA saida.png "pagina?query" [saida2 "pagina?query"...]
+const { chromium } = require('playwright');
+(async () => { const [w, h] = process.argv[2].split('x').map(Number); const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+  for (let i = 3; i < process.argv.length; i += 2) { const p = await b.newPage({ viewport: { width: w, height: h }, deviceScaleFactor: +(process.env.ESC || 1) }); const er = new Set(); p.on('console', (m) => { if (m.type() === 'error' && !er.has(m.text())) { er.add(m.text()); console.log('console:', m.text()); } }); let ruim; const erro = new Promise((_, n) => { ruim = n; }); erro.catch(() => {}); p.on('pageerror', (e) => { console.log('pageerror:', e.message); ruim(e); }); await p.goto('file://' + __dirname + '/' + process.argv[i + 1]); await Promise.race([p.waitForFunction(() => window.ready === true, null, { timeout: 100000 }), erro]); await p.screenshot({ path: __dirname + '/' + process.argv[i] }); console.log('ok', process.argv[i]); await p.close(); }
+  await b.close(); })().catch((e) => { console.log('ERRO', e.message); process.exit(1); });
