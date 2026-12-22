@@ -1,3 +1,4 @@
+import zlib
 # Gerador de modelos (geometria Bedrock com UV por face) + textura pintada à mão por código.
 import math, random
 from PIL import Image
@@ -103,8 +104,13 @@ class Model:
             'bones': bones}]}
         return geo, img
 
+def semente(c, f):
+    """número fixo para a granulação da face (o hash() do Python muda a cada execução e a textura mudava junto)"""
+    return zlib.crc32(repr((tuple(c.origin), tuple(c.size), f, c.seed)).encode())
+
+
 def rng_for(c, f):
-    return random.Random(hash((tuple(c.origin), tuple(c.size), f, c.seed)) & 0xffffffff)
+    return random.Random(semente(c, f) & 0xffffffff)
 
 def _h(ix, iy, seed):
     v = (ix * 374761393 + iy * 668265263 + seed * 1442695041) & 0xffffffff
@@ -166,7 +172,7 @@ def pele(base, st, f, lado, I, J, W, H, w, h, E, sn, fino, n, seed):
 def paint(px, c, f, x0, y0, w, h, E=1):
     """pinta uma face: w,h em unidades do modelo; E pixels por unidade"""
     r = rng_for(c, f); base = c.color; st = c.style
-    seed = hash((tuple(c.origin), tuple(c.size), f, c.seed)) & 0xffffff
+    seed = semente(c, f) & 0xffffff
     lado = f in ('north', 'south', 'east', 'west')
     bronze = base[0] > 140 and base[0] > base[1] > base[2] and base[0] - base[2] > 60
     W, H = w * E, h * E

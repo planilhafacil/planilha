@@ -1460,3 +1460,9 @@ pra baixo?"; "Zeus no End?". Escolhas: "Mapa desenhado", "O mapa" (o travamento)
   - Mochilas guardadas na 2.5.0 passam para uma entidade nova ao abrir (etiqueta `mochila2`), com os itens nos mesmos lugares.
 - Testes: `teste/test_alvos.mjs` (novo, 438 ok), `teste/test_mochila.mjs` (106 ok).
 - Conferir no celular: tocar na mochila abre a tela de baú (ou o menu); golpes em ovelha, vaca e galinha; bicho domado não se machuca.
+
+### Versão 2.5.1 — montada em 22/12: `pacotes/LendasDoOlimpo-2.5.1.mcaddon` (2153 arquivos, ~16,6 MB, mesmos UUIDs)
+- Resposta do usuário: "Montar a 2.5.1 agora (Recomendado)". Sobre a 2.5.0: só as correções acima. Testes: 30 passaram. Validador: 0 erros.
+- `gen/geo.py`: a granulação das texturas usava o `hash()` do Python, que muda a cada execução; agora é fixa (`semente`, crc32) e duas
+  montagens seguidas saem idênticas. Assim dá para comparar as versões arquivo por arquivo.
+- Próximo: esperar o teste do usuário (mochila e golpes). Ideia guardada: bigas e carruagens.
