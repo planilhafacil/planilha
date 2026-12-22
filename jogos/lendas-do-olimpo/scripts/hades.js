@@ -9,6 +9,7 @@
 // - Física: puxões e empurrões com peso (chefões quase não saem do lugar), guerreiros que saem do chão com tranco,
 //   tremor de câmera, partículas de alma e sons.
 import { world, system, ItemStack, ItemLockMode, EquipmentSlot, EntityDamageCause, GameMode } from '@minecraft/server';
+import { alvos } from './alvos.js';
 import { ActionFormData, MessageFormData } from '@minecraft/server-ui';
 import { conjuntoDeus } from './armaduras_deuses.js';
 import { arremessar } from './poderes_deuses.js';
@@ -302,7 +303,7 @@ export function abrirTerra(p) {
       }
       particle(dim, 'minecraft:basic_smoke_particle', ponto);
       sound(dim, 'dig.stone', ponto, 0.8, 0.5);
-      for (const m of monstros(dim, ponto, 2.4)) {
+      for (const m of alvos(dim, ponto, 2.4)) {
         if (atingidos.has(m.id)) continue;
         atingidos.add(m.id);
         safe(() => m.applyDamage(8, { cause: EntityDamageCause.magic, damagingEntity: p }));

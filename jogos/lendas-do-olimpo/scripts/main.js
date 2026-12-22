@@ -4,6 +4,7 @@ import {
   world, system, ItemStack, ItemLockMode, EquipmentSlot, GameMode, InputButton, ButtonState,
   EntityDamageCause, InputPermissionCategory, BlockPermutation, BlockVolume,
 } from '@minecraft/server';
+import { alvos } from './alvos.js';
 import { planejarMonte, colunasNecessarias } from './templo.js';
 import './mobs.js'; // poderes dos monstros comuns
 import './equipamentos.js'; // espadas de poder, anéis e bônus das armaduras
@@ -2001,7 +2002,7 @@ function usarCabecaMedusa(p) {
   const olho = p.getHeadLocation();
   const dir = p.getViewDirection();
   let n = 0;
-  for (const m of nearbyMonsters(dim, p.location, 14)) {
+  for (const m of alvos(dim, p.location, 14)) {
     const alvo = add(m.location, { x: 0, y: 1, z: 0 });
     const v = norm(sub(alvo, olho));
     if (dot(v, dir) < 0.7 || !aVista(dim, olho, alvo)) continue;
@@ -2012,7 +2013,7 @@ function usarCabecaMedusa(p) {
   s.cd.medusa = system.currentTick + 600;
   safe(() => p.startItemCooldown('olimpo_medusa', 600));
   sound(dim, 'mob.olimpo.medusa.petrificar', p.location, 1, 1.15);
-  actionbar(p, n ? `§7${n} monstro(s) viraram pedra!` : '§7Nenhum monstro olhou para a Cabeça...');
+  actionbar(p, n ? `§7${n} ${n === 1 ? 'virou' : 'viraram'} pedra!` : '§7Ninguém olhou para a Cabeça...');
 }
 
 // ------------------------------------------------------------------ registro dos componentes

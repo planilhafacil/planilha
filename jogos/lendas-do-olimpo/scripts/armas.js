@@ -3,6 +3,7 @@
 // Arco da Hidra: nuvem de veneno onde a flecha cai. Égide: Reflexo de Atena.
 // Foice de Cronos: deixa lento e, agachado, congela os monstros em volta. Ampulheta do Tempo: troca dia e noite.
 import { world, system, EntityDamageCause, EquipmentSlot } from '@minecraft/server';
+import { alvos } from './alvos.js';
 
 const add = (a, b) => ({ x: a.x + b.x, y: a.y + b.y, z: a.z + b.z });
 const sub = (a, b) => ({ x: a.x - b.x, y: a.y - b.y, z: a.z - b.z });
@@ -15,7 +16,6 @@ function sound(dim, id, loc, volume = 1, pitch = 1) { safe(() => dim.playSound(i
 function eff(e, id, ticks, amplifier = 0, showParticles = true) { safe(() => e.addEffect(id, ticks, { amplifier, showParticles })); }
 function valid(e) { return !!e && safe(() => e.isValid) === true; }
 function chefe(e) { return !!safe(() => e.matches({ families: ['olimpo_chefe'] })); }
-function monstros(dim, loc, r) { return safe(() => dim.getEntities({ location: loc, maxDistance: r, families: ['monster'] })) ?? []; }
 function bater(alvo, dano, quem) { safe(() => alvo.applyDamage(dano, { cause: EntityDamageCause.entityAttack, damagingEntity: quem })); }
 
 const RECARGA = new Map();
@@ -68,7 +68,7 @@ export function ondaDeTerra(p) {
       const ponto = add(base, { x: dir.x * i, y: 0, z: dir.z * i });
       for (const k of [-1, 0, 1]) levantarBloco(dim, Math.floor(ponto.x + lado.x * k), Math.floor(ponto.z + lado.z * k), base.y - 1);
       sound(dim, 'dig.stone', ponto, 1, 0.7);
-      for (const m of monstros(dim, ponto, 2.2)) {
+      for (const m of alvos(dim, ponto, 2.2)) {
         if (atingidos.has(m.id)) continue;
         atingidos.add(m.id);
         bater(m, 8, p);
@@ -94,7 +94,7 @@ export function terremoto(p) {
   }
   particle(dim, 'minecraft:huge_explosion_emitter', c);
   let n = 0;
-  for (const m of monstros(dim, c, 6)) {
+  for (const m of alvos(dim, c, 6)) {
     n++;
     bater(m, 6, p);
     eff(m, 'slowness', 60, 1);
@@ -102,7 +102,7 @@ export function terremoto(p) {
     const forca = chefe(m) ? 0.4 : 1.6;
     safe(() => m.applyKnockback({ x: d.x * forca, z: d.z * forca }, chefe(m) ? 0.2 : 0.55));
   }
-  safe(() => p.onScreenDisplay.setActionBar(n ? `§eTerremoto! ${n} monstro(s) jogados longe.` : '§eTerremoto!'));
+  safe(() => p.onScreenDisplay.setActionBar(n ? `§eTerremoto! ${n} jogado(s) longe.` : '§eTerremoto!'));
 }
 
 // ------------------------------------------------------------------ Foice de Cronos: o tempo para
@@ -127,7 +127,7 @@ function congelarEmVolta(p) {
     }
   }
   let n = 0;
-  for (const m of monstros(dim, c, 6)) {
+  for (const m of alvos(dim, c, 6)) {
     n++;
     if (chefe(m)) { eff(m, 'slowness', 60, 2); continue; } // os chefões só ficam lentos
     eff(m, 'slowness', 60, 10, false);
@@ -141,7 +141,7 @@ function congelarEmVolta(p) {
       if (k % 5 === 0) particle(dim, 'minecraft:falling_dust_sand_particle', add(onde, { x: 0, y: 1.5, z: 0 }));
     }, 2);
   }
-  safe(() => p.onScreenDisplay.setActionBar(n ? `§6O tempo parou! ${n} monstro(s) congelado(s) por 3s.` : '§6O tempo parou!'));
+  safe(() => p.onScreenDisplay.setActionBar(n ? `§6O tempo parou! ${n} congelado(s) por 3s.` : '§6O tempo parou!'));
 }
 
 // ------------------------------------------------------------------ Ampulheta do Tempo: troca o dia pela noite (e a noite pelo dia)
@@ -168,7 +168,7 @@ function nuvemDeVeneno(dim, loc, dono) {
     n++;
     for (let i = 0; i < 4; i++) particle(dim, 'minecraft:villager_happy', add(loc, { x: (Math.random() - 0.5) * 4, y: 0.2 + Math.random(), z: (Math.random() - 0.5) * 4 }));
     particle(dim, 'minecraft:basic_smoke_particle', add(loc, { x: 0, y: 0.5, z: 0 }));
-    for (const m of monstros(dim, loc, 2.5)) eff(m, 'poison', 40, 0);
+    for (const m of alvos(dim, loc, 2.5)) eff(m, 'poison', 40, 0);
     if (n >= 10) system.clearRun(id);
   }, 10);
 }
@@ -200,9 +200,9 @@ world.afterEvents.entityHurt.subscribe((ev) => {
 
 // ------------------------------------------------------------------ explica o poder na primeira vez que segura a arma
 const DICAS = {
-  'olimpo:machado_duplo': '§6Machado Duplo do Minotauro: §fuse (como uma relíquia) para soltar a §6Onda de Terra§f, que joga os monstros para a frente. Recarga 12s.',
-  'olimpo:martelo_ciclope': '§6Martelo do Ciclope: §fuse para dar um §6Terremoto§f que joga longe os monstros em volta. Recarga 15s.',
-  'olimpo:foice_cronos': '§6Foice de Cronos: §fcada golpe deixa o inimigo bem lento. §6Agache e golpeie§f para parar o tempo: os monstros em volta ficam congelados por 3s. Recarga 20s.',
+  'olimpo:machado_duplo': '§6Machado Duplo do Minotauro: §fuse (como uma relíquia) para soltar a §6Onda de Terra§f, que joga monstros e animais para a frente. Recarga 12s.',
+  'olimpo:martelo_ciclope': '§6Martelo do Ciclope: §fuse para dar um §6Terremoto§f que joga longe monstros e animais em volta. Recarga 15s.',
+  'olimpo:foice_cronos': '§6Foice de Cronos: §fcada golpe deixa o inimigo bem lento. §6Agache e golpeie§f para parar o tempo: quem está em volta fica congelado por 3s. Recarga 20s.',
   'olimpo:ampulheta_tempo': '§6Ampulheta do Tempo: §fuse para trocar o dia pela noite (ou a noite pelo dia). Recarga 5 minutos.',
 };
 system.runInterval(() => {

@@ -17,8 +17,9 @@
 // (o desenho some da mão enquanto a arma está fora: o script segura a recarga acima do descanso).
 import { world, system, ItemStack, EquipmentSlot, EntityDamageCause, GameMode } from '@minecraft/server';
 import { arremessar } from './poderes_deuses.js';
-import { monstros, monstroNoCaminho, solido, bater, particula, som, mover, sangrar, atordoar, pontaGiro } from './armas_deuses.js';
+import { monstroNoCaminho, solido, bater, particula, som, mover, sangrar, atordoar, pontaGiro } from './armas_deuses.js';
 import { tocarMovimento } from './movimentos.js';
+import { alvos } from './alvos.js';
 
 const PLAYER = 'minecraft:player';
 export const ARMAS = ['lanca', 'xifos', 'escudo', 'machado', 'clava', 'falx', 'tridente', 'rede', 'dardos', 'machadinha'];
@@ -143,7 +144,7 @@ function acertar(p, m, quanto, evento, causa = EntityDamageCause.entityAttack) {
 /** monstros na frente do jogador (alcance em blocos; o corpo dos chefões é maior) */
 function naFrente(p, alcance, cos) {
   const l = p.location, f = frenteDe(yawDe(p));
-  return monstros(p.dimension, l, alcance + 3).filter((m) => {
+  return alvos(p.dimension, l, alcance + 3).filter((m) => {
     const d = sub(m.location, l), h = Math.hypot(d.x, d.z);
     if (h > alcance + (chefe(m) ? 1.4 : 0) || d.y > 3 || d.y < -2.5) return false;
     return h < 0.6 || (d.x * f.x + d.z * f.z) / h >= cos;
@@ -197,7 +198,7 @@ function voltar(o, quando = 0) { o.fase = 'volta'; o.n = -quando; }
 /** outro monstro perto para o ricochete (com o caminho livre de blocos) */
 function proximoAlvo(o, r) {
   let melhor, md = r;
-  for (const m of monstros(o.dim, o.pos, r)) {
+  for (const m of alvos(o.dim, o.pos, r)) {
     if (o.ja.has(m.id)) continue;
     const c = peito(m), v = sub(c, o.pos), d = len(v);
     if (d >= md) continue;
@@ -463,7 +464,7 @@ function giroMachado(p, A) {
     if (!valid(p)) return;
     const l = p.location;
     let tem = false;
-    for (const m of monstros(p.dimension, l, N.raio + 2)) {
+    for (const m of alvos(p.dimension, l, N.raio + 2)) {
       if (distH(m.location, l) > N.raio + (chefe(m) ? 1 : 0) || Math.abs(m.location.y - l.y) > 3) continue;
       acertar(p, m, dano(p, A, N.mult), tem ? undefined : 'corte');
       arremessar(m, l, N.empurra, N.altura);
@@ -487,7 +488,7 @@ function pancadaClava(p, A) {
       const r = (N.raio * k) / 5, n = 6 + k * 4;
       for (let i = 0; i < n; i++) { const a = (i / n) * Math.PI * 2; poeira(dim, { x: c.x + Math.cos(a) * r, y: c.y + 0.25, z: c.z + Math.sin(a) * r }); }
       if (!valid(p)) return;
-      for (const m of monstros(dim, c, r + 2)) {
+      for (const m of alvos(dim, c, r + 2)) {
         const grande = chefe(m);
         if (ja.has(m.id) || distH(m.location, c) > r + (grande ? 1.2 : 0.3) || Math.abs(m.location.y - c.y) > 2) continue;
         ja.add(m.id);
@@ -591,13 +592,13 @@ const DICAS = {
   lanca: 'use para §earremessar§f: ela acerta quem estiver no caminho (até 20 blocos) e volta para a sua mão.',
   xifos: 'use para a §einvestida§f: você avança 5 blocos cortando quem estiver na frente.',
   escudo: 'use para a §ecarga§f: você corre empurrando todo mundo. Na §esegunda mão§f ele tira 25% do dano. Agache com ele para defender.',
-  machado: 'use para o §egiro§f: acerta todos os monstros em volta.',
-  clava: 'use para a §epancada no chão§f: a terra treme e os monstros perto ficam tontos por 2 s.',
-  falx: 'use para o §ecorte que sangra§f: o monstro perde vida por 5 s.',
-  tridente: 'use para o §epuxão§f: fisga um monstro a até 8 blocos e traz para perto.',
-  rede: 'use para §ejogar a rede§f: o monstro fica preso (chefões só ficam lentos).',
+  machado: 'use para o §egiro§f: acerta todos em volta.',
+  clava: 'use para a §epancada no chão§f: a terra treme e quem está perto fica tonto por 2 s.',
+  falx: 'use para o §ecorte que sangra§f: o alvo perde vida por 5 s.',
+  tridente: 'use para o §epuxão§f: fisga um monstro ou animal a até 8 blocos e traz para perto.',
+  rede: 'use para §ejogar a rede§f: o alvo fica preso (chefões só ficam lentos).',
   dardos: 'use para jogar §etrês dardos§f de uma vez, em leque. Eles não acabam: voltam para a sua mão.',
-  machadinha: 'use para §earremessar§f: ela acerta um monstro, pula para outro perto e volta.',
+  machadinha: 'use para §earremessar§f: ela acerta um, pula para outro perto e volta.',
 };
 system.runInterval(() => {
   for (const p of world.getAllPlayers()) {

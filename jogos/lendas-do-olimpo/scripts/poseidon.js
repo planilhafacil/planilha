@@ -14,6 +14,7 @@
 //   correnteza te leva junto. Quem ele derrota vira espuma do mar.
 // - Física: tudo com peso (chefões quase não saem do lugar), correnteza, queda com impacto, tremor e sons.
 import { world, system, ItemStack, ItemLockMode, EquipmentSlot, EntityDamageCause, GameMode, BlockVolume } from '@minecraft/server';
+import { alvos } from './alvos.js';
 import { ActionFormData, MessageFormData } from '@minecraft/server-ui';
 import { molhado } from './armaduras_deuses.js';
 import { arremessar } from './poderes_deuses.js';
@@ -1378,7 +1379,7 @@ export function maremoto(p) {
         agua(dim, add(c, { x: aleat(-0.5, 0.5), y: h, z: aleat(-0.5, 0.5) }));
         particle(dim, 'minecraft:water_splash_particle', add(c, { x: aleat(-0.8, 0.8), y: h * 0.8, z: aleat(-0.8, 0.8) }));
       }
-      for (const m of monstros(dim, c, 2.4)) {
+      for (const m of alvos(dim, c, 2.4)) {
         if (atingidos.has(m.id)) continue;
         atingidos.add(m.id);
         safe(() => m.applyDamage(dano, { cause: EntityDamageCause.magic, damagingEntity: p }));

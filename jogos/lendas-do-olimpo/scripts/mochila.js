@@ -9,7 +9,9 @@
 //   estrutura do mundo (olimpo:mochila_<id>), que guarda os itens inteiros.
 // - Agachado + usar: guarda tudo do inventário, menos a barra de baixo. Não perde ao morrer. Só o dono abre.
 // - Na segunda mão aparece nas costas; para abrir de lá: agache e pule.
+// - Tela reserva (2.5.1): se a tela de baú do jogo não abrir ao tocar, aparece um menu para guardar e tirar os itens.
 import { world, system, ItemStack, ItemLockMode, EquipmentSlot, StructureSaveMode, InputButton, ButtonState, GameMode } from '@minecraft/server';
+import { ActionFormData } from '@minecraft/server-ui';
 import { titulo } from './tela.js';
 
 function safe(fn) { try { return fn(); } catch (e) { return undefined; } }
@@ -211,12 +213,26 @@ function alto(dim, x, z) {
   return { x: Math.floor(x) + 0.5, y: max - 1.5, z: Math.floor(z) + 0.5, base: { x: Math.floor(x), y: max - 5, z: Math.floor(z) }, topo: { x: Math.floor(x), y: max - 1, z: Math.floor(z) } };
 }
 
-/** põe a entidade no lugar, com nome e tamanho certos @param {Aberta} rec */
-function prepararEnt(ent, rec) {
+/** mochilas guardadas antes da 2.5.1 têm o baú com a opção que impedia abrir: passa tudo para uma nova */
+const TAG_NOVA = 'mochila2';
+function renovar(ent, rec) {
+  if (safe(() => ent.hasTag(TAG_NOVA))) return ent;
+  const de = containerDe(ent);
+  const nova = safe(() => ent.dimension.spawnEntity(ENT, ent.location)), para = nova && containerDe(nova);
+  if (!de || !para) { if (nova) safe(() => nova.remove()); return ent; }
+  for (let i = 0; i < de.size; i++) { const it = de.getItem(i); if (it) { para.setItem(i, it); de.setItem(i, undefined); } }
+  safe(() => nova.addTag(TAG_NOVA));
+  safe(() => ent.remove());
+  return nova;
+}
+
+/** põe a entidade no lugar, com o tamanho certo @param {Aberta} rec */
+function prepararEnt(velha, rec) {
+  const ent = renovar(velha, rec);
   rec.ent = ent;
   safe(() => ent.addTag(tagDe(rec.id)));
   safe(() => ent.setProperty('olimpo:tamanho', TAMANHOS.indexOf(rec.t)));
-  safe(() => { ent.nameTag = `${NOME[rec.t]} de ${rec.nome}`; });
+  safe(() => { ent.nameTag = ''; });   // sem nome flutuando: de perto ele cobria a tela
   safe(() => ent.teleport(rec.pos));
   arrumar(ent, rec, world.getEntity ? safe(() => world.getEntity(rec.dono)) : undefined);
 }
@@ -245,6 +261,7 @@ export function abrir(p, onde, it, esconder = false) {
     ent = acharEnt(rec);
   } else {
     ent = safe(() => dim.spawnEntity(ENT, rec.pos));
+    if (ent) safe(() => ent.addTag(TAG_NOVA));
   }
   if (ent) prepararEnt(ent, rec);
   // a mochila fica presa no lugar enquanto está aberta (e mostra isso no texto dela)
@@ -261,7 +278,7 @@ export function abrir(p, onde, it, esconder = false) {
 /** espera a mochila aparecer (a estrutura pode demorar um tique) e faz fn com ela */
 function quandoPronta(rec, fn, tentativas = 10) {
   const ent = acharEnt(rec);
-  if (ent) { if (!valid(rec.ent) || rec.ent !== ent || !rec.pronta) { prepararEnt(ent, rec); rec.pronta = true; } fn(ent); return; }
+  if (ent) { if (!valid(rec.ent) || rec.ent !== ent || !rec.pronta) { prepararEnt(ent, rec); rec.pronta = true; } fn(rec.ent); return; }
   if (tentativas <= 0) return;
   system.runTimeout(() => quandoPronta(rec, fn, tentativas - 1), 1);
 }
@@ -420,7 +437,6 @@ function melhorar(p, rec, ent) {
   escreverLore(novo, true);
   porItem(p, f.onde, novo);
   safe(() => ent.setProperty('olimpo:tamanho', TAMANHOS.indexOf(m.vira)));
-  safe(() => { ent.nameTag = `${NOME[m.vira]} de ${rec.nome}`; });
   arrumar(ent, rec, p);
   titulo(p, '§6A mochila cresceu!', { subtitle: `§f${NOME[antes]} → ${NOME[m.vira]}: ${ESPACOS[m.vira]} espaços (nada se perdeu)`, stayDuration: 60 });
   safe(() => p.dimension.playSound('random.anvil_use', ent.location, { volume: 0.7, pitch: 1.2 }));
@@ -444,16 +460,95 @@ world.beforeEvents.playerInteractWithEntity.subscribe((ev) => {
     return;
   }
   if (p.isSneaking) { ev.cancel = true; system.run(() => fechar(id)); return; }
-  const mao = ev.itemStack;
+  if (tocarComMetal(p, rec, ent, ev.itemStack)) { ev.cancel = true; return; }
+  // abre a tela de baú normalmente; se ela não abrir em meio segundo, vem o menu reserva
+  const t = system.currentTick;
+  system.runTimeout(() => { if ((BAU.get(p.id) ?? -1) < t) menuReserva(p, id); }, 10);
+});
+
+/** segurando lingote: melhora a mochila (ou explica o que falta). Volta true se cuidou do toque. */
+function tocarComMetal(p, rec, ent, mao) {
   const metal = mao && (mao.typeId === 'minecraft:iron_ingot' || mao.typeId === 'minecraft:gold_ingot') ? mao.typeId : undefined;
-  if (!metal || rec.t === 'grande') return;   // abre a tela normalmente
-  ev.cancel = true;
+  if (!metal || rec.t === 'grande') return false;
   const m = MELHORA[rec.t];
   let aviso;
   if (metal !== m.metal) aviso = rec.t === 'pequena' ? '§ePrimeiro melhore com 4 lingotes de ferro (vira a Média).' : '§ePara virar a Grande, use 4 lingotes de ouro.';
   else if (mao.amount < QTD_METAL) aviso = `§eSegure ${QTD_METAL} lingotes de ${rec.t === 'pequena' ? 'ferro' : 'ouro'} (você tem ${mao.amount}).`;
   system.run(() => { if (aviso) safe(() => p.onScreenDisplay.setActionBar(aviso)); else melhorar(p, rec, ent); });
+  return true;
+}
+
+// ------------------------------------------------------------------ tela reserva (menu), se a tela de baú não abrir
+/** @type {Map<string, number>} jogador -> último tique em que a tela de baú da mochila abriu */
+const BAU = new Map();
+safe(() => world.afterEvents.entityContainerOpened.subscribe((ev) => {
+  if (safe(() => ev.entity.typeId) !== ENT) return;
+  const q = safe(() => ev.openSource.entity);
+  if (q) BAU.set(q.id, system.currentTick);
+}));
+
+// no celular, quando o jogo não oferece o botão de abrir, o toque vale como uma pancada: a mochila entende do mesmo jeito
+world.afterEvents.entityHitEntity.subscribe((ev) => {
+  const p = /** @type {import('@minecraft/server').Player} */ (ev.damagingEntity), ent = ev.hitEntity;
+  if (safe(() => ent.typeId) !== ENT || safe(() => p.typeId) !== 'minecraft:player') return;
+  carregarAbertas();
+  const id = idDaEnt(ent), rec = id ? ABERTAS.get(id) : undefined;
+  if (!rec || rec.fechando) return;
+  if (rec.dono !== p.id) { safe(() => p.onScreenDisplay.setActionBar(`§cEsta mochila é de ${rec.nome}. Só o dono dela pode abrir.`)); return; }
+  if (p.isSneaking) { fechar(id); return; }
+  if (tocarComMetal(p, rec, ent, safe(() => invDe(p).getItem(p.selectedSlotIndex)))) return;
+  if (!BAU.has(p.id)) menuReserva(p, id);   // se a tela de baú já funcionou para a pessoa, bater não abre nada
 });
+
+/** @type {Set<string>} */
+const NO_MENU = new Set();
+const nomeItem = (it) => (it.nameTag ? { text: it.nameTag } : { translate: it.localizationKey });
+/** Menu com o que tem dentro: tocar num item tira; também guarda o que está na mão ou a bolsa toda. */
+export async function menuReserva(p, id) {
+  if (NO_MENU.has(p.id)) return;
+  NO_MENU.add(p.id);
+  try {
+    for (let volta = 0; volta < 200; volta++) {
+      const rec = ABERTAS.get(id), ent = rec && !rec.fechando && valid(p) ? acharEnt(rec) : undefined;
+      const c = ent && containerDe(ent), inv = c && invDe(p);
+      if (!inv) return;
+      const naMao = inv.getItem(p.selectedSlotIndex), podeMao = !!naMao && !ehMochila(naMao) && naMao.typeId !== CADEADO && naMao.lockMode === ItemLockMode.none;
+      const lista = [];
+      for (let i = 0; i < ESPACOS[rec.t]; i++) { const it = c.getItem(i); if (it && it.typeId !== CADEADO) lista.push({ i, tipo: it.typeId, n: it.amount, it }); }
+      const f = new ActionFormData().title(NOME[rec.t]).body(`§f${lista.length} de ${ESPACOS[rec.t]} espaços usados.\n${lista.length ? '§7Toque num item da lista para tirar.' : '§7Está vazia.'}`);
+      const faz = [];
+      if (podeMao) { f.button({ rawtext: [{ text: '§2Guardar o que está na mão§r\n' }, nomeItem(naMao), { text: ` x${naMao.amount}` }] }); faz.push('mao'); }
+      f.button('§2Guardar tudo da bolsa§r\n(a barra de baixo fica com você)'); faz.push('tudo');
+      if (lista.length) { f.button('§4Tirar tudo'); faz.push('tirar'); }
+      for (const o of lista) { f.button({ rawtext: [{ text: 'Tirar: ' }, nomeItem(o.it), { text: ` x${o.n}` }] }); faz.push(o); }
+      f.button('Fechar a mochila'); faz.push('fechar');
+      const r = await f.show(p);
+      if (r.canceled || r.selection === undefined || !valid(p)) return;
+      const agora = ABERTAS.get(id), o = faz[r.selection];
+      if (!agora || agora.fechando || !valid(ent)) return;   // a mochila fechou enquanto o menu estava aberto
+      if (o === 'fechar') { fechar(id); return; }
+      if (o === 'tudo') guardarTudo(p, ent, agora);
+      else if (o === 'mao') guardarDaMao(p, c);
+      else for (const x of o === 'tirar' ? lista : [o]) if (!tirar(p, c, x)) break;
+    }
+  } finally { NO_MENU.delete(p.id); }
+}
+function guardarDaMao(p, c) {
+  const inv = invDe(p), s = p.selectedSlotIndex, it = inv.getItem(s);
+  if (!it || ehMochila(it) || it.typeId === CADEADO || it.lockMode !== ItemLockMode.none) return;
+  const sobra = c.addItem(it);
+  inv.setItem(s, sobra);
+  safe(() => p.onScreenDisplay.setActionBar(sobra ? '§eA mochila está cheia.' : '§aGuardado na mochila.'));
+}
+/** tira um item (só se ainda for o mesmo que estava na lista); volta false se a bolsa encheu */
+function tirar(p, c, x) {
+  const it = c.getItem(x.i);
+  if (!it || it.typeId !== x.tipo || it.amount !== x.n) return true;
+  const sobra = invDe(p).addItem(it);
+  c.setItem(x.i, sobra);
+  if (sobra) safe(() => p.onScreenDisplay.setActionBar('§eSua bolsa está cheia.'));
+  return !sobra;
+}
 
 /** mochila aberta que ninguém está usando (o mundo fechou com ela aberta): guarda e tira do chão */
 function fecharSobrando(ent) {

@@ -13,7 +13,8 @@ function confere(nome, cond, extra = '') { if (cond) { ok++; console.log('  ok  
 const espera = async (n) => { for (let i = 0; i < n; i++) { advance(1); await Promise.resolve(); } };
 const ultimo = (tipo, quem) => LOG.filter((l) => l[0] === tipo && (!quem || l[1] === quem)).pop();
 const mochilas = () => ENTS.filter((e) => e.typeId === M.ENT && e.isValid);
-const toca = (p, ent, mao) => { const ev = { player: p, target: ent, itemStack: mao, cancel: false }; world.beforeEvents.playerInteractWithEntity.fire(ev); return ev.cancel; };
+let BAU_ABRE = true;   // o jogo abre a tela de baú
+const toca = (p, ent, mao) => { const ev = { player: p, target: ent, itemStack: mao, cancel: false }; world.beforeEvents.playerInteractWithEntity.fire(ev); if (!ev.cancel && BAU_ABRE) world.afterEvents.entityContainerOpened.fire({ entity: ent, openSource: { entity: p } }); return ev.cancel; };
 const usa = async (p) => { COMP['olimpo:mochila'].onUse({ source: p, itemStack: p.inv.container.getItem(p.selectedSlotIndex) }); await espera(1); };
 const caixaDe = (e) => e.getComponent('minecraft:inventory').container;
 
@@ -33,7 +34,7 @@ confere('fica presa no lugar enquanto aberta', it.lockMode === 'slot');
 confere('texto diz que está aberta', (it.lore ?? []).some((l) => l.includes('Aberta no chão')), JSON.stringify(it.lore));
 let ent = mochilas()[0];
 confere('aparece aberta no chão na frente', !!ent && Math.abs(ent.location.z - 2.1) < 0.05 && Math.abs(ent.location.x - 0.5) < 0.05, JSON.stringify(ent?.location));
-confere('nome em cima: Mochila Pequena de Ana', ent?.nameTag === 'Mochila Pequena de Ana', ent?.nameTag);
+confere('sem nome flutuando na frente da tela', !ent?.nameTag, ent?.nameTag);
 confere('tamanho 0 (pequena)', ent?.props['olimpo:tamanho'] === 0);
 confere('marcada com o número', ent?.tags.has('mochila_' + id));
 let cx = caixaDe(ent);
@@ -116,7 +117,7 @@ confere('gastou 4 lingotes de ferro', ana.inv.container.getItem(1)?.amount === 2
 it = ana.inv.container.getItem(0);
 confere('virou Mochila Média com o mesmo número', it?.typeId === 'olimpo:mochila_media' && M.idDe(it) === id);
 confere('continua presa e sem perder ao morrer', it?.lockMode === 'slot' && it?.keepOnDeath === true);
-confere('no chão virou a Média', ent.props['olimpo:tamanho'] === 1 && ent.nameTag === 'Mochila Média de Ana');
+confere('no chão virou a Média', ent.props['olimpo:tamanho'] === 1 && !ent.nameTag);
 cx = caixaDe(ent);
 confere('18 livres e 9 com cadeado; nada se perdeu', [...Array(27).keys()].every((i) => (i < 18 ? cx.getItem(i)?.typeId !== M.CADEADO : cx.getItem(i)?.typeId === M.CADEADO)) && cx.getItem(0)?.nameTag === 'Excalibur');
 confere('título: A mochila cresceu!', (ultimo('title', 'Ana')?.[2] ?? '').includes('A mochila cresceu'));
@@ -252,6 +253,86 @@ confere('carregou e fechou', !ent.isValid && ana.inv.container.getItem(0).lockMo
 confere('solta o lugar carregado', !world.tickingAreaManager.hasTickingArea('olimpo_mochila'));
 ana.location = { x: 0.5, y: 65, z: 0.5 };
 
+// ------------------------------------------------------------------ tela reserva: a tela de baú não abre no celular
+{
+  const { RESPOSTA } = await import('@minecraft/server-ui');
+  const menus = () => LOG.filter((l) => l[0] === 'menu' && l[3].includes('espaços usados'));
+  const novo = async (nome, tam = 'pequena') => {
+    const p = new Player(nome, { x: 30.5 + ENTS.length, y: 65, z: 40.5 }, dim); ENTS.push(p);
+    p.inv.container.setItem(0, new ItemStack('olimpo:mochila_' + tam)); await usa(p); await espera(2);
+    return { p, id: M.idDe(p.inv.container.getItem(0)), e: mochilas().find((x) => x.tags.has('mochila_' + M.idDe(p.inv.container.getItem(0)))) };
+  };
+  const bate = (p, e) => world.afterEvents.entityHitEntity.fire({ damagingEntity: p, hitEntity: e });
+  const responde = (...r) => { RESPOSTA.fila = r; };
+  // 1) a tela de baú abre: nenhum menu
+  const c = await novo('Caio'); let n0 = menus().length;
+  toca(c.p, c.e); await espera(15);
+  confere('tela de baú abriu: o menu reserva não aparece', menus().length === n0);
+  bate(c.p, c.e); await espera(3);
+  confere('tela de baú já funcionou: bater não abre menu', menus().length === n0);
+  // 2) a tela não abre: meio segundo depois vem o menu
+  BAU_ABRE = false;
+  const d = await novo('Davi'); n0 = menus().length;
+  d.p.selectedSlotIndex = 2; d.p.slots[2] = new ItemStack('minecraft:bread', 7); d.p.slots[12] = new ItemStack('minecraft:diamond', 3);
+  const cd = () => caixaDe(d.e), nd = () => [...Array(9).keys()].filter((i) => cd().getItem(i)).length;
+  RESPOSTA.canceled = false; responde();
+  toca(d.p, d.e); await espera(5);
+  confere('ainda não: espera meio segundo', menus().length === n0);
+  responde(0, 0, 3);   // guarda o da mão; guarda tudo; tira o segundo item da lista
+  await espera(12);
+  const M1 = menus().slice(n0);
+  confere('sem a tela de baú, aparece o menu', M1.length >= 1, M1.length);
+  confere('primeiro botão: guardar o que está na mão, com o nome do item', JSON.stringify(M1[0][4][0]).includes('item.bread.name') && JSON.stringify(M1[0][4][0]).includes('x7'), JSON.stringify(M1[0][4]));
+  confere('guardou o pão da mão', !d.p.slots[2] && M1[1] && JSON.stringify(M1[1][4]).includes('Tirar: ') && JSON.stringify(M1[1][4]).includes('item.bread.name'), JSON.stringify(M1[1]?.[4]));
+  confere('guardou a bolsa (o diamante)', M1[2] && JSON.stringify(M1[2][4]).includes('item.diamond.name') && M1[2][3].startsWith('§f2 de 9'), JSON.stringify(M1[2]?.[3]));
+  confere('tirou um item pelo menu e nada se duplicou', nd() === 1 && d.p.slots.filter((x) => x && x.typeId !== 'olimpo:mochila_pequena').length === 1, nd());
+  // 3) o toque virou pancada (sem botão de abrir): também abre o menu; fecha pelo menu
+  await espera(5); RESPOSTA.fila = []; RESPOSTA.canceled = true; await espera(3); n0 = menus().length;
+  RESPOSTA.canceled = false; RESPOSTA.selection = 0;
+  d.p.selectedSlotIndex = 20; d.p.slots[20] = undefined;
+  responde(3);   // tudo, tirar tudo, item, fechar
+  bate(d.p, d.e); await espera(8);
+  confere('tocar como pancada abre o menu; o botão Fechar guarda a mochila', menus().length === n0 + 1 && !d.e.isValid && d.p.slots[0].lockMode === 'none', menus().length - n0);
+  // 4) outra pessoa, agachado e lingotes pela pancada
+  const g = await novo('Gabi'); n0 = menus().length;
+  bate(beto, g.e); await espera(2);
+  confere('pancada de outra pessoa: aviso, sem menu', menus().length === n0 && (ultimo('actionbar', 'Beto')?.[2] ?? '').includes('Gabi'));
+  g.p.selectedSlotIndex = 3; g.p.slots[3] = new ItemStack('minecraft:iron_ingot', 4);
+  bate(g.p, g.e); await espera(3);
+  confere('pancada com 4 ferros melhora a mochila', g.p.slots[0].typeId === 'olimpo:mochila_media' && menus().length === n0);
+  g.p.isSneaking = true; bate(g.p, g.e); await espera(8); g.p.isSneaking = false;
+  confere('pancada agachado pega de volta', !g.e.isValid && g.p.slots[0].lockMode === 'none');
+  // 5) o menu aberto e a mochila fechando ao mesmo tempo: não mexe em nada
+  const h = await novo('Hugo'); caixaDe(h.e).setItem(0, new ItemStack('minecraft:emerald', 5)); await espera(1);
+  const show = (await import('@minecraft/server-ui')).ActionFormData.prototype; const antes = show.show; let solta;
+  show.show = function () { return new Promise((ok2) => { solta = () => ok2({ canceled: false, selection: 1 }); }); };
+  h.p.selectedSlotIndex = 20; bate(h.p, h.e); await espera(2);
+  M.fechar(h.id); await espera(6); solta(); await espera(3); show.show = antes;
+  confere('a mochila fechou com o menu aberto: o item não sai nem duplica', !h.p.slots.some((x) => x?.typeId === 'minecraft:emerald') && ESTRUTURAS.has('olimpo:mochila_' + h.id));
+  // 6) bolsa cheia: não perde nada
+  h.p.selectedSlotIndex = 0; await espera(8); await usa(h.p); await espera(4);
+  const he = mochilas().find((x) => x.tags.has('mochila_' + h.id));
+  for (let i = 1; i < 36; i++) h.p.slots[i] = new ItemStack('minecraft:dirt', 64);
+  RESPOSTA.fila = []; let nm = 0; show.show = function () { nm++; return Promise.resolve(nm === 1 ? { canceled: false, selection: this.botoes.findIndex((x) => String(x[0]).includes('Tirar tudo')) } : { canceled: true }); };
+  h.p.selectedSlotIndex = 5; if (he) bate(h.p, he); await espera(4); show.show = antes;
+  confere('bolsa cheia: o item continua na mochila', !!he && nm === 2 && caixaDe(he).getItem(0)?.amount === 5, JSON.stringify({ he: !!he, nm }));
+  BAU_ABRE = true;
+}
+
+// ------------------------------------------------------------------ mochila guardada na 2.5.0 (com a opção errada): vira uma nova, com tudo
+{
+  const p = new Player('Iara', { x: 90.5, y: 65, z: 40.5 }, dim); ENTS.push(p);
+  p.inv.container.setItem(0, new ItemStack('olimpo:mochila_grande')); await usa(p); await espera(2);
+  const idI = M.idDe(p.slots[0]); let e1 = mochilas().find((x) => x.tags.has('mochila_' + idI));
+  e1.tags.delete('mochila2'); e1.nameTag = 'Mochila Grande de Iara';
+  const esp = new ItemStack('minecraft:diamond_sword'); esp.nameTag = 'Raio'; caixaDe(e1).setItem(4, esp); caixaDe(e1).setItem(26, new ItemStack('minecraft:bread', 9));
+  await espera(8); await usa(p); await espera(5);
+  await espera(8); await usa(p); await espera(4);
+  const L = mochilas().filter((x) => x.tags.has('mochila_' + idI)), e2 = L[0];
+  confere('a antiga vira uma nova (só uma no chão) com os mesmos itens nos mesmos lugares', L.length === 1 && e2 !== e1 && e2.tags.has('mochila2') && !e2.nameTag && caixaDe(e2).getItem(4)?.nameTag === 'Raio' && caixaDe(e2).getItem(26)?.amount === 9,
+    JSON.stringify({ n: L.length, tag: e2?.tags.has('mochila2') }));
+}
+
 // ------------------------------------------------------------------ pacote: itens, entidade, receita, visual e textos
 const BP = '../olimpo/addon/LendasDoOlimpo_BP', RP = '../olimpo/addon/LendasDoOlimpo_RP';
 const J = (p) => JSON.parse(fs.readFileSync(p, 'utf8'));
@@ -266,6 +347,7 @@ for (const t of M.TAMANHOS) {
 const anim = J(`${RP}/animations/olimpo_mochila.animation.json`).animations['animation.olimpo.mochila.mostrar'].bones;
 confere('costas só na segunda mão e fora da primeira pessoa', anim.costas.scale.includes("'off_hand'") && anim.costas.scale.includes('!c.is_first_person') && anim.mao.scale.includes("'off_hand' ? 0"));
 const e = J(`${BP}/entities/olimpo_mochila_aberta.json`)['minecraft:entity'];
+confere('a tela de baú pode abrir (sem a opção private, igual ao carrinho com baú do jogo)', !e.components['minecraft:inventory'].private && !e.components['minecraft:inventory'].restrict_to_owner && !e.components['minecraft:nameable']);
 confere('entidade: 27 espaços, não leva dano, não some', e.components['minecraft:inventory'].inventory_size === 27 && e.components['minecraft:damage_sensor'].triggers[0].deals_damage === 'no' && 'minecraft:persistent' in e.components);
 const r = J(`${BP}/recipes/mochila_pequena.json`)['minecraft:recipe_shaped'];
 const conta = (id) => r.pattern.join('').split('').filter((ch) => r.key[ch]?.item === id).length;

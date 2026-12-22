@@ -198,9 +198,8 @@ def entidade():
         'minecraft:fire_immune': {},
         'minecraft:breathable': {'total_supply': 15, 'suffocate_time': 0, 'breathes_water': True},
         'minecraft:persistent': {},
-        'minecraft:inventory': {'container_type': 'minecart_chest', 'inventory_size': 27, 'private': True,
-                                'can_be_siphoned_from': False},
-        'minecraft:nameable': {'always_show': True, 'allow_name_tag_renaming': False},
+        # sem 'private': com ele o jogo não deixava o jogador abrir a tela de baú (visto no celular na 2.5.0)
+        'minecraft:inventory': {'container_type': 'minecart_chest', 'inventory_size': 27, 'can_be_siphoned_from': False},
         'minecraft:conditional_bandwidth_optimization': {},
     }
     return entity('mochila_aberta', c, spawnable=False, props={

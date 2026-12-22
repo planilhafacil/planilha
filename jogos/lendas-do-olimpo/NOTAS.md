@@ -1441,3 +1441,22 @@ pra baixo?"; "Zeus no End?". Escolhas: "Mapa desenhado", "O mapa" (o travamento)
 - Atenção: usar sempre uma pasta NOVA no `mct validate -o`; numa pasta que já tem relatório, ele mostra o resultado velho.
 - Ainda não testada no celular: ver as listas "Conferir no celular" da Mochila, Armas/Sandálias, Vilas e Barco.
 - Próximo: corrigir o que o usuário encontrar no celular.
+
+## Primeiro teste da 2.5.0 no celular (22/12) — correções que entram na 2.5.1
+- O usuário mandou 4 fotos (criativo): "Não consigo usar os poderes especiais em mobs?? E eu não tô conseguindo abrir a mochila".
+- Funcionando nas fotos: Tridente (puxão), Rede (abre e cai), Machadinha (voa) e a Mochila Grande aberta no chão com o modelo certo.
+- Golpes especiais: só pegavam na família `monster`. Respostas: "Monstros e animais (Recomendado)" e "Todas as armas (Recomendado)".
+  - `scripts/alvos.js` (novo): `alvos(dim, loc, r)` = monstros + 43 animais do jogo e o Javali (hoglin não é `monster`). Protegidos: domado,
+    com sela, na coleira, montado ou com nome; aldeões, povo das vilas, golens, jogadores, montarias dos deuses, barcos, mochila.
+  - Usam `alvos`: 10 armas da Arena, armas dos 5 deuses, Bidente, Tridente de Poseidon, Raio Mestre, Machado, Martelo, Foice (agachado),
+    Arco da Hidra (nuvem) e Cabeça da Medusa. Continuam só em monstros: graças e respingo do golpe comum (não derruba o rebanho).
+  - O Dragão do End não é `monster`: os golpes especiais não pegam nele (igual a antes).
+- Mochila: na foto não aparecia o botão de abrir. Causa provável (não confirmada): `minecraft:inventory` com `private: true`, que nenhum baú
+  do jogo usa (a documentação antiga diz "só a entidade acessa"). Resposta: "Corrigir com tela reserva (Recomendado)".
+  - Saiu o `private` e o `nameable` (o nome flutuando cobria a tela). O aviso "Só o dono dela pode abrir" continua dizendo de quem é.
+  - Menu reserva (`menuReserva`): se a tela de baú não abrir em 10 tiques depois do toque (`entityContainerOpened`), ou se o toque virar
+    pancada (`entityHitEntity`), aparece um menu: guardar o da mão, guardar tudo, tirar um, tirar tudo, fechar. Se a tela de baú já abriu
+    uma vez para a pessoa, a pancada não abre menu.
+  - Mochilas guardadas na 2.5.0 passam para uma entidade nova ao abrir (etiqueta `mochila2`), com os itens nos mesmos lugares.
+- Testes: `teste/test_alvos.mjs` (novo, 438 ok), `teste/test_mochila.mjs` (106 ok).
+- Conferir no celular: tocar na mochila abre a tela de baú (ou o menu); golpes em ovelha, vaca e galinha; bicho domado não se machuca.

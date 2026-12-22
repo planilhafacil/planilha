@@ -15,6 +15,7 @@
 // Física: tudo com peso (a lança e a flecha caem; o empurrão usa o mesmo arremessar dos poderes; chefões quase não saem
 // do lugar). Os movimentos do jogador ficam em movimentos.js e os sons em gen/sons.py (mob.olimpo.armas.*).
 import { world, system, EquipmentSlot, EntityDamageCause, MolangVariableMap } from '@minecraft/server';
+import { alvos, ehAnimal } from './alvos.js';
 import { arremessar } from './poderes_deuses.js';
 import { forcaDoLugar, ARMA_DO_DEUS, NOME_ARMA, NOME_DEUS } from './armaduras_deuses.js';
 import { tocarMovimento } from './movimentos.js';
@@ -64,6 +65,7 @@ function yawDe(p) { return safe(() => p.getRotation().y) ?? 0; }
 function cabeca(p) { return safe(() => p.getHeadLocation()) ?? add(p.location, { x: 0, y: 1.62, z: 0 }); }
 function olhar(p) { return safe(() => p.getViewDirection()) ?? frenteDe(yawDe(p)); }
 
+/** só monstros: para o que acontece sozinho no golpe comum (os golpes especiais usam 'alvos': monstros e animais) */
 export function monstros(dim, loc, r) { return safe(() => dim.getEntities({ location: loc, maxDistance: r, families: ['monster'], excludeFamilies: ['olimpo_efeito'] })) ?? []; }
 function jogadoresPerto(dim, loc, r) { return safe(() => dim.getPlayers({ location: loc, maxDistance: r })) ?? []; }
 /** blocos que a lança e a flecha atravessam (ar, plantas, tochas...) */
@@ -73,13 +75,13 @@ export function solido(dim, loc) {
   if (!b) return true;   // fora do mundo carregado: para
   return !PASSA.test(safe(() => b.typeId) ?? 'air');
 }
-/** um monstro no caminho (pelo corpo todo; os chefões são grandes) */
+/** um monstro ou animal no caminho (pelo corpo todo; os chefões são grandes, a galinha é baixinha) */
 export function monstroNoCaminho(dim, pos, raio, fora) {
-  return monstros(dim, pos, 6).find((m) => {
+  return alvos(dim, pos, 6).find((m) => {
     if (fora && fora.has(m.id)) return false;
     const grande = chefe(m);
     const l = m.location;
-    return distH(l, pos) < (grande ? 1.8 : raio) && pos.y >= l.y - 0.2 && pos.y <= l.y + (grande ? 5 : 2.0);
+    return distH(l, pos) < (grande ? 1.8 : raio) && pos.y >= l.y - 0.2 && pos.y <= l.y + (grande ? 5 : ehAnimal(m) ? Math.min(2.6, cabeca(m).y - l.y + 0.7) : 2.0);
   });
 }
 /** dano do poder: conta como do jogador (vitórias, xp e o que cai do monstro), mas sem o empurrão do golpe normal */
@@ -226,7 +228,7 @@ export function giroAres(p) {
     if (!valid(p)) return;
     const dim = p.dimension, l = p.location;
     let primeiro = true;
-    for (const m of monstros(dim, l, A.giroRaio + 2)) {
+    for (const m of alvos(dim, l, A.giroRaio + 2)) {
       if (distH(m.location, l) > A.giroRaio || Math.abs(m.location.y - l.y) > 3) continue;
       if (primeiro) { som(dim, 'sangue', m.location); primeiro = false; }
       bater(m, forte ? A.giroForte : A.giroDano, p);
@@ -385,7 +387,7 @@ function passoOndas() {
     let fim = false;
     for (let s = 0; s < 4 && !fim; s++) {
       o.pos = add(o.pos, mul(o.dir, A.ondaVel * 0.25));
-      const m = monstros(o.dim, o.pos, 6).find((x) => {
+      const m = alvos(o.dim, o.pos, 6).find((x) => {
         const grande = chefe(x);
         const c = add(x.location, { x: 0, y: grande ? 2 : 1, z: 0 });
         return len(sub(c, o.pos)) < (grande ? 2.4 : 1.1);
@@ -501,7 +503,7 @@ function ondaLira(p, dim, centro, yaw, r, ja, forte) {
     particula(dim, 'nota', add(centro, { x: d.x * r + rnd(-0.15, 0.15), y: rnd(0.9, 1.6), z: d.z * r + rnd(-0.15, 0.15) }), { x: d.x, y: 0.25, z: d.z }, 1.2);
   }
   const f = frenteDe(yaw);
-  for (const m of monstros(dim, centro, r + 1)) {
+  for (const m of alvos(dim, centro, r + 1)) {
     if (ja.has(m.id)) continue;
     const v = { x: m.location.x - centro.x, y: 0, z: m.location.z - centro.z }, dist = Math.hypot(v.x, v.z);
     if (dist > r || dist <= r - 1.0001 || Math.abs(m.location.y - centro.y) > 4) continue;

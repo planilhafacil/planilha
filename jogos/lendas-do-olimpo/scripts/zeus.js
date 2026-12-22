@@ -15,6 +15,7 @@
 // - Raio Mestre: o golpe dá choque que pula entre os monstros; usar arremessa o raio, que explode em trovão e volta.
 // - Física: tudo com peso (chefões quase não saem do lugar), quedas com impacto, tremor de câmera, sons e partículas.
 import { world, system, ItemStack, ItemLockMode, EquipmentSlot, EntityDamageCause, GameMode, BlockVolume } from '@minecraft/server';
+import { alvos } from './alvos.js';
 import { ActionFormData, MessageFormData } from '@minecraft/server-ui';
 import { forcaDoLugar } from './armaduras_deuses.js';
 import { arremessar } from './poderes_deuses.js';
@@ -1684,7 +1685,7 @@ function explosaoRaioMestre(v, acertado) {
   raio(dim, l);
   particle(dim, 'minecraft:huge_explosion_emitter', l);
   somZeus(dim, 'impacto', l, 1.4, 1);
-  for (const m of monstros(dim, l, 4)) {
+  for (const m of alvos(dim, l, 4)) {
     if (safe(() => m.matches({ families: ['olimpo_efeito'] }))) continue;
     const d = dist(m.location, l);
     const cheio = acertado && m.id === acertado.id;   // quem levou o raio direto leva o dano todo; em volta, menos
@@ -1696,7 +1697,7 @@ function explosaoRaioMestre(v, acertado) {
 }
 /** Um monstro na frente do raio? (pelo corpo todo: os chefões são altos) */
 function monstroNoCaminho(dim, pos) {
-  return monstros(dim, pos, 6).find((m) => {
+  return alvos(dim, pos, 6).find((m) => {
     if (safe(() => m.matches({ families: ['olimpo_efeito'] }))) return false;
     const grande = chefe(m);
     const l = m.location;
